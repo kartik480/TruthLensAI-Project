@@ -1,0 +1,71 @@
+# Image detector evaluation
+
+Measured 2026-12-22 on an RTX 3050 Laptop GPU. Full numbers: `results/image_detector_eval.json`.
+
+## Data
+
+[OpenFakeTiny](https://huggingface.co/datasets/ComplexDataLab/OpenFakeTiny), 3,125 images. The parent OpenFake
+dataset is CC BY-NC 4.0, so it is used for evaluation only and is not shipped.
+
+| Split | Real | AI | Use |
+|---|---|---|---|
+| core validation, second shard | 301 | 324 | Calibration only |
+| core test | 641 | 609 | Benchmark (real images from ImageNet and DOCCI) |
+| reddit test | 230 | 1,020 | Images as people post them |
+
+Each image is scored as published and "recompressed" (768 px longest side, JPEG quality 60).
+
+## Comparison (ROC AUC)
+
+| Model | License | Weights | Core | Core recompressed | Reddit | Reddit recompressed |
+|---|---|---|---|---|---|---|
+| **Community Forensics, 2026 fine-tune** (chosen) | MIT | 87 MB | **0.977** | **0.968** | 0.892 | **0.861** |
+| Community Forensics, original | MIT | 87 MB | 0.912 | 0.828 | 0.742 | 0.696 |
+| haywoodsloan Swinv2-L | Apache-2.0 | 780 MB | 0.934 | 0.880 | **0.897** | 0.858 |
+| Ateeqq SigLIP2 | Apache-2.0 | 371 MB | 0.884 | 0.893 | 0.883 | 0.844 |
+
+Chosen: `Thermostatic/community-forensics-frontier-detector-2026-08`. Best or within 0.005 everywhere, a ninth of the
+size of its closest rival, and its training data and failures are documented.
+
+## Verdicts
+
+Scores are Platt-calibrated on validation with both classes weighted equally. At 80% or more the app says
+"likely AI", at 20% or less "no strong sign", otherwise "inconclusive".
+
+| | Core | Core recompressed | Reddit | Reddit recompressed |
+|---|---|---|---|---|
+| AI images flagged (recall) | 81.3% | 71.3% | 65.5% | 52.5% |
+| Real images wrongly flagged | 3.9% | 2.0% | 10.9% | 5.2% |
+| AI images shown as "no strong sign" | 4.6% | 9.2% | 12.0% | 20.6% |
+| Inconclusive | 11.4% | 13.5% | 21.4% | 25.3% |
+| Precision | 95.2% | 97.1% | 96.4% | 97.8% |
+| F1 | 0.877 | 0.822 | 0.780 | 0.684 |
+| Calibration error (ECE) | 0.033 | 0.062 | 0.165 | 0.252 |
+
+## Caveats
+
+- **The core numbers are probably optimistic.** The model's author trained on ImageNet and other OpenFake images. Overlap
+  with this test set was not checked. The Reddit numbers are the better guide.
+- Reddit precision is inflated because 82% of that split is AI. Calibration is poor there: treat scores as rankings.
+- The 80/20 cutoffs replaced a narrower band after the first test results left too few images inconclusive.
+  They are round numbers, not tuned, but the verdict table is not a fully untouched test.
+- The Reddit false-alarm rate rests on 230 real images.
+
+## Forensic signals
+
+As AI detectors the signals fail: noise outliers AUC 0.49 and 0.48, compression outliers 0.44 and 0.47, spectral peak
+0.28 and 0.73 (it reverses between splits). They are shown as places to look and never affect the verdict.
+12 to 20% of real test images have a noise outlier and 20 to 24% a compression outlier. For splicing, only a synthetic
+unit test exists; accuracy on real edited photos has not been measured.
+
+## Reproduce
+
+Place the three parquet files in `datasets/openfake-tiny/` (`core-test`, `reddit-test`, `core-validation`) and each model's
+files in `storage/models/bakeoff/` (`cf`, `frontier`, `ateeqq`, `haywood`). From `experiments/`, with
+`research/requirements.txt` installed, about 25 minutes and 2.6 GB of GPU memory:
+
+```powershell
+$py = "..\..\backend\.venv\Scripts\python"
+"core-test","reddit-test","core-validation" | % { & $py score_image_detectors.py $_ }
+& $py summarize_image_scores.py frontier    # also writes the backend's calibration.json
+```

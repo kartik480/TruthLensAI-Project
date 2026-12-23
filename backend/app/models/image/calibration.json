@@ -1,0 +1,57 @@
+{
+  "model": "frontier",
+  "slope": 0.5879,
+  "intercept": -0.6942,
+  "low": 0.2,
+  "high": 0.8,
+  "splits": {
+    "core-test:original": {
+      "name": "Benchmark images",
+      "images": 1250,
+      "auc": 0.977,
+      "flagged_ai_correct": 0.8128,
+      "real_flagged_ai": 0.039,
+      "ai_cleared": 0.046,
+      "inconclusive": 0.1136,
+      "precision": 0.9519,
+      "f1": 0.8769,
+      "calibration_error": 0.0334
+    },
+    "core-test:web": {
+      "name": "Benchmark images, recompressed",
+      "images": 1250,
+      "auc": 0.9684,
+      "flagged_ai_correct": 0.7126,
+      "real_flagged_ai": 0.0203,
+      "ai_cleared": 0.092,
+      "inconclusive": 0.1352,
+      "precision": 0.9709,
+      "f1": 0.822,
+      "calibration_error": 0.0617
+    },
+    "reddit-test:original": {
+      "name": "Images found on Reddit",
+      "images": 1250,
+      "auc": 0.8921,
+      "flagged_ai_correct": 0.6549,
+      "real_flagged_ai": 0.1087,
+      "ai_cleared": 0.1196,
+      "inconclusive": 0.2144,
+      "precision": 0.9639,
+      "f1": 0.7799,
+      "calibration_error": 0.1649
+    },
+    "reddit-test:web": {
+      "name": "Images found on Reddit, recompressed",
+      "images": 1250,
+      "auc": 0.8613,
+      "flagged_ai_correct": 0.5255,
+      "real_flagged_ai": 0.0522,
+      "ai_cleared": 0.2059,
+      "inconclusive": 0.2528,
+      "precision": 0.9781,
+      "f1": 0.6837,
+      "calibration_error": 0.2516
+    }
+  }
+}

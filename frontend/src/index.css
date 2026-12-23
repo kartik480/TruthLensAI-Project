@@ -1,0 +1,33 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'Cascadia Code', Consolas, monospace;
+  --color-base: #0b1322;
+  --color-surface: #111c2e;
+  --color-raised: #18263c;
+  --color-line: #24354f;
+  --color-ink: #e6edf7;
+  --color-muted: #9db0ca;
+  --color-accent: #38bdf8;
+  --color-mark: #3987e5;
+  --color-pending: #fbbf24;
+  --color-ok: #34d399;
+  --color-danger: #fca5a5;
+}
+
+@layer base {
+  :root { color-scheme: dark; }
+  body { @apply bg-base text-ink antialiased; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-accent; }
+  button:not(:disabled) { cursor: pointer; }
+}
+
+/* The browser default is green, which would read as "good" on a high AI score. */
+meter::-webkit-meter-optimum-value { background: var(--color-mark); }
+meter::-webkit-meter-bar { background: var(--color-raised); border: 0; }
+meter::-moz-meter-bar { background: var(--color-mark); }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
