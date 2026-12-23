@@ -2,24 +2,37 @@
 
 Multimodal misinformation and deepfake investigation platform.
 
-**Status: milestone 2 of 8.** Uploaded images are analyzed with a real AI-generation detector plus
-metadata, integrity and forensic checks. Claims, video and audio are stored but not analyzed yet.
+**Status: milestone 3 of 8.** Uploaded images are analyzed with a real AI-generation detector plus
+metadata, integrity and forensic checks. Text claims are extracted, classified, researched against real
+sources and assessed by transparent rules, with every source linked. Video and audio are stored but not analyzed yet.
+
 Measured accuracy and limits: [research/README.md](research/README.md). Roadmap: [docs/plan.md](docs/plan.md).
+Architecture: [docs/architecture.md](docs/architecture.md). API: [docs/api.md](docs/api.md).
+Milestone 3 notes: [docs/milestone-3-notes.md](docs/milestone-3-notes.md).
 
 ## Setup
 
-Requires Python 3.11 and Node 22.12 or newer.
+Requires Python 3.11 to 3.13 and Node 22.22 or newer (react-router 8 needs 22.22).
+The system drive is nearly full, so temporary files and caches go to D:.
 
 ```powershell
+$env:TMP = "D:\TruthLensAI\tmp"; $env:TEMP = $env:TMP; mkdir -Force $env:TMP
 cd backend
-py -V:Astral/CPython3.11.15 -m venv .venv   # or any Python 3.11
-.venv\Scripts\python -m pip install -r requirements.txt
+py -3.13 -m venv .venv
+.venv\Scripts\python -m pip install --no-cache-dir -r requirements.txt
+copy .env.example .env      # then add API keys if you have them
 cd ..\frontend
-npm install
+npm install --cache .npm-cache
 ```
 
-The first image analysis downloads the detector (87 MB) into `storage/models`. It runs on an NVIDIA GPU
-when available and on the CPU otherwise.
+Models download on first use into `storage/models` (inside the project, so on D:):
+
+| Model | Size | Used for | Runs on |
+|---|---|---|---|
+| Community Forensics ViT-S/16 | 87 MB | AI image detection | NVIDIA GPU, else CPU |
+| spaCy `en_core_web_sm` | 12 MB (pip package) | Sentences, entities | CPU |
+| `sentence-transformers/all-MiniLM-L6-v2` | 91 MB | Passage relevance, duplicate detection | CPU |
+| `MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli` | 369 MB | Does a passage support or contradict a claim | CPU |
 
 ## Run
 
@@ -36,7 +49,7 @@ Open http://localhost:5173. API docs: http://127.0.0.1:8010/docs
 
 ```powershell
 cd backend;  .venv\Scripts\python -m pytest
-cd frontend; npm run build
+cd frontend; npm test; npm run build
 ```
 
 ## Configuration
@@ -48,5 +61,19 @@ Set in `backend/.env` or the environment:
 | `TRUTHLENS_STORAGE_DIR` | `storage/` |
 | `TRUTHLENS_MODELS_DIR` | `storage/models/` |
 | `TRUTHLENS_DATABASE_URL` | SQLite file in the storage folder |
+| `TRUTHLENS_RESEARCH_PROVIDERS` | `["wikipedia", "web", "fact_check"]` |
+| `TRUTHLENS_TAVILY_API_KEY` | empty: web search is skipped and reported as not configured |
+| `TRUTHLENS_GOOGLE_FACTCHECK_API_KEY` | empty: fact-check search is skipped and reported as not configured |
+| `TRUTHLENS_RESEARCH_TIMEOUT_S` | `15` seconds per provider request |
+| `TRUTHLENS_MAX_CLAIMS_PER_RUN` | `20` statements extracted per text |
+| `TRUTHLENS_MAX_RESEARCH_CLAIMS` | `10` claims researched per run |
+| `TRUTHLENS_RESULTS_PER_QUERY` | `5` |
+
+See [backend/.env.example](backend/.env.example). Wikipedia needs no key. Without the two keys, claim research
+still runs on Wikipedia, but Wikipedia is a single publisher, so the rules cannot reach "supported" or
+"contradicted" from it alone; results say which providers did not run and why.
+
+- Tavily: sign up at https://tavily.com. The free tier is 1,000 searches a month; each claim uses 2.
+- Google Fact Check Tools: create an API key in the Google Cloud console and enable "Fact Check Tools API".
 
 The API has no authentication. Keep it bound to 127.0.0.1.

@@ -1,7 +1,52 @@
-import { useParams } from 'react-router'
-import { formatDate, formatSize, isRunning, useApi, type ImageModel, type InvestigationDetail as Detail } from '../api'
+import { useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router'
+import {
+  errorMessage, extractClaims, formatDate, formatSize, investigate, isResearching, isRunning, useApi, type ClaimRunSummary,
+  type ImageModel, type InvestigationDetail as Detail,
+} from '../api'
+import { outcomes } from '../components/ClaimReport'
 import ImageReport, { Limitations } from '../components/ImageReport'
-import { ErrorNote, Loading, PageHeader, Panel, StatusLabel } from '../components/ui'
+import { ErrorNote, Loading, PageHeader, Panel, StatusLabel, primaryButton } from '../components/ui'
+
+const anyResearching = (runs: ClaimRunSummary[]) => runs.some(isResearching)
+
+function ClaimRuns({ investigationId }: { investigationId: string }) {
+  const navigate = useNavigate()
+  const { data, error } = useApi<ClaimRunSummary[]>(`/claim-runs?investigation_id=${encodeURIComponent(investigationId)}`, anyResearching)
+  const [busy, setBusy] = useState(false)
+  const [failure, setFailure] = useState<string>()
+  async function start() {
+    setBusy(true)
+    try {
+      const run = await extractClaims(investigationId)
+      await investigate(run)
+      navigate(`/claims?run=${run.id}`)
+    } catch (e) {
+      setFailure(errorMessage(e))
+      setBusy(false)
+    }
+  }
+  const latest = data?.[0]
+  return (
+    <Panel title="Claim verification">
+      {error ? <ErrorNote>{error}</ErrorNote> : !data ? <Loading /> : latest ? (
+        <div className="grid gap-2 text-sm">
+          <p>
+            {latest.claims} statement(s), {latest.verifiable} verifiable. {latest.status === 'researching' ? 'Research is running.' : ''}
+            {Object.entries(latest.outcomes).filter(([o]) => o !== 'not_verifiable').map(([o, n]) => ` ${outcomes[o as keyof typeof outcomes].label}: ${n}.`)}
+          </p>
+          <Link to={`/claims?run=${latest.id}`} className="text-accent hover:underline">Open the claim report</Link>
+        </div>
+      ) : (
+        <div className="grid gap-3 justify-items-start">
+          <p className="text-sm text-muted">The claim has not been checked yet.</p>
+          <button className={primaryButton} disabled={busy} onClick={start}>{busy ? 'Extracting…' : 'Extract and research claims'}</button>
+        </div>
+      )}
+      {failure && <div className="mt-3"><ErrorNote>{failure}</ErrorNote></div>}
+    </Panel>
+  )
+}
 
 export default function InvestigationDetail() {
   const { id } = useParams()
@@ -21,6 +66,7 @@ export default function InvestigationDetail() {
             <p className="text-sm break-words whitespace-pre-wrap">{data.claim}</p>
           </Panel>
         )}
+        {data.claim && <ClaimRuns investigationId={data.id} />}
         {data.evidence.length > 0 && (
           <Panel title="Files">
             <ul className="divide-y divide-line">
@@ -38,10 +84,10 @@ export default function InvestigationDetail() {
           <ImageReport key={e.id} evidence={e} model={model.data} />
         ))}
         {model.data && data.evidence.some((e) => e.kind === 'image') && <Limitations model={model.data} />}
-        {(data.claim || data.evidence.some((e) => e.kind !== 'image')) && (
+        {data.evidence.some((e) => e.kind !== 'image') && (
           <Panel title="Not analyzed">
             <p className="text-sm text-muted">
-              Only images are analyzed so far. Claims, video and audio in this investigation are stored but have no findings.
+              Video and audio are not analyzed yet. They are stored but have no findings.
             </p>
           </Panel>
         )}

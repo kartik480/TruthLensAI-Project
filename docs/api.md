@@ -1,0 +1,46 @@
+# API
+
+Base URL `http://127.0.0.1:8010/api`. Interactive docs with every schema: http://127.0.0.1:8010/docs.
+No authentication: keep the server bound to 127.0.0.1. POST bodies need a `Content-Length` header.
+
+## Milestones 1-2
+
+| Method and path | Result |
+|---|---|
+| `GET /health` | Limits, and `research_providers`: `enabled`, `disabled` or `not_configured` per provider |
+| `POST /investigations` | Multipart `claim` and `files`. 201. Images are queued for analysis. Claims are stored, not researched |
+| `GET /investigations`, `GET /investigations/{id}` | List (newest 200) and detail with image findings |
+| `GET /evidence/{id}/image` | The uploaded image |
+| `GET /stats` | Counts by status and media type |
+| `GET /models/image`, `GET /models/text` | Model cards |
+
+## Claim Intelligence Engine (milestone 3)
+
+| Method and path | Body | Result |
+|---|---|---|
+| `POST /claims` | `{"text": "..."}` (JSON only, 1 to 20,000 characters) | 201 `ClaimRun`: new investigation, statements extracted and classified. 422 blank or too long |
+| `POST /investigations/{id}/claim-runs` | none | 201 `ClaimRun` for an existing investigation's claim. 404, 409 research running, 422 no claim text |
+| `POST /claim-runs/{id}/research` | optional `{"claim_ids": [...]}` | 202, research starts in the background. 409 already running. 422 no verifiable claims, or ids that are not verifiable claims of this run. 503 no provider available (message names the variables to set) |
+| `GET /claim-runs` | `?investigation_id=` optional | History, newest 200: status, counts, outcomes |
+| `GET /claim-runs/{id}` | | `ClaimRun`: status, error, configuration, original text, claims with classification, entities and assessment |
+| `GET /claim-runs/{id}/evidence` | | Per claim: `supporting`, `contradicting`, `contextual`, `unrelated` evidence, each with its source |
+| `GET /claim-runs/{id}/assessment` | | Per claim `claim-report/1` record (the milestone 4 input), plus `research_complete` for the run |
+
+Poll `GET /claim-runs/{id}` or `/assessment` while `status` is `researching`.
+
+### Values
+
+- `category`: `verifiable`, `opinion`, `prediction`, `unclear`. Only `verifiable` claims are researched.
+- `relation`: `supports`, `contradicts`, `context`, `unrelated`.
+- `outcome`: `supported`, `contradicted`, `mixed`, `inconclusive`, `not_verifiable`.
+- `provider_status`: `ok`, `no_results`, `not_configured`, `disabled`, `timeout`, `error: HTTP 429` and similar.
+- `quality.tier`: `official`, `peer_reviewed`, `preprint`, `fact_checker`, `established_news`, `reference`, `user_generated`, `unknown`.
+- `confidence` is always `null`: outcomes are not calibrated. `uncertainty` says so in words.
+
+### Example
+
+```powershell
+$run = Invoke-RestMethod -Method Post http://127.0.0.1:8010/api/claims -ContentType application/json -Body '{"text":"The Eiffel Tower was completed in 1889."}'
+Invoke-RestMethod -Method Post "http://127.0.0.1:8010/api/claim-runs/$($run.id)/research" -ContentType application/json -Body '{}'
+Invoke-RestMethod "http://127.0.0.1:8010/api/claim-runs/$($run.id)/assessment"
+```

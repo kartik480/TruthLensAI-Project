@@ -61,3 +61,4 @@ class HealthOut(BaseModel):
     max_files: int
     max_claim_chars: int
     max_file_mb: dict[str, int]
+    research_providers: dict[str, Literal["enabled", "disabled", "not_configured"]]

@@ -13,6 +13,12 @@ huggingface_hub==2.8.0
 safetensors==0.8.0
 pillow==13.0.0
 numpy==2.4.6
+# claim analysis (milestone 3), CPU only
+httpx==0.29.0
+spacy==3.8.21
+https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl#sha256=1932429db727d4bff3deed6b34cfc05df17794f4a52eeb26cf8928f7c1a0fb85
+transformers==5.27.1
+sentence-transformers==6.3.0
+sentencepiece==0.2.3
 # tests
 pytest==9.2.0
-httpx==0.29.0

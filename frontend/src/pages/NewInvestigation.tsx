@@ -42,7 +42,7 @@ export default function NewInvestigation() {
   return (
     <>
       <PageHeader title="New investigation">
-        Add media, a claim, or both. Images are analyzed on this computer. Claims, video and audio are stored for now.
+        Add media, a claim, or both. Images are analyzed on this computer. Claims can be researched from the investigation page. Video and audio are stored for now.
       </PageHeader>
       <form onSubmit={submit} className="grid max-w-3xl gap-6">
         <div>
