@@ -1,0 +1,51 @@
+claim,expected,source_url,human_checked
+The Eiffel Tower was completed in 1889 in Paris.,supported,https://en.wikipedia.org/wiki/Eiffel_Tower,no
+The Eiffel Tower was completed in 1925 in Paris.,contradicted,https://en.wikipedia.org/wiki/Eiffel_Tower,no
+Gustave Eiffel was a French civil engineer.,supported,https://en.wikipedia.org/wiki/Gustave_Eiffel,no
+Gustave Eiffel was born in Germany in 1832.,contradicted,https://en.wikipedia.org/wiki/Gustave_Eiffel,no
+The Great Wall of China is visible from the Moon with the naked eye.,contradicted,https://en.wikipedia.org/wiki/Artificial_structures_visible_from_space,no
+Mount Everest is the tallest mountain in Africa.,contradicted,https://en.wikipedia.org/wiki/List_of_highest_mountains_on_Earth,no
+Mount Everest is the highest mountain above sea level on Earth.,supported,https://en.wikipedia.org/wiki/List_of_highest_mountains_on_Earth,no
+Aconcagua is the highest mountain outside of Asia.,supported,https://en.wikipedia.org/wiki/List_of_highest_mountains_on_Earth,no
+The Berlin Wall fell in November 1989.,supported,,no
+The Berlin Wall was built in 1975.,contradicted,,no
+Neil Armstrong was the first person to walk on the Moon in 1969.,supported,,no
+Yuri Gagarin was the first person to walk on the Moon.,contradicted,,no
+Water boils at 100 degrees Celsius at sea level.,supported,,no
+Water freezes at 50 degrees Celsius at sea level.,contradicted,,no
+The Amazon River flows into the Atlantic Ocean.,supported,,no
+The Nile River flows into the Pacific Ocean.,contradicted,,no
+Canberra is the capital of Australia.,supported,,no
+Sydney is the capital of Australia.,contradicted,,no
+Ottawa is the capital of Canada.,supported,,no
+Toronto is the capital of Canada.,contradicted,,no
+The Titanic sank in April 1912 after hitting an iceberg.,supported,,no
+The Titanic sank in 1935 in the Indian Ocean.,contradicted,,no
+Marie Curie won Nobel Prizes in both physics and chemistry.,supported,,no
+Albert Einstein won the Nobel Prize in Physics in 1950.,contradicted,,no
+The human heart has four chambers.,supported,,no
+Adult humans normally have 48 teeth.,contradicted,,no
+India gained independence from British rule in August 1947.,supported,,no
+India gained independence from British rule in 1965.,contradicted,,no
+The Pacific Ocean is the largest ocean on Earth.,supported,,no
+The Arctic Ocean is the largest ocean on Earth.,contradicted,,no
+Mahatma Gandhi was assassinated in January 1948.,supported,,no
+World War II ended in 1945.,supported,,no
+World War I began in 1939.,contradicted,,no
+The chemical symbol for gold is Au.,supported,,no
+Venus is the closest planet to the Sun.,contradicted,,no
+Vaccines cause autism.,contradicted,,no
+A man named Daniel Price found a Roman coin in his garden in Leeds last Tuesday.,inconclusive,,no
+The mayor of a small town in Ohio secretly met three aliens in 2023.,inconclusive,,no
+A local bakery in Pune sold 4000 croissants on 3 March 2024.,inconclusive,,no
+An unnamed engineer at a Paris firm designed a faster train in 2021.,inconclusive,,no
+A shop in Nairobi was robbed twice in one week in June 2022.,inconclusive,,no
+A farmer in Kerala grew a 40 kilogram pumpkin in 2019.,inconclusive,,no
+I think Paris is the most beautiful city in the world.,not_verifiable,,no
+The government should raise taxes on sugary drinks.,not_verifiable,,no
+Pineapple on pizza is disgusting.,not_verifiable,,no
+In my opinion the new law is a disaster.,not_verifiable,,no
+Inflation is expected to fall below 2% next year.,not_verifiable,,no
+The tower will be repainted in 2030.,not_verifiable,,no
+Prices might rise again soon.,not_verifiable,,no
+Is the Eiffel Tower 330 metres tall?,not_verifiable,,no
