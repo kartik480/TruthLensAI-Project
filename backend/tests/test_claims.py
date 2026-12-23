@@ -353,6 +353,59 @@ def test_assessment_is_the_cef_contract(providers, fake_nlp):
         assert run["original_text"][start:end] == claim["text"]
 
 
+def test_syndicated_copies_count_once(providers, fake_nlp):
+    fake_nlp["1889"] = {"entailment": 0.9, "neutral": 0.05, "contradiction": 0.05}
+    title = "Eiffel Tower finished in 1889, records show"
+    providers["web"] = [
+        hit("https://www.bbc.com/news/a", "Records show the Eiffel Tower in Paris was finished and completed in 1889.", title=title),
+        hit("https://www.cnn.com/b", "Paris landmark: the Eiffel Tower was completed in 1889 by Gustave Eiffel's company.", title=title + "!"),
+    ]
+    claim = research_run(submit(TOWER))["claims"][0]
+    assert len(claim["supporting"]) == 2
+    assert {e["independence_group"] for e in claim["supporting"]} == {"bbc.com + cnn.com"}
+    assert claim["assessment"]["outcome"] == "inconclusive"
+    assert claim["assessment"]["indicators"]["evidence_strength"] == "weak"
+
+
+def test_retry_researches_only_incomplete_claims(providers, fake_nlp):
+    fake_nlp["1889"] = {"entailment": 0.9, "neutral": 0.05, "contradiction": 0.05}
+    calls = []
+
+    def wikipedia(query):
+        calls.append(query)
+        if "Berlin" in query and len(calls) < 3:
+            raise httpx.ReadTimeout("slow")
+        return [hit("https://en.wikipedia.org/wiki/X?utm_source=a", "The Eiffel Tower in Paris was completed in 1889; the Berlin Wall fell in 1989.",
+                    provider="wikipedia", source_type="encyclopedia", publisher="Wikipedia")]
+
+    providers["wikipedia"] = wikipedia
+    run = submit(f"{TOWER} The Berlin Wall fell in November 1989.")
+    assert client.post(f"/api/claim-runs/{run['id']}/retry").status_code == 422  # nothing researched yet
+    first = research_run(run)
+    tower, berlin = first["claims"]
+    assert first["status"] == "failed" and tower["assessment"]["research_complete"] and not berlin["assessment"]["research_complete"]
+    retrieved = tower["supporting"][0]["source"]["retrieved_at"]
+    assert retrieved.endswith("Z")
+
+    r = client.post(f"/api/claim-runs/{run['id']}/retry")
+    assert r.status_code == 202 and r.json()["status"] == "researching"
+    finish_research()
+    second = client.get(f"/api/claim-runs/{run['id']}/assessment").json()
+    assert second["status"] == "completed" and second["research_complete"]
+    assert len(calls) == 3 and "Berlin" in calls[-1]  # the complete claim was not searched again
+    kept = second["claims"][0]  # untouched: same evidence ids and assessment; only the shared source's retrieval time moved
+    assert [e["id"] for e in kept["supporting"]] == [e["id"] for e in tower["supporting"]]
+    assert kept["assessment"] == tower["assessment"]
+    assert second["claims"][1]["assessment"]["research_complete"]
+    assert second["claims"][1]["supporting"][0]["source"]["retrieved_at"] >= retrieved
+    with SessionLocal() as db:
+        assert db.scalar(select(func.count()).select_from(ClaimSource).where(ClaimSource.run_id == run["id"])) == 1
+        ids = [c["claim_id"] for c in second["claims"]]
+        assert db.scalar(select(func.count()).select_from(ClaimEvidence).where(ClaimEvidence.claim_id.in_(ids))) == 2
+    assert client.post(f"/api/claim-runs/{run['id']}/retry").status_code == 422
+    assert client.post("/api/claim-runs/nope/retry").status_code == 404
+
+
 # Pure functions
 
 
@@ -382,6 +435,13 @@ def test_reason_rules():
     assert weak["outcome"] == "inconclusive" and "not counted" in weak["explanation"]
     assert reason.assess(claim, [ev("supports", "reference", "wikipedia.org"), ev("supports", "reference", "britannica.com")], ok)["outcome"] == "inconclusive"
     assert reason.assess(claim, [ev("contradicts", "official", "a.gov"), ev("supports", "established_news", "bbc.com")], ok)["outcome"] == "mixed"
+    strength = lambda evidence: reason.assess(claim, evidence, ok)["indicators"]["evidence_strength"]  # noqa: E731
+    assert strength([ev("supports", "official", "a.gov"), ev("supports", "established_news", "bbc.com")]) == "strong"
+    assert strength([ev("supports", "official", "a.gov")]) == "moderate"
+    assert strength([ev("supports", "established_news", "bbc.com"), ev("supports", "reference", "wikipedia.org")]) == "moderate"
+    assert strength([ev("supports", "reference", "wikipedia.org")]) == "weak"
+    assert strength([ev("supports", "unknown", "x.net"), ev("context", "official", "a.gov")]) == "none"
+    assert strength([ev("contradicts", "official", "a.gov"), ev("supports", "established_news", "bbc.com")]) == "conflicting"
     opinion = reason.assess({**claim, "category": "opinion", "reasons": ["Says I think."]}, [], {})
     assert opinion["outcome"] == "not_verifiable" and opinion["evidence_ids"] == []
 

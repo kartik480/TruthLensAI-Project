@@ -1,5 +1,5 @@
 import { CircleHelp, ExternalLink, Info, Scale, ShieldCheck, ShieldX, TriangleAlert } from 'lucide-react'
-import type { ClaimEvidence, ClaimReport as Report, Outcome, RunStatus } from '../api'
+import { formatDate, type Assessment, type ClaimEvidence, type ClaimReport as Report, type Outcome, type RunStatus } from '../api'
 import { Panel } from './ui'
 
 export const categories = {
@@ -69,6 +69,56 @@ function EvidenceList({ title, items, empty }: { title: string; items: ClaimEvid
   )
 }
 
+const strengths: Record<string, string> = {
+  strong: 'Strong', moderate: 'Moderate', weak: 'Weak', none: 'None', conflicting: 'Conflicting',
+}
+
+/** Evidence strength, model scores and overall uncertainty are three different things and are shown apart. */
+function Quality({ claim, a }: { claim: Report; a: Assessment }) {
+  const direct = [...claim.supporting, ...claim.contradicting, ...claim.contextual]
+  const tierCounts = direct.reduce<Record<string, number>>((all, e) => ({ ...all, [e.source.quality.tier]: (all[e.source.quality.tier] ?? 0) + 1 }), {})
+  const groups = new Set(direct.map((e) => e.independence_group)).size
+  const strength = a.indicators.evidence_strength as string | undefined
+  return (
+    <section>
+      <h4 className="mb-2 text-sm font-semibold">Evidence quality</h4>
+      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-1.5 text-sm">
+        <dt className="text-muted">Evidence strength</dt>
+        <dd>{strength ? <><strong>{strengths[strength] ?? strength}</strong>. {a.indicators.strength_reason}</> : 'Not recorded for this assessment.'}</dd>
+        <dt className="text-muted">Independent groups</dt>
+        <dd>{a.indicators.independent_supporting_groups ?? 0} supporting, {a.indicators.independent_contradicting_groups ?? 0} contradicting</dd>
+        <dt className="text-muted">Repeated reporting</dt>
+        <dd>{direct.length} passage(s) from {groups} independent group(s); same publisher, same headline or near-identical text counts once</dd>
+        <dt className="text-muted">Source types</dt>
+        <dd>{Object.entries(tierCounts).map(([t, n]) => `${tiers[t] ?? t} ${n}`).join(', ') || 'none'}</dd>
+        <dt className="text-muted">Model scores</dt>
+        <dd>Shown on each passage. They are the stance model's output for that passage, not the probability that the claim is true.</dd>
+        <dt className="text-muted">Overall uncertainty</dt>
+        <dd>{a.uncertainty}</dd>
+      </dl>
+    </section>
+  )
+}
+
+function Sources({ claim }: { claim: Report }) {
+  if (!claim.source_references.length) return null
+  return (
+    <section>
+      <h4 className="mb-1 text-sm font-semibold">Source references ({claim.source_references.length})</h4>
+      <ol className="grid list-decimal gap-1 pl-5 text-sm">
+        {claim.source_references.map((s) => (
+          <li key={s.id} className="break-words">
+            <a href={s.url} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">{s.title}</a>
+            <span className="text-muted">
+              {' '}{s.publisher}, {s.published_at ? `${s.date_kind ?? 'dated'} ${s.published_at.slice(0, 10)}` : 'no publication date'}, retrieved {formatDate(s.retrieved_at)}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  )
+}
+
 function Bullets({ title, items }: { title: string; items: string[] }) {
   if (!items.length) return null
   return (
@@ -133,6 +183,8 @@ export default function ClaimReport({ claim, index, runStatus }: { claim: Report
               )}
             </>
           )}
+          {claim.category === 'verifiable' && <Quality claim={claim} a={a} />}
+          <Sources claim={claim} />
           <Bullets title="Unresolved questions" items={a.unresolved_questions} />
           <Bullets title="Limitations" items={a.limitations} />
         </div>

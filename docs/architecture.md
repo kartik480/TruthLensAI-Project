@@ -42,7 +42,8 @@ POST /api/claim-runs/{id}/research                                (background wo
   4. Stance        DeBERTa NLI   entailment or contradiction >= 0.7 = supports / contradicts, else context
                                  fact checks count only if the reviewed claim matches and the rating is clear
   5. Source check  sources.py    tier from source_tiers.json, primary or not, date, limitations
-  6. Independence  pipeline.py   same publisher or near-identical passages (cosine >= 0.9) = one group
+  6. Independence  pipeline.py   same publisher, same headline (syndicated copy) or near-identical passages
+                                 (cosine >= 0.9) = one group
   7. Reasoning     reason.py     fixed rules > supported / contradicted / mixed / inconclusive
 ```
 
@@ -57,6 +58,8 @@ and it cites evidence as `[E1]`, `[E2]`, which match the evidence positions in t
 | `researching` | `processing` |
 | `completed` (every provider answered) | `completed` |
 | `failed` (a provider timed out or errored, or the pipeline crashed) | `failed` |
+
+`POST /claim-runs/{id}/retry` researches only the claims with incomplete research; the others are not searched again.
 
 A missing API key is not a failure: the provider is reported as `not_configured` and named in the limitations.
 A timeout or error is a failure: the run is `failed`, each affected assessment has `research_complete: false`,

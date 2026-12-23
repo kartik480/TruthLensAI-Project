@@ -57,6 +57,16 @@ NVIDIA GPU in the plan. With the page file on D: doing most of the work:
 
 On a machine with free RAM, expect seconds rather than minutes. This has not been measured.
 
+## Refinement (after the first commit)
+
+- Syndicated copies: the same headline on different sites now joins one independence group, even when the text was edited.
+- `retrieved_at` is exposed per source and refreshed whenever the source is fetched again.
+- `indicators.evidence_strength` and `strength_reason` separate evidence strength from model scores and overall uncertainty.
+  Assessments stored before this change have no strength; the page says "Not recorded".
+- `POST /claim-runs/{id}/retry` and a "Retry incomplete research" button.
+- Claim page: evidence quality breakdown and a numbered source reference list.
+- No schema change: the new values live in existing JSON columns (`indicators`, `config`) or existing columns (`retrieved_at`).
+
 ## Known limitations
 
 - English only. spaCy's small model makes entity errors (it labelled "Moon" as a person).
@@ -64,6 +74,9 @@ On a machine with free RAM, expect seconds rather than minutes. This has not bee
   of a past prediction ("in 2019 scientists predicted...") is classified as a prediction.
 - Stance uses a general NLI model with an uncalibrated 0.7 threshold. It does not compare numbers exactly, and it
   sometimes scores a passage as contradicting when it is only about a different detail.
+- Headline matching for syndication is exact after lower-casing and removing punctuation; a rewritten headline with
+  rewritten text from another site counts as independent.
+- A source shared by several claims has one `retrieved_at`, the latest fetch for any of them.
 - Wikipedia alone can never reach supported or contradicted, by design. Configure Tavily for real outcomes.
 - Source tiers are a hand-made list of domain names (`source_tiers.json`), not a measure of accuracy.
   Path-level fact-check sections (Reuters Fact Check, AP Fact Check) are classed as news.

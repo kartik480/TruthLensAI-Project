@@ -45,6 +45,12 @@ def start_research(run_id: str, body: ResearchIn | None = Body(None), db: Sessio
     return pipeline.start_research(db, _run(db, run_id), body.claim_ids if body else None)
 
 
+@router.post("/claim-runs/{run_id}/retry", response_model=ClaimRunOut, status_code=202)
+def retry_research(run_id: str, db: Session = Depends(get_db)):
+    """Research again only the claims whose research failed or did not finish."""
+    return pipeline.start_research(db, _run(db, run_id), None, retry=True)
+
+
 @router.get("/claim-runs", response_model=list[ClaimRunSummaryOut])
 def list_runs(investigation_id: str | None = None, db: Session = Depends(get_db)):
     # shortcut: newest 200 only, add paging when history outgrows it

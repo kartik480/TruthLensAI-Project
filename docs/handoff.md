@@ -40,7 +40,7 @@ cd backend;  .venv\Scripts\python -m pytest            # includes the real-model
 cd frontend; npm test; npm run build
 ```
 
-Last results on the old laptop (no GPU, real-model tests excluded): backend 61 passed, frontend 3 passed, build passed.
+Last results on the old laptop (no GPU, real-model tests excluded): backend 63 passed, frontend 5 passed, build passed.
 The real image detector test has never run on the old laptop: its weights were not downloaded.
 
 ## Pending work

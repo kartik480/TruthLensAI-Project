@@ -2,7 +2,7 @@ import { Search } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import {
-  errorMessage, formatDate, investigate, isResearching, submitClaim, useApi, type ClaimRun, type ClaimRunSummary, type Health,
+  errorMessage, formatDate, investigate, isResearching, retryResearch, submitClaim, useApi, type ClaimRun, type ClaimRunSummary, type Health,
   type RunAssessment, type RunStatus,
 } from '../api'
 import ClaimReport from '../components/ClaimReport'
@@ -38,9 +38,31 @@ function ProviderNotice({ health }: { health?: Health }) {
   )
 }
 
+function Retry({ id, onStarted }: { id: string; onStarted: () => void }) {
+  const [busy, setBusy] = useState(false)
+  const [failure, setFailure] = useState<string>()
+  return (
+    <div className="grid justify-items-start gap-2">
+      <button
+        className={primaryButton}
+        disabled={busy}
+        onClick={() => {
+          setBusy(true)
+          retryResearch(id).then(onStarted, (e) => { setFailure(errorMessage(e)); setBusy(false) })
+        }}
+      >
+        Retry incomplete research
+      </button>
+      {failure && <ErrorNote>{failure}</ErrorNote>}
+    </div>
+  )
+}
+
 function Run({ id, researchError }: { id: string; researchError?: string }) {
-  const { data, error } = useApi<RunAssessment>(`/claim-runs/${encodeURIComponent(id)}/assessment`, isResearching)
-  const run = useApi<ClaimRun>(`/claim-runs/${encodeURIComponent(id)}`, isResearching)
+  // Bumped after a retry so both requests run again and polling resumes.
+  const [attempt, setAttempt] = useState(0)
+  const { data, error } = useApi<RunAssessment>(`/claim-runs/${encodeURIComponent(id)}/assessment?attempt=${attempt}`, isResearching)
+  const run = useApi<ClaimRun>(`/claim-runs/${encodeURIComponent(id)}?attempt=${attempt}`, isResearching)
   if (error) return <ErrorNote>{error}</ErrorNote>
   if (!data) return <Loading />
   return (
@@ -52,6 +74,7 @@ function Run({ id, researchError }: { id: string; researchError?: string }) {
       </div>
       {researchError && <ErrorNote>Research could not start: {researchError}</ErrorNote>}
       {run.data?.error && <ErrorNote>{run.data.error}</ErrorNote>}
+      {data.status !== 'researching' && data.claims.some((c) => c.assessment && !c.assessment.research_complete) && <Retry key={attempt} id={id} onStarted={() => setAttempt(attempt + 1)} />}
       {run.data && (
         <Panel title="Submitted text">
           <p className="text-sm break-words whitespace-pre-wrap">{run.data.original_text}</p>

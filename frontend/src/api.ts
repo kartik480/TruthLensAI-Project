@@ -149,6 +149,7 @@ export interface Source {
   source_type: 'encyclopedia' | 'web' | 'fact_check'
   provider: Provider
   quality: { tier: string; tier_reason: string; primary: boolean; limitations: string[]; publisher_basis: string }
+  retrieved_at: string
 }
 
 export interface ClaimEvidence {
@@ -286,6 +287,10 @@ export async function investigate(run: ClaimRun): Promise<string | undefined> {
   } catch (e) {
     return errorMessage(e)
   }
+}
+
+export async function retryResearch(runId: string) {
+  return (await http.post<ClaimRun>(`/claim-runs/${encodeURIComponent(runId)}/retry`)).data
 }
 
 export const isResearching = (r: { status: RunStatus }) => r.status === 'researching'

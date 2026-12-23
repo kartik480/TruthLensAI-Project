@@ -44,7 +44,11 @@ class AssessmentOut(BaseModel):
     unresolved_questions: list[str]
     # No calibration data exists for claim outcomes, so no confidence number is given.
     confidence: None = None
-    uncertainty: str = "Not calibrated. The outcome follows fixed rules; read the explanation and the cited evidence."
+    uncertainty: str = (
+        "Not calibrated. The outcome follows fixed rules over the cited evidence; evidence strength counts independent "
+        "sources and is not a probability. Per-passage stance scores are the model's output for that passage, "
+        "not the probability that the claim is true."
+    )
     created_at: UtcDatetime
 
 
@@ -77,6 +81,7 @@ class SourceOut(BaseModel):
     source_type: str
     provider: str
     quality: dict
+    retrieved_at: UtcDatetime
 
 
 class EvidenceOut(BaseModel):

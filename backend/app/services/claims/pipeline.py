@@ -71,11 +71,23 @@ def create_run(db, investigation: Investigation) -> ClaimRun:
     return run
 
 
-def start_research(db, run: ClaimRun, claim_ids: list[str] | None) -> ClaimRun:
+def _incomplete(claim: Claim) -> bool:
+    return claim.selected and not (claim.assessment and claim.assessment.research_complete)
+
+
+def start_research(db, run: ClaimRun, claim_ids: list[str] | None, retry: bool = False) -> ClaimRun:
+    """retry: research again only the selected claims whose research failed or never finished.
+
+    Claims with complete research keep their evidence; retried claims have theirs replaced, never appended.
+    """
     if run.status == "researching":
         raise HTTPException(409, "Research is already running")
     verifiable = [c for c in run.claims if c.category == "verifiable"]
-    if claim_ids is None:
+    if retry:
+        chosen = [c for c in verifiable if _incomplete(c)]
+        if not chosen:
+            raise HTTPException(422, "Nothing to retry: research is complete for every researched claim")
+    elif claim_ids is None:
         chosen = verifiable[: settings.max_research_claims]
     else:
         wanted = set(claim_ids)
@@ -93,11 +105,12 @@ def start_research(db, run: ClaimRun, claim_ids: list[str] | None) -> ClaimRun:
             "No research provider is available. Set TRUTHLENS_TAVILY_API_KEY or TRUTHLENS_GOOGLE_FACTCHECK_API_KEY, "
             "or include wikipedia in TRUTHLENS_RESEARCH_PROVIDERS.",
         )
-    for claim in run.claims:
-        claim.selected = claim in chosen
+    if not retry:
+        for claim in run.claims:
+            claim.selected = claim in chosen
     run.status, run.error, run.finished_at = "researching", None, None
     run.config = {
-        **run.config, "providers": providers, "models": nlp.CARD, "source_tiers": sources.TIERS["version"],
+        **run.config, "retry": retry, "providers": providers, "models": nlp.CARD, "source_tiers": sources.TIERS["version"],
         "thresholds": {"stance": STANCE_THRESHOLD, "relevance": RELEVANCE_THRESHOLD, "duplicate": DUPLICATE_THRESHOLD},
     }
     _sync_status(run.investigation, run)
@@ -157,7 +170,9 @@ def _groups(rows: list[dict], vectors) -> list[str]:
     for i in range(len(rows)):
         for j in range(i):
             same_domain = rows[i]["domain"] == rows[j]["domain"]
-            if same_domain or float(vectors[i] @ vectors[j]) >= DUPLICATE_THRESHOLD:
+            # Syndicated copies keep the headline even when the passage text is edited.
+            syndicated = len(rows[i]["headline"]) >= 20 and rows[i]["headline"] == rows[j]["headline"]
+            if same_domain or syndicated or float(vectors[i] @ vectors[j]) >= DUPLICATE_THRESHOLD:
                 parent[find(i)] = find(j)
     members = defaultdict(set)
     for i, row in enumerate(rows):
@@ -204,6 +219,7 @@ def research_claim(db, run: ClaimRun, claim: Claim, known: dict[str, ClaimSource
                 "i": i, "key": key, "hit": hit, "passage": passage, "relevance": round(float(relevance[i]), 3),
                 "scores": scores.get(i), "relation": _relation(hit, float(relevance[i]), scores.get(i)),
                 "quality": quality, "domain": quality["domain"], "vector": vectors[1 + i],
+                "headline": " ".join(re.findall(r"[a-z0-9]+", hit.title.lower())),
             })
         order = {"supports": 0, "contradicts": 1, "context": 2, "unrelated": 3}
         rows.sort(key=lambda r: (order[r["relation"]], -r["relevance"]))
@@ -212,7 +228,9 @@ def research_claim(db, run: ClaimRun, claim: Claim, known: dict[str, ClaimSource
 
     for position, row in enumerate(rows, 1):
         hit, key = row["hit"], row["key"]
-        if key not in known:
+        if key in known:
+            known[key].retrieved_at = _now()
+        else:
             known[key] = ClaimSource(
                 run_id=run.id, url=hit.url, domain=sources.hostname(hit.url), title=hit.title[:1000],
                 publisher=(hit.publisher or sources.hostname(hit.url))[:255], published_at=(hit.published_at or None) and hit.published_at[:40],
@@ -246,7 +264,8 @@ def run_research(run_id: str):
     with SessionLocal() as db:
         run = db.get(ClaimRun, run_id)
         complete = True
-        for claim in [c for c in run.claims if c.selected]:
+        retry = run.config.get("retry", False)
+        for claim in [c for c in run.claims if (_incomplete(c) if retry else c.selected)]:
             known = {sources.normalize_url(s.url): s for s in run.sources}
             try:
                 _reset(db, claim)

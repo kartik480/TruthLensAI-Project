@@ -30,8 +30,24 @@ def _side(items: list[dict]) -> dict:
         "groups": len(groups),
         "strong": strong,
         "enough": primary or (len(groups) >= 2 and strong),
+        "primary": primary,
         "weak": len(items) - len(qualifying),
     }
+
+
+def _strength(outcome: str, support: dict, contra: dict) -> tuple[str, str]:
+    """How much independent, qualifying evidence there is. A count of sources, not a probability."""
+    if outcome == "mixed":
+        return "conflicting", "Qualifying sources point both ways."
+    side = support if outcome == "supported" else contra if outcome == "contradicted" else None
+    if side is None:
+        direct = support["groups"] + contra["groups"]
+        if not direct:
+            return "none", "No qualifying source directly supports or contradicts the claim."
+        return "weak", f"{direct} independent qualifying source group(s) speak to the claim directly, below what the rules require."
+    if side["primary"] and side["groups"] >= 2:
+        return "strong", f"A primary source and {side['groups']} independent qualifying source groups agree."
+    return "moderate", f"{'A primary source' if side['primary'] else str(side['groups']) + ' independent qualifying source groups'} meet the rule."
 
 
 def _refs(items: list[dict]) -> str:
@@ -85,6 +101,7 @@ def assess(claim: dict, evidence: list[dict], provider_status: dict[str, str]) -
     if failed:
         text += " Research is incomplete: " + ", ".join(f"{PROVIDER_NAMES[p]} {s}" for p, s in failed.items()) + "."
 
+    strength, strength_reason = _strength(outcome, support, contra)
     limitations = [
         "Stance comes from a general natural language inference model with an uncalibrated 0.7 threshold; it can misread negation, sarcasm and partial matches.",
         "'Supported' means the sources found agree with the claim. It is not proof that the claim is true.",
@@ -118,6 +135,8 @@ def assess(claim: dict, evidence: list[dict], provider_status: dict[str, str]) -
             "primary_sources": len({e["group"] for e in evidence if e["tier"] in PRIMARY and e["relation"] in ("supports", "contradicts")}),
             "contextual": len(context),
             "unrelated": len([e for e in evidence if e["relation"] == "unrelated"]),
+            "evidence_strength": strength,
+            "strength_reason": strength_reason,
             "rules_version": RULES_VERSION,
         },
         "limitations": limitations,

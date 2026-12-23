@@ -8,7 +8,7 @@ sources and assessed by transparent rules, with every source linked. Video and a
 
 Measured accuracy and limits: [research/README.md](research/README.md). Roadmap: [docs/plan.md](docs/plan.md).
 Architecture: [docs/architecture.md](docs/architecture.md). API: [docs/api.md](docs/api.md).
-Milestone 3 notes: [docs/milestone-3-notes.md](docs/milestone-3-notes.md).
+Milestone 3 notes: [docs/milestone-3-notes.md](docs/milestone-3-notes.md). What changed and what is left: [PROGRESS.md](PROGRESS.md).
 
 ## Setup
 

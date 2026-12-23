@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { AxiosAdapter, InternalAxiosRequestConfig } from 'axios'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, expect, test } from 'vitest'
@@ -11,6 +11,7 @@ const source = {
   id: 's1', url: 'https://www.reuters.com/world/tower', domain: 'www.reuters.com', title: 'Tower history', publisher: 'reuters.com',
   published_at: '2024-03-01', date_kind: 'published', source_type: 'web', provider: 'web',
   quality: { tier: 'established_news', tier_reason: 'News', primary: false, limitations: ['Secondary report.'], publisher_basis: 'web address' },
+  retrieved_at: '2026-12-23T10:05:00Z',
 }
 const evidence = {
   id: 'e1', position: 1, excerpt: 'The tower was completed in 1889.', relation: 'supports', relevance: 0.8,
@@ -18,7 +19,9 @@ const evidence = {
 }
 const assessment = (outcome: string, extra = {}) => ({
   outcome, explanation: `Because [E1].`, rule: 'Rule text.', evidence_ids: ['e1'], research_complete: true,
-  provider_status: { wikipedia: 'ok', web: 'ok' }, indicators: {}, limitations: ['Stance is uncalibrated.'],
+  provider_status: { wikipedia: 'ok', web: 'ok' },
+  indicators: { evidence_strength: 'moderate', strength_reason: '2 independent qualifying source groups meet the rule.', independent_supporting_groups: 2, independent_contradicting_groups: 0 },
+  limitations: ['Stance is uncalibrated.'],
   unresolved_questions: ['When?'], confidence: null, uncertainty: 'Not calibrated.', created_at: '2026-12-23T10:00:00Z', ...extra,
 })
 const report: RunAssessment = {
@@ -40,6 +43,7 @@ const run = {
 let calls: string[]
 let researchStatus = 202
 let submitted = false
+let incomplete = false
 
 function respond(config: InternalAxiosRequestConfig, status: number, data: unknown) {
   if (status >= 400) {
@@ -49,7 +53,7 @@ function respond(config: InternalAxiosRequestConfig, status: number, data: unkno
 }
 
 const adapter: AxiosAdapter = (config) => {
-  const route = `${config.method?.toUpperCase()} ${config.url}`
+  const route = `${config.method?.toUpperCase()} ${config.url?.split('?')[0]}`
   calls.push(route + (config.data ? ` ${config.data}` : ''))
   if (route === 'GET /health') {
     return respond(config, 200, { status: 'ok', max_files: 5, max_claim_chars: 20000, max_file_mb: {}, research_providers: { wikipedia: 'enabled', web: 'not_configured', fact_check: 'enabled' } })
@@ -62,7 +66,15 @@ const adapter: AxiosAdapter = (config) => {
   if (route === 'POST /claim-runs/r1/research') {
     return researchStatus === 202 ? respond(config, 202, { ...run, status: 'researching' }) : respond(config, researchStatus, { detail: 'No research provider is available.' })
   }
-  if (route === 'GET /claim-runs/r1/assessment') return respond(config, 200, report)
+  if (route === 'POST /claim-runs/r1/retry') {
+    incomplete = false
+    return respond(config, 202, { ...run, status: 'researching' })
+  }
+  if (route === 'GET /claim-runs/r1/assessment') {
+    if (!incomplete) return respond(config, 200, report)
+    const [first, ...rest] = report.claims
+    return respond(config, 200, { ...report, status: 'failed', claims: [{ ...first, assessment: { ...first.assessment!, research_complete: false } }, ...rest] })
+  }
   if (route === 'GET /claim-runs/r1') return respond(config, 200, { ...run, status: 'completed' })
   return respond(config, 404, { detail: `unexpected ${route}` })
 }
@@ -71,6 +83,7 @@ beforeEach(() => {
   calls = []
   researchStatus = 202
   submitted = false
+  incomplete = false
   http.defaults.adapter = adapter
 })
 afterEach(cleanup)
@@ -96,7 +109,7 @@ test('submits text, starts research and shows the traceable report', async () =>
   expect(await screen.findByText('Supported by available evidence')).toBeTruthy()
   expect(calls).toContain(`POST /claims ${JSON.stringify({ text: TEXT })}`)
   expect(calls.some((c) => c.startsWith('POST /claim-runs/r1/research'))).toBe(true)
-  const link = screen.getByRole('link', { name: /Tower history/ }) as HTMLAnchorElement
+  const link = screen.getAllByRole('link', { name: /Tower history/ })[0] as HTMLAnchorElement  // evidence card; the second is the source list
   expect(link.href).toBe(source.url)
   expect(link.rel).toContain('noopener')
   const item = link.closest('li')!
@@ -121,4 +134,28 @@ test('rejects blank input without calling the API', async () => {
   fireEvent.submit(screen.getByRole('button', { name: /Investigate/ }).closest('form')!)
   expect(await screen.findByText('Enter the text to check.')).toBeTruthy()
   expect(calls.some((c) => c.startsWith('POST'))).toBe(false)
+})
+
+test('shows evidence quality and source references apart from model scores', async () => {
+  submitted = true
+  renderPage()
+  expect(await screen.findByText('Evidence quality')).toBeTruthy()
+  expect(screen.getByText('Moderate')).toBeTruthy()
+  expect(screen.getByText(/2 supporting, 0 contradicting/)).toBeTruthy()
+  expect(screen.getByText(/not the probability that the claim is true/)).toBeTruthy()
+  expect(screen.getByText('Established news 1')).toBeTruthy()
+  const refs = screen.getByText('Source references (1)').closest('section')!
+  expect(within(refs).getByRole('link', { name: 'Tower history' }).getAttribute('href')).toBe(source.url)
+  expect(within(refs).getByText(/retrieved/)).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Retry incomplete research' })).toBeNull()
+})
+
+test('retries incomplete research and refreshes the report', async () => {
+  submitted = true
+  incomplete = true
+  renderPage()
+  fireEvent.click(await screen.findByRole('button', { name: 'Retry incomplete research' }))
+  expect(calls).toContain('POST /claim-runs/r1/retry')
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Retry incomplete research' })).toBeNull())
+  expect(calls.filter((c) => c === 'GET /claim-runs/r1/assessment').length).toBeGreaterThan(1)
 })
