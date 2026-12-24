@@ -1,6 +1,7 @@
 {
-  "version": "source-tiers-1",
+  "version": "source-tiers-2",
   "note": "Kinds of publisher, not a measure of accuracy for any single article. Edit this file to change them; unknown stays unknown.",
+  "same_publisher": {"bbc.co.uk": "bbc.com"},
   "tiers": {
     "official": {
       "reason": "Government or intergovernmental body; usually a primary source for its own data and decisions",

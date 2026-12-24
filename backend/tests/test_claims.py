@@ -220,7 +220,10 @@ def test_contradicting_and_mixed_evidence(providers, fake_nlp):
     assert {"supports", "contradicts"} == {e["relation"] for e in claim["supporting"] + claim["contradicting"]}
 
 
-def test_fact_check_rating_counts_only_for_the_same_claim(providers, fake_nlp):
+def test_fact_check_rating_counts_only_for_the_same_claim(providers, fake_nlp, monkeypatch):
+    same = {"entailment": 0.9, "neutral": 0.05, "contradiction": 0.05}
+    other = {"entailment": 0.1, "neutral": 0.8, "contradiction": 0.1}
+    monkeypatch.setattr(nlp_models, "nli", lambda pairs: [same if p == h else other for p, h in pairs])
     providers["fact_check"] = [
         hit("https://www.snopes.com/fact-check/tower", TOWER, provider="fact_check", source_type="fact_check",
             publisher="Snopes", rating="False", reviewed_claim=TOWER, published_at="2025-01-02", date_kind="reviewed"),
@@ -231,6 +234,59 @@ def test_fact_check_rating_counts_only_for_the_same_claim(providers, fake_nlp):
     [contra] = claim["contradicting"]
     assert contra["rating"] == "False" and contra["source"]["quality"]["tier"] == "fact_checker"
     assert [e["source"]["publisher"] for e in claim["contextual"]] == ["PolitiFact"]
+
+
+@pytest.mark.parametrize("rating, forward, reverse, relation", [
+    ("False", 0.0, 0.0, "context"),  # similar wording about something else, e.g. another city as capital
+    ("False", 0.9, 0.0, "context"),  # the review adds details, and those may be the false part
+    ("False", 0.0, 0.9, "contradicts"),
+    ("True", 0.9, 0.0, "supports"),
+    ("True", 0.0, 0.9, "context"),  # the claim says more than what was reviewed
+    ("Partly false", 0.9, 0.9, "context"),
+    ("Not false", 0.9, 0.9, "context"),
+    ("True but misleading", 0.9, 0.9, "context"),
+    (None, 0.9, 0.9, "context"),
+])
+def test_fact_check_direction(rating, forward, reverse, relation):
+    item = hit("https://www.snopes.com/x", "reviewed", source_type="fact_check", rating=rating)
+    assert pipeline._relation(item, 0.99, {"entailment": forward, "contradiction": 0.0, "claim_entails_review": reverse}) == relation
+
+
+def test_one_publisher_or_agency_is_one_group(providers, fake_nlp):
+    fake_nlp["1889"] = {"entailment": 0.9, "neutral": 0.05, "contradiction": 0.05}
+    a, b = "The Eiffel Tower in Paris was completed in 1889.", "Paris saw its Eiffel Tower landmark finished during 1889 by engineers."
+    wiki = dict(provider="wikipedia", publisher="Wikipedia", source_type="encyclopedia")
+    for pair in (
+        [hit("https://www.bbc.com/a", a), hit("https://www.bbc.co.uk/b", b)],
+        [hit("https://www.cnn.com/a", "PARIS (Reuters) - " + a), hit("https://www.reuters.com/b", b)],
+        [hit("https://en.wikipedia.org/wiki/A", a, **wiki), hit("https://fr.wikipedia.org/wiki/B", b)],
+    ):
+        providers["web"] = pair
+        claim = research_run(submit(TOWER))["claims"][0]
+        assert len(claim["supporting"]) == 2
+        assert claim["assessment"]["indicators"]["independent_supporting_groups"] == 1
+        assert claim["assessment"]["outcome"] == "inconclusive"
+    providers["web"] = [hit("https://www.cnn.com/a", a), hit("https://www.reuters.com/b", b)]
+    assert research_run(submit(TOWER))["claims"][0]["assessment"]["outcome"] == "supported"
+
+
+def test_keys_are_sent_in_headers_and_never_redirected(monkeypatch):
+    seen = []
+
+    def handler(request):
+        seen.append(request)
+        return httpx.Response(302, headers={"location": "https://other.example/"})
+
+    real = httpx.Client
+    monkeypatch.setattr(research.httpx, "Client", lambda **kw: real(transport=httpx.MockTransport(handler), **kw))
+    monkeypatch.setattr(settings, "research_providers", ["web", "fact_check"])
+    monkeypatch.setattr(settings, "tavily_api_key", SecretStr("secret-a"))
+    monkeypatch.setattr(settings, "google_factcheck_api_key", SecretStr("secret-b"))
+    status = research.search({"text": TOWER, "entities": []})[1]
+    assert status["web"] == status["fact_check"] == "error: HTTP 302"
+    assert [r.url.host for r in seen] == ["api.tavily.com", "factchecktools.googleapis.com"]
+    assert seen[0].headers["authorization"] == "Bearer secret-a" and seen[1].headers["x-goog-api-key"] == "secret-b"
+    assert not any("secret" in str(r.url) for r in seen)
 
 
 def test_missing_credentials_are_reported_not_hidden(providers, fake_nlp, monkeypatch):
@@ -258,6 +314,8 @@ def test_missing_credentials_are_reported_not_hidden(providers, fake_nlp, monkey
     (httpx.ReadTimeout("slow"), "timeout"),
     (httpx.HTTPStatusError("boom", request=httpx.Request("GET", "https://x"), response=httpx.Response(500)), "error: HTTP 500"),
     (httpx.ConnectError("offline"), "error: ConnectError"),
+    (ConnectionResetError("dropped"), "error: ConnectionResetError"),
+    (AttributeError("a list, not an object"), "error: AttributeError"),
 ])
 def test_provider_failure_marks_research_incomplete(providers, fake_nlp, error, status):
     fake_nlp["completed in 1889"] = {"entailment": 0.9, "neutral": 0.05, "contradiction": 0.05}
@@ -273,6 +331,8 @@ def test_provider_failure_marks_research_incomplete(providers, fake_nlp, error, 
     assert len(report["claims"][0]["supporting"]) == 1  # what other providers found is kept
     assert investigation_status(run["investigation_id"]) == "failed"
     assert client.get(f"/api/claim-runs/{run['id']}").json()["error"]
+    [summary] = client.get("/api/claim-runs", params={"investigation_id": run["investigation_id"]}).json()
+    assert summary["incomplete"] == 1 and summary["outcomes"] == {}
 
 
 def test_pipeline_crash_concludes_nothing(providers, fake_nlp, monkeypatch):
@@ -460,6 +520,30 @@ def test_wikipedia_provider_parses_api(monkeypatch):
     assert found.url == "https://en.wikipedia.org/wiki/Eiffel_Tower" and found.date_kind == "last edited"
     assert found.passages[1] == "The tower was completed in 1889. It is in Paris. It is tall."
     assert research.keyword_query({"text": TOWER, "entities": [{"text": "The Eiffel Tower", "group": "locations"}, {"text": "1889", "group": "dates"}]}).startswith("The Eiffel Tower 1889")
+
+
+def test_rate_limit_waits_once_then_reports(providers, fake_nlp, monkeypatch):
+    import urllib.error
+
+    waits, calls = [], []
+    monkeypatch.setattr(research.time, "sleep", waits.append)
+
+    def limited(until, retry_after):
+        def call(query):
+            calls.append(query)
+            if len(calls) <= until:
+                raise urllib.error.HTTPError("u", 429, "Too Many Requests", {"Retry-After": retry_after}, None)
+            return []
+        return call
+
+    monkeypatch.setattr(settings, "research_providers", ["wikipedia"])
+    for until, retry_after, status, expected_waits, expected_calls in [
+        (1, "7", "no_results", [7], 2), (9, "7", "error: HTTP 429", [7], 2), (9, "3600", "error: HTTP 429", [], 1),
+    ]:
+        waits.clear(), calls.clear()
+        providers["wikipedia"] = limited(until, retry_after)
+        assert research.search({"text": TOWER, "entities": []})[1]["wikipedia"] == status
+        assert (waits, len(calls)) == (expected_waits, expected_calls)
 
 
 def test_stdlib_errors_are_mapped(providers, fake_nlp):

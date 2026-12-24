@@ -2,6 +2,7 @@
 
 Each CSV row is one sentence, so the first extracted claim's outcome is the prediction.
 Rows whose research is incomplete (a provider failed or timed out) are counted apart, not scored.
+It refuses to run while an enabled provider has no key; Wikipedia alone cannot reach a verdict.
 
 Costs: every verifiable row runs real research. With Tavily configured that is 2 searches per row
 (about 80 for this file). The labels are unchecked drafts (human_checked = no); check them before
@@ -32,36 +33,55 @@ def http_client(api: str):
     return call
 
 
-def predict(text: str, call, poll_s: float = 5, timeout_s: float = 1800, sleep=time.sleep) -> tuple[str, bool]:
-    """Return (outcome, research_complete) for the first claim extracted from text."""
-    run = call("POST", "/claims", {"text": text})
-    if not run["claims"]:
-        return "not_verifiable", True
-    if any(c["category"] == "verifiable" for c in run["claims"]):
-        call("POST", f"/claim-runs/{run['id']}/research", {})
-        deadline = time.monotonic() + timeout_s
-        while call("GET", f"/claim-runs/{run['id']}")["status"] == "researching":
-            if time.monotonic() > deadline:
-                return "timeout", False
-            sleep(poll_s)
-    report = call("GET", f"/claim-runs/{run['id']}/assessment")
-    assessment = report["claims"][0]["assessment"]
-    return assessment["outcome"], assessment["research_complete"]
+def missing_providers(health: dict) -> list[str]:
+    """Enabled providers without a key. Their absence would pass as complete research with flattering error rates."""
+    return [name for name, state in health["research_providers"].items() if state == "not_configured"]
 
 
-def score(rows: list[dict], predictions: list[tuple[str, bool]]) -> dict:
-    scored = [(r["expected"], p) for r, (p, complete) in zip(rows, predictions) if complete]
-    not_supported = [p for e, p in scored if e != "supported"]
-    not_contradicted = [p for e, p in scored if e != "contradicted"]
+def predict(text: str, call, poll_s: float = 5, timeout_s: float = 1800, sleep=time.sleep) -> dict:
+    """Outcome, category and research status of the first claim extracted from text."""
+    try:
+        run = call("POST", "/claims", {"text": text})
+        if not run["claims"]:
+            return {"predicted": "not_verifiable", "category": "none", "research_complete": True, "provider_status": {}}
+        category = run["claims"][0]["category"]
+        if any(c["category"] == "verifiable" for c in run["claims"]):
+            call("POST", f"/claim-runs/{run['id']}/research", {})
+            deadline = time.monotonic() + timeout_s
+            while call("GET", f"/claim-runs/{run['id']}")["status"] == "researching":
+                if time.monotonic() > deadline:
+                    raise TimeoutError("research did not finish")
+                sleep(poll_s)
+        assessment = call("GET", f"/claim-runs/{run['id']}/assessment")["claims"][0]["assessment"]
+    except (OSError, ValueError) as exc:  # one failed row must not lose the rows already paid for
+        return {"predicted": "error", "category": "unknown", "research_complete": False, "provider_status": {"api": f"error: {exc}"}}
+    return {"predicted": assessment["outcome"], "category": category, "research_complete": assessment["research_complete"], "provider_status": assessment["provider_status"]}
+
+
+def score(rows: list[dict], predictions: list[dict]) -> dict:
+    scored = [(r["expected"], p["predicted"], p["category"]) for r, p in zip(rows, predictions) if p["research_complete"]]
+    not_supported = [p for e, p, _ in scored if e != "supported"]
+    not_contradicted = [p for e, p, _ in scored if e != "contradicted"]
+
+    def accuracy(group):
+        return {"scored": len(group), "accuracy": sum(e == p for e, p, _ in group) / len(group) if group else None}
+
+    failures = Counter(
+        f"{name} {status}" for p in predictions for name, status in p["provider_status"].items()
+        if status == "timeout" or status.startswith("error")
+    )
     return {
         "rows": len(rows),
-        "scored": len(scored),
+        "labels_not_human_checked": sum(r.get("human_checked") != "yes" for r in rows),
         "incomplete": len(rows) - len(scored),
-        "accuracy": sum(e == p for e, p in scored) / len(scored) if scored else None,
+        "provider_failures": dict(failures),
+        **accuracy(scored),
         # Share of claims that should NOT be supported which the system called supported (and likewise below).
         "false_supported_rate": not_supported.count("supported") / len(not_supported) if not_supported else None,
         "false_contradicted_rate": not_contradicted.count("contradicted") / len(not_contradicted) if not_contradicted else None,
-        "confusion": {e: dict(Counter(p for e2, p in scored if e2 == e)) for e in OUTCOMES if any(e2 == e for e2, _ in scored)},
+        "confusion": {e: dict(Counter(p for e2, p, _ in scored if e2 == e)) for e in OUTCOMES if any(e2 == e for e2, _, _ in scored)},
+        "by_expected": {k: accuracy([x for x in scored if x[0] == k]) for k in OUTCOMES if any(x[0] == k for x in scored)},
+        "by_category": {k: accuracy([x for x in scored if x[2] == k]) for k in sorted({x[2] for x in scored})},
     }
 
 
@@ -75,6 +95,8 @@ def self_test():
 
     def call(method, path, body=None):
         if path == "/claims":
+            if body["text"] == "G":
+                raise ConnectionResetError("dropped")
             outcome, complete = fake[body["text"]]
             run_id = f"r{len(runs)}"
             runs[run_id] = {"outcome": outcome, "complete": complete, "polled": 0}
@@ -85,7 +107,8 @@ def self_test():
         if path.endswith("/research"):
             return {"status": "researching"}
         if path.endswith("/assessment"):
-            return {"claims": [{"assessment": {"outcome": run["outcome"], "research_complete": run["complete"]}}]}
+            return {"claims": [{"assessment": {"outcome": run["outcome"], "research_complete": run["complete"],
+                                               "provider_status": {"web": "ok" if run["complete"] else "timeout"}}}]}
         run["polled"] += 1  # researching once, then done
         polls.append(run_id)
         return {"status": "researching" if run["polled"] == 1 else "completed"}
@@ -97,9 +120,14 @@ def self_test():
         {"claim": "D", "expected": "inconclusive"},   # false supported
         {"claim": "E", "expected": "supported"},      # incomplete: not scored
         {"claim": "F", "expected": "not_verifiable"}, # correct, never researched
+        {"claim": "G", "expected": "supported"},      # API error: incomplete, the run goes on
     ]
     result = score(rows, [predict(r["claim"], call, sleep=lambda s: None) for r in rows])
-    assert (result["rows"], result["scored"], result["incomplete"]) == (6, 5, 1), result
+    assert (result["rows"], result["scored"], result["incomplete"]) == (7, 5, 2), result
+    assert result["provider_failures"] == {"web timeout": 1, "api error: dropped": 1}, result
+    assert result["by_category"] == {"opinion": {"scored": 1, "accuracy": 1.0}, "verifiable": {"scored": 4, "accuracy": 0.5}}, result
+    assert result["by_expected"]["contradicted"] == {"scored": 2, "accuracy": 0.5}, result
+    assert missing_providers({"research_providers": {"wikipedia": "enabled", "web": "not_configured", "fact_check": "disabled"}}) == ["web"]
     assert result["accuracy"] == 3 / 5, result
     assert result["false_supported_rate"] == 2 / 4, result  # B and D among the 4 scored non-supported rows
     assert result["false_contradicted_rate"] == 0 / 3, result
@@ -122,13 +150,15 @@ def main():
     bad = [r["expected"] for r in rows if r["expected"] not in OUTCOMES]
     assert not bad, f"unknown expected labels: {bad}"
     call, predictions = http_client(args.api), []
+    if missing := missing_providers(call("GET", "/health")):
+        raise SystemExit(f"Not evaluated: no API key for {', '.join(missing)}. Set the keys in backend/.env and restart the backend.")
     for i, row in enumerate(rows, 1):
         predictions.append(predict(row["claim"], call))
-        print(f"{i}/{len(rows)} expected {row['expected']:<15} got {predictions[-1][0]:<15} {row['claim'][:60]}", flush=True)
+        print(f"{i}/{len(rows)} expected {row['expected']:<15} got {predictions[-1]['predicted']:<15}{'' if predictions[-1]['research_complete'] else ' INCOMPLETE'} {row['claim'][:60]}", flush=True)
     result = score(rows, predictions)
     print(json.dumps(result, indent=2))
     if args.out:
-        rows_out = [{**r, "predicted": p, "research_complete": c} for r, (p, c) in zip(rows, predictions)]
+        rows_out = [{**r, **p} for r, p in zip(rows, predictions)]
         args.out.write_text(json.dumps({"summary": result, "rows": rows_out}, indent=2), encoding="utf-8")
 
 

@@ -58,7 +58,7 @@ const adapter: AxiosAdapter = (config) => {
   if (route === 'GET /health') {
     return respond(config, 200, { status: 'ok', max_files: 5, max_claim_chars: 20000, max_file_mb: {}, research_providers: { wikipedia: 'enabled', web: 'not_configured', fact_check: 'enabled' } })
   }
-  if (route === 'GET /claim-runs') return respond(config, 200, submitted ? [{ ...run, claims: 2, verifiable: 1, outcomes: {} }] : [])
+  if (route === 'GET /claim-runs') return respond(config, 200, submitted ? [{ ...run, claims: 2, verifiable: 1, outcomes: {}, incomplete: 0 }] : [])
   if (route === 'POST /claims') {
     submitted = true
     return respond(config, 201, run)
@@ -73,7 +73,7 @@ const adapter: AxiosAdapter = (config) => {
   if (route === 'GET /claim-runs/r1/assessment') {
     if (!incomplete) return respond(config, 200, report)
     const [first, ...rest] = report.claims
-    return respond(config, 200, { ...report, status: 'failed', claims: [{ ...first, assessment: { ...first.assessment!, research_complete: false } }, ...rest] })
+    return respond(config, 200, { ...report, status: 'failed', claims: [{ ...first, assessment: { ...first.assessment!, outcome: 'inconclusive', research_complete: false } }, ...rest] })
   }
   if (route === 'GET /claim-runs/r1') return respond(config, 200, { ...run, status: 'completed' })
   return respond(config, 404, { detail: `unexpected ${route}` })
@@ -154,6 +154,8 @@ test('retries incomplete research and refreshes the report', async () => {
   submitted = true
   incomplete = true
   renderPage()
+  expect(await screen.findByText('Research incomplete: no conclusion yet')).toBeTruthy()
+  expect(screen.queryByText('Inconclusive: insufficient evidence')).toBeNull()
   fireEvent.click(await screen.findByRole('button', { name: 'Retry incomplete research' }))
   expect(calls).toContain('POST /claim-runs/r1/retry')
   await waitFor(() => expect(screen.queryByRole('button', { name: 'Retry incomplete research' })).toBeNull())

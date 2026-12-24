@@ -121,7 +121,8 @@ class ClaimRunSummaryOut(BaseModel):
     original_text: str
     claims: int
     verifiable: int
-    outcomes: dict[str, int]
+    outcomes: dict[str, int]  # completed research only
+    incomplete: int
 
 
 class ClaimEvidenceOut(BaseModel):

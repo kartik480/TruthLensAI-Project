@@ -9,12 +9,12 @@ Built 2026-12-23. Design and data flow: [architecture.md](architecture.md). Endp
 | LLM extracts claims (Gemini, Ollama or paid) | spaCy sentences plus transparent rules, no LLM | No key, no cost, nothing paraphrased: every claim is an exact span of the input. Decision 1 of the plan no longer needs an answer |
 | Safe fetcher for arbitrary pages plus trafilatura | No page fetching. Passages are the excerpts Tavily returns and Wikipedia article text from its API | Removes the SSRF surface and a dependency. Cost: Tavily excerpts are short |
 | BM25 ranking | Word-overlap pre-filter (8 per source), then MiniLM embeddings | Embedding every passage of a long article took 36 s on the test machine |
-| Fact checks never decide | A ClaimReview counts only if the reviewed claim matches this one (NLI entailment or relevance 0.8 or more) and the rating is plainly true or false. Otherwise it is context | A matching "False" rating from a fact-checker is direct evidence. Partial ratings ("Misleading", "Half true") stay context |
+| Fact checks never decide | A ClaimReview counts only if the reviewed claim matches this one and the rating is plainly true or false: a "false" review needs this claim to entail the reviewed one, a "true" review the reverse. Otherwise it is context | A matching "False" rating from a fact-checker is direct evidence. Partial ratings ("Misleading", "Half true") stay context |
 | Separate `fact_checks` table | Fact checks are sources with `source_type: fact_check` and a `rating` on the evidence | One evidence model for milestone 4 |
 | Review step before research | `POST /research` takes optional `claim_ids`; the page researches all verifiable claims at once | The user asked for one Submit and investigate action. The API still allows choosing |
 | Milestone 3 also covered video | Text claims only. The roadmap now has CEF as milestone 4, video and audio as 5 | The user's milestone 4 is CEF |
 
-## Rules (version claim-rules-1)
+## Rules (version claim-rules-2)
 
 Qualifying sources: official, peer-reviewed, fact-checker, established news (all "strong") and reference.
 Unknown, user-generated and preprint sources are shown but never counted.
@@ -27,7 +27,8 @@ Unknown, user-generated and preprint sources are shown but never counted.
 | Inconclusive | Everything else. The explanation says whether nothing was found, the evidence was too weak or single-sourced, or providers failed |
 | Not verifiable | Opinion, prediction or unclear. Never researched |
 
-Independence: same registered domain, or passages with embedding cosine 0.9 or more (one report repeated), form one group.
+Independence: same publisher (BBC's two domains count as one), same headline, same wire agency (a "(Reuters)", "(AP)" or
+"(AFP)" dateline), or passages with embedding cosine 0.9 or more (one report repeated) form one group.
 
 ## Verification done
 
@@ -66,6 +67,18 @@ On a machine with free RAM, expect seconds rather than minutes. This has not bee
 - `POST /claim-runs/{id}/retry` and a "Retry incomplete research" button.
 - Claim page: evidence quality breakdown and a numbered source reference list.
 - No schema change: the new values live in existing JSON columns (`indicators`, `config`) or existing columns (`retrieved_at`).
+
+## Validation fixes (milestone 3.5, rules version claim-rules-2)
+
+- Fact checks could reverse a verdict: similar wording (relevance 0.8) was enough to apply a rating, so "Sydney is the
+  capital" rated False counted against "Canberra is the capital". Entailment in the right direction is now required.
+- "Partly false", "Not false" and "True but misleading" are context, not a verdict.
+- bbc.com and bbc.co.uk, and stories carrying the same agency dateline, no longer count as independent.
+- A dropped connection or malformed response fails one provider instead of discarding the whole claim's evidence.
+- A 429 answer is retried once after the wait the provider asks for (60 s at most); Wikipedia does rate-limit.
+- API clients no longer follow redirects, which would have forwarded the Google key to another host.
+- Interrupted research is counted and labelled as incomplete, not as inconclusive.
+- Assessments stored under claim-rules-1 are not recomputed; run the research again to update them.
 
 ## Known limitations
 

@@ -26,12 +26,14 @@ _worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="claims")
 
 STANCE_THRESHOLD = 0.7  # uncalibrated; see reason.py limitations
 RELEVANCE_THRESHOLD = 0.35
-SAME_CLAIM_RELEVANCE = 0.8
 DUPLICATE_THRESHOLD = 0.9
 PASSAGES_PER_SOURCE = 2
 PREFILTER = 8
+PARTIAL_RATING = re.compile(r"\b(part(ly|ially)?|half|mixture|mixed|misleading|but|not (false|fake|incorrect|wrong))\b", re.I)
 FALSE_RATING = re.compile(r"\b(false|fake|incorrect|pants on fire|hoax|fabricated|not true|wrong)\b", re.I)
 TRUE_RATING = re.compile(r"^\s*(true|correct|accurate|mostly true|mostly correct)\b", re.I)
+WIRE = re.compile(r"\((Reuters|AP|AFP)\)")  # agency dateline: the text is that agency's report
+WIRE_DOMAINS = {"reuters.com": {"Reuters"}, "apnews.com": {"AP"}, "afp.com": {"AFP"}}
 INVESTIGATION_STATUS = {"extracted": "pending", "researching": "processing", "completed": "completed", "failed": "failed"}
 
 
@@ -143,11 +145,14 @@ def _relation(hit: research.Hit, relevance: float, scores: dict | None) -> str:
     if relevance < RELEVANCE_THRESHOLD or scores is None:
         return "unrelated"
     if hit.source_type == "fact_check":
-        # A rating counts only when the reviewed claim states the same thing as this claim.
-        same = scores.get("entailment", 0) >= STANCE_THRESHOLD or relevance >= SAME_CLAIM_RELEVANCE
-        if same and hit.rating and FALSE_RATING.search(hit.rating):
+        # Similar wording is not enough: "Sydney is the capital" rated false says nothing against "Canberra is".
+        # A false review refutes this claim only if this claim implies it; a true one supports only if it implies this claim.
+        rating = hit.rating or ""
+        if PARTIAL_RATING.search(rating):
+            return "context"
+        if FALSE_RATING.search(rating) and scores.get("claim_entails_review", 0) >= STANCE_THRESHOLD:
             return "contradicts"
-        if same and hit.rating and TRUE_RATING.match(hit.rating):
+        if TRUE_RATING.match(rating) and scores.get("entailment", 0) >= STANCE_THRESHOLD:
             return "supports"
         return "context"
     if scores.get("entailment", 0) >= STANCE_THRESHOLD:
@@ -158,7 +163,7 @@ def _relation(hit: research.Hit, relevance: float, scores: dict | None) -> str:
 
 
 def _groups(rows: list[dict], vectors) -> list[str]:
-    """Same publisher, or near-identical passages (one report repeated), share an independence group."""
+    """Same publisher, same wire agency, or near-identical passages (one report repeated) share an independence group."""
     parent = list(range(len(rows)))
 
     def find(i):
@@ -172,7 +177,7 @@ def _groups(rows: list[dict], vectors) -> list[str]:
             same_domain = rows[i]["domain"] == rows[j]["domain"]
             # Syndicated copies keep the headline even when the passage text is edited.
             syndicated = len(rows[i]["headline"]) >= 20 and rows[i]["headline"] == rows[j]["headline"]
-            if same_domain or syndicated or float(vectors[i] @ vectors[j]) >= DUPLICATE_THRESHOLD:
+            if same_domain or syndicated or rows[i]["wire"] & rows[j]["wire"] or float(vectors[i] @ vectors[j]) >= DUPLICATE_THRESHOLD:
                 parent[find(i)] = find(j)
     members = defaultdict(set)
     for i, row in enumerate(rows):
@@ -212,6 +217,9 @@ def research_claim(db, run: ClaimRun, claim: Claim, known: dict[str, ClaimSource
             chosen += [i for i in indices[:PASSAGES_PER_SOURCE] if relevance[i] >= RELEVANCE_THRESHOLD] or indices[:1]
         related = [i for i in chosen if relevance[i] >= RELEVANCE_THRESHOLD]
         scores = dict(zip(related, nlp.nli([(candidates[i][2], claim.text) for i in related]))) if related else {}
+        reviews = [i for i in related if candidates[i][1].source_type == "fact_check"]
+        for i, reverse in zip(reviews, nlp.nli([(claim.text, candidates[i][2]) for i in reviews]) if reviews else []):
+            scores[i] = {**scores[i], "claim_entails_review": reverse["entailment"]}
         for i in chosen:
             key, hit, passage = candidates[i]
             quality = known[key].quality if key in known else sources.assess(hit.url, hit.published_at, hit.date_kind)
@@ -220,6 +228,7 @@ def research_claim(db, run: ClaimRun, claim: Claim, known: dict[str, ClaimSource
                 "scores": scores.get(i), "relation": _relation(hit, float(relevance[i]), scores.get(i)),
                 "quality": quality, "domain": quality["domain"], "vector": vectors[1 + i],
                 "headline": " ".join(re.findall(r"[a-z0-9]+", hit.title.lower())),
+                "wire": set(WIRE.findall(" ".join(hit.passages))) | WIRE_DOMAINS.get(quality["domain"], set()),
             })
         order = {"supports": 0, "contradicts": 1, "context": 2, "unrelated": 3}
         rows.sort(key=lambda r: (order[r["relation"]], -r["relevance"]))

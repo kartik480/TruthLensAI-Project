@@ -69,3 +69,26 @@ $py = "..\..\backend\.venv\Scripts\python"
 "core-test","reddit-test","core-validation" | % { & $py score_image_detectors.py $_ }
 & $py summarize_image_scores.py frontier    # also writes the backend's calibration.json
 ```
+
+# Claim evaluation set (`claim_eval.csv`)
+
+**No accuracy has been measured.** The Tavily and Google Fact Check keys are not configured, and `eval_claims.py`
+refuses to run without them. All 50 labels are unchecked drafts.
+
+[claim_eval_review.csv](claim_eval_review.csv) is an automated review of every row, not a human check. The original file is unchanged.
+Columns: issue, a candidate source (Wikipedia page and fixed revision), its last-edit date, and whether the key term was found there.
+
+| Finding | Rows (line in the CSV) |
+|---|---|
+| Labels that look wrong | None |
+| No source URL although supported or contradicted | 28 rows in total, marked in `missing_source_url` |
+| Needs context | 14 (standard pressure), 37 (vaccines and autism: CDC page changed in 2025), 49 (which tower) |
+| Ambiguous label | 42, 43 (true if any one shop or farmer fits), 48 (a forecast can exist), 51 (a question) |
+| Cannot be checked by anyone | 38, 39, 40, 41 (nothing named, or no reference date) |
+
+Limits of the set itself:
+
+- Rows 2, 6, 10, 14, 37, 47 and 48 also appear in the backend tests, so their classification is not independent evidence.
+- The facts are famous and easy; there is no "mixed" row and no recent news. Good results would not carry over to real posts.
+- With 18 rows per main label, one error moves that label's accuracy by 5.6 points.
+- Report results for verifiable claims apart from opinions and predictions (`by_category`), which never reach research.

@@ -5,9 +5,11 @@ web         Tavily search API, needs TRUTHLENS_TAVILY_API_KEY. Passages are the 
 fact_check  Google Fact Check Tools API, needs TRUTHLENS_GOOGLE_FACTCHECK_API_KEY. Published ClaimReview ratings.
 """
 
+import http.client
 import json
 import re
 import socket
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -18,6 +20,7 @@ import httpx
 from app.core.config import settings
 
 USER_AGENT = "TruthLensAI/0.3 (claim research prototype)"
+MAX_RATE_LIMIT_WAIT_S = 60
 ENV = {"web": "TRUTHLENS_TAVILY_API_KEY", "fact_check": "TRUTHLENS_GOOGLE_FACTCHECK_API_KEY"}
 
 
@@ -41,7 +44,8 @@ class Hit:
 
 
 def _client() -> httpx.Client:
-    return httpx.Client(timeout=settings.research_timeout_s, headers={"User-Agent": USER_AGENT}, follow_redirects=True)
+    # No redirects: httpx would forward the X-Goog-Api-Key header to another host.
+    return httpx.Client(timeout=settings.research_timeout_s, headers={"User-Agent": USER_AGENT})
 
 
 def _key(secret) -> str | None:
@@ -164,6 +168,19 @@ def queries_for(provider: str, claim: dict) -> list[str]:
     return {"wikipedia": [keyword_query(claim)], "web": [text, f"{text} fact check"], "fact_check": [text]}[provider]
 
 
+def _call(name: str, query: str) -> list[Hit]:
+    """Run one query; when the provider says 429, wait as long as it asks (bounded) and try once more."""
+    try:
+        return PROVIDERS[name](query)
+    except (httpx.HTTPStatusError, urllib.error.HTTPError) as exc:
+        code, headers = (exc.response.status_code, exc.response.headers) if isinstance(exc, httpx.HTTPStatusError) else (exc.code, exc.headers or {})
+        wait = headers.get("Retry-After") or "5"
+        if code != 429 or not wait.isdigit() or int(wait) > MAX_RATE_LIMIT_WAIT_S:
+            raise
+        time.sleep(int(wait))
+        return PROVIDERS[name](query)
+
+
 def search(claim: dict) -> tuple[list[Hit], dict[str, str]]:
     """Run every enabled provider. Status per provider: ok, no_results, not_configured, disabled, timeout, error: ..."""
     status, hits = {}, []
@@ -174,7 +191,7 @@ def search(claim: dict) -> tuple[list[Hit], dict[str, str]]:
         found = []
         try:
             for query in queries_for(name, claim):
-                for hit in PROVIDERS[name](query):
+                for hit in _call(name, query):
                     hit.queries.append(query)
                     found.append(hit)
             status[name] = "ok" if found else "no_results"
@@ -186,7 +203,8 @@ def search(claim: dict) -> tuple[list[Hit], dict[str, str]]:
             status[name] = f"error: HTTP {exc.code}"
         except urllib.error.URLError as exc:
             status[name] = "timeout" if isinstance(exc.reason, (TimeoutError, socket.timeout)) else "error: URLError"
-        except (httpx.HTTPError, ProviderError, ValueError, KeyError) as exc:
+        # Dropped connections and responses of an unexpected shape fail this provider only, not the whole claim.
+        except (httpx.HTTPError, http.client.HTTPException, OSError, ProviderError, ValueError, LookupError, TypeError, AttributeError) as exc:
             status[name] = f"error: {type(exc).__name__}"
         hits += found  # partial results from a provider that failed midway are kept and the failure recorded
     return hits, status

@@ -22,7 +22,7 @@ No authentication: keep the server bound to 127.0.0.1. POST bodies need a `Conte
 | `POST /investigations/{id}/claim-runs` | none | 201 `ClaimRun` for an existing investigation's claim. 404, 409 research running, 422 no claim text |
 | `POST /claim-runs/{id}/research` | optional `{"claim_ids": [...]}` | 202, research starts in the background. 409 already running. 422 no verifiable claims, or ids that are not verifiable claims of this run. 503 no provider available (message names the variables to set) |
 | `POST /claim-runs/{id}/retry` | none | 202. Researches again only the claims whose research failed or did not finish; complete claims keep their evidence, retried claims have theirs replaced (never duplicated). 409 running, 422 nothing to retry |
-| `GET /claim-runs` | `?investigation_id=` optional | History, newest 200: status, counts, outcomes |
+| `GET /claim-runs` | `?investigation_id=` optional | History, newest 200: status, counts, outcomes of completed research, number incomplete |
 | `GET /claim-runs/{id}` | | `ClaimRun`: status, error, configuration, original text, claims with classification, entities and assessment |
 | `GET /claim-runs/{id}/evidence` | | Per claim: `supporting`, `contradicting`, `contextual`, `unrelated` evidence, each with its source |
 | `GET /claim-runs/{id}/assessment` | | Per claim `claim-report/1` record (the milestone 4 input), plus `research_complete` for the run |

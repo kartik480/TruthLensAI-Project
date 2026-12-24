@@ -207,7 +207,9 @@ export interface ClaimRunSummary {
   original_text: string
   claims: number
   verifiable: number
+  /** Completed research only; interrupted research is counted in incomplete. */
   outcomes: Partial<Record<Outcome, number>>
+  incomplete: number
 }
 
 export const http = axios.create({ baseURL: '/api' })

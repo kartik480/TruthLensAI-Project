@@ -62,7 +62,8 @@ def list_runs(investigation_id: str | None = None, db: Session = Depends(get_db)
             id=r.id, investigation_id=r.investigation_id, status=r.status, created_at=r.created_at,
             original_text=r.original_text[:300], claims=len(r.claims),
             verifiable=sum(c.category == "verifiable" for c in r.claims),
-            outcomes=Counter(c.assessment.outcome for c in r.claims if c.assessment),
+            outcomes=Counter(c.assessment.outcome for c in r.claims if c.assessment and c.assessment.research_complete),
+            incomplete=sum(bool(c.assessment and not c.assessment.research_complete) for c in r.claims),
         )
         for r in db.scalars(query)
     ]

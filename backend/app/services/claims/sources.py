@@ -68,6 +68,7 @@ def parse_date(value: str | None) -> datetime | None:
 def assess(url: str, published_at: str | None, date_kind: str | None, now: datetime | None = None) -> dict:
     host = hostname(url)
     tier, reason = tier_of(host)
+    domain = registered_domain(host)
     limitations = [LIMITATIONS[tier]] if tier in LIMITATIONS else []
     date = parse_date(published_at)
     if not published_at:
@@ -82,7 +83,7 @@ def assess(url: str, published_at: str | None, date_kind: str | None, now: datet
         "publisher_known": tier != "unknown",
         "primary": tier in PRIMARY,
         "strong": tier in STRONG,
-        "domain": registered_domain(host),
+        "domain": TIERS["same_publisher"].get(domain, domain),
         "limitations": limitations,
         "tiers_version": TIERS["version"],
     }

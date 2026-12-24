@@ -8,7 +8,7 @@ that likely repeats one original report) count once.
 from app.services.claims.research import ENV
 from app.services.claims.sources import PRIMARY, STRONG
 
-RULES_VERSION = "claim-rules-1"
+RULES_VERSION = "claim-rules-2"
 QUALIFYING = STRONG | {"reference"}
 RULES = {
     "supported": "At least one primary source, or two independent qualifying sources including a strong one, support the claim, and no comparable source contradicts it.",

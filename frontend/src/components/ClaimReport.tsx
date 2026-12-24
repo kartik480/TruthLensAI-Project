@@ -155,7 +155,7 @@ export default function ClaimReport({ claim, index, runStatus }: { claim: Report
           <div>
             <p className="flex items-center gap-2 text-lg font-semibold">
               {(() => { const { Icon, color } = outcomes[a.outcome]; return <Icon className={`size-5 ${color}`} aria-hidden /> })()}
-              {outcomes[a.outcome].label}
+              {a.outcome === 'inconclusive' && !a.research_complete ? 'Research incomplete: no conclusion yet' : outcomes[a.outcome].label}
             </p>
             <p className="mt-2 text-sm break-words">{a.explanation}</p>
             <p className="mt-1 text-xs text-muted">Rule: {a.rule} Confidence: {a.uncertainty}</p>

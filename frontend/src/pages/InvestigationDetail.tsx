@@ -34,6 +34,7 @@ function ClaimRuns({ investigationId }: { investigationId: string }) {
           <p>
             {latest.claims} statement(s), {latest.verifiable} verifiable. {latest.status === 'researching' ? 'Research is running.' : ''}
             {Object.entries(latest.outcomes).filter(([o]) => o !== 'not_verifiable').map(([o, n]) => ` ${outcomes[o as keyof typeof outcomes].label}: ${n}.`)}
+            {latest.incomplete > 0 && ` Research incomplete: ${latest.incomplete}.`}
           </p>
           <Link to={`/claims?run=${latest.id}`} className="text-accent hover:underline">Open the claim report</Link>
         </div>
