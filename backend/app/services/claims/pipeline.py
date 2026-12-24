@@ -188,9 +188,10 @@ def _groups(rows: list[dict], vectors) -> list[str]:
 def research_claim(db, run: ClaimRun, claim: Claim, known: dict[str, ClaimSource]) -> bool:
     """Retrieve, assess, relate and reason for one claim. Returns False when a provider failed."""
     hits, status = research.search(_claim_dict(claim))
-    merged: dict[str, research.Hit] = {}
+    # One page can review several claims, each with its own rating, so reviews merge only with the same review.
+    merged: dict[tuple[str, str | None], research.Hit] = {}
     for hit in hits:
-        key = sources.normalize_url(hit.url)
+        key = (sources.normalize_url(hit.url), hit.reviewed_claim)
         if key in merged:
             merged[key].queries += hit.queries
             merged[key].passages += [p for p in hit.passages if p not in merged[key].passages]
@@ -221,7 +222,7 @@ def research_claim(db, run: ClaimRun, claim: Claim, known: dict[str, ClaimSource
         for i, reverse in zip(reviews, nlp.nli([(claim.text, candidates[i][2]) for i in reviews]) if reviews else []):
             scores[i] = {**scores[i], "claim_entails_review": reverse["entailment"]}
         for i in chosen:
-            key, hit, passage = candidates[i]
+            (key, _), hit, passage = candidates[i]
             quality = known[key].quality if key in known else sources.assess(hit.url, hit.published_at, hit.date_kind)
             rows.append({
                 "i": i, "key": key, "hit": hit, "passage": passage, "relevance": round(float(relevance[i]), 3),

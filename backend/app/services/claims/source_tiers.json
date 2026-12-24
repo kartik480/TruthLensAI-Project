@@ -1,7 +1,7 @@
 {
-  "version": "source-tiers-2",
+  "version": "source-tiers-3",
   "note": "Kinds of publisher, not a measure of accuracy for any single article. Edit this file to change them; unknown stays unknown.",
-  "same_publisher": {"bbc.co.uk": "bbc.com"},
+  "same_publisher": {"bbc.co.uk": "bbc.com", "sciencefeedback.co": "feedback.org", "healthfeedback.org": "feedback.org", "climatefeedback.org": "feedback.org"},
   "tiers": {
     "official": {
       "reason": "Government or intergovernmental body; usually a primary source for its own data and decisions",
@@ -20,12 +20,12 @@
     },
     "fact_checker": {
       "reason": "Dedicated fact-checking organization",
-      "domains": ["snopes.com", "politifact.com", "factcheck.org", "fullfact.org", "factcheck.afp.com", "leadstories.com", "checkyourfact.com", "boomlive.in", "altnews.in", "africacheck.org", "chequeado.com", "maldita.es", "correctiv.org", "healthfeedback.org", "sciencefeedback.co", "climatefeedback.org", "misbar.com", "factly.in", "vishvasnews.com", "newschecker.in", "teyit.org", "aosfatos.org", "pagellapolitica.it"],
+      "domains": ["snopes.com", "politifact.com", "factcheck.org", "fullfact.org", "factcheck.afp.com", "leadstories.com", "checkyourfact.com", "boomlive.in", "altnews.in", "africacheck.org", "chequeado.com", "maldita.es", "correctiv.org", "healthfeedback.org", "sciencefeedback.co", "climatefeedback.org", "science.feedback.org", "misbar.com", "factly.in", "vishvasnews.com", "newschecker.in", "teyit.org", "aosfatos.org", "pagellapolitica.it"],
       "suffixes": []
     },
     "established_news": {
       "reason": "News organization with a public corrections policy; a secondary source that reports on events",
-      "domains": ["reuters.com", "apnews.com", "bbc.com", "bbc.co.uk", "nytimes.com", "washingtonpost.com", "theguardian.com", "wsj.com", "ft.com", "economist.com", "bloomberg.com", "npr.org", "pbs.org", "cbc.ca", "abc.net.au", "aljazeera.com", "dw.com", "france24.com", "lemonde.fr", "spiegel.de", "nhk.or.jp", "thehindu.com", "indianexpress.com", "hindustantimes.com", "ndtv.com", "scmp.com", "cnn.com", "nbcnews.com", "cbsnews.com", "abcnews.go.com", "latimes.com", "usatoday.com", "politico.com", "axios.com", "theatlantic.com", "newscientist.com", "scientificamerican.com","elpais.com", "theglobeandmail.com", "irishtimes.com", "straitstimes.com", "japantimes.co.jp"],
+      "domains": ["reuters.com", "apnews.com", "aap.com.au", "bbc.com", "bbc.co.uk", "nytimes.com", "washingtonpost.com", "theguardian.com", "wsj.com", "ft.com", "economist.com", "bloomberg.com", "npr.org", "pbs.org", "cbc.ca", "abc.net.au", "aljazeera.com", "dw.com", "france24.com", "lemonde.fr", "spiegel.de", "nhk.or.jp", "thehindu.com", "indianexpress.com", "hindustantimes.com", "ndtv.com", "scmp.com", "cnn.com", "nbcnews.com", "cbsnews.com", "abcnews.go.com", "latimes.com", "usatoday.com", "politico.com", "axios.com", "theatlantic.com", "newscientist.com", "scientificamerican.com","elpais.com", "theglobeandmail.com", "irishtimes.com", "straitstimes.com", "japantimes.co.jp"],
       "suffixes": []
     },
     "reference": {

@@ -77,6 +77,9 @@ On a machine with free RAM, expect seconds rather than minutes. This has not bee
 - A dropped connection or malformed response fails one provider instead of discarding the whole claim's evidence.
 - A 429 answer is retried once after the wait the provider asks for (60 s at most); Wikipedia does rate-limit.
 - API clients no longer follow redirects, which would have forwarded the Google key to another host.
+- A page that reviews several claims keeps each rating with its own claim; before, the first rating was applied to all, and
+  a rating was lost when the web search had already found the page.
+- AAP and Science Feedback's new address are recognised; its old and new addresses count as one publisher.
 - Interrupted research is counted and labelled as incomplete, not as inconclusive.
 - Assessments stored under claim-rules-1 are not recomputed; run the research again to update them.
 

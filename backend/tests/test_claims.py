@@ -252,6 +252,28 @@ def test_fact_check_direction(rating, forward, reverse, relation):
     assert pipeline._relation(item, 0.99, {"entailment": forward, "contradiction": 0.0, "claim_entails_review": reverse}) == relation
 
 
+def test_each_review_on_a_page_keeps_its_own_rating(providers, fake_nlp, monkeypatch):
+    same = {"entailment": 0.9, "neutral": 0.05, "contradiction": 0.05}
+    other = {"entailment": 0.1, "neutral": 0.8, "contradiction": 0.1}
+    monkeypatch.setattr(nlp_models, "nli", lambda pairs: [same if p == h else other for p, h in pairs])
+    url = "https://fullfact.org/online/tower/"
+
+    def review(text, rating):
+        return hit(url, text, provider="fact_check", source_type="fact_check", publisher="Full Fact", rating=rating, reviewed_claim=text)
+
+    # The web search finds the same page first; that must not swallow the ratings either.
+    providers["web"] = [hit(url, "Full Fact looks at the Eiffel Tower in Paris and when it was completed.")]
+    providers["fact_check"] = [review("The Eiffel Tower in Paris was completed by aliens.", "False"), review(TOWER, "True")]
+    run = submit(TOWER)
+    claim = research_run(run)["claims"][0]
+    assert [(e["excerpt"], e["rating"]) for e in claim["supporting"]] == [(TOWER, "True")]
+    assert claim["contradicting"] == []
+    assert sorted(str(e["rating"]) for e in claim["contextual"]) == ["False", "None"]
+    assert len({e["independence_group"] for e in claim["supporting"] + claim["contextual"]}) == 1
+    with SessionLocal() as db:  # still one stored source for the page
+        assert db.scalar(select(func.count()).select_from(ClaimSource).where(ClaimSource.run_id == run["id"])) == 1
+
+
 def test_one_publisher_or_agency_is_one_group(providers, fake_nlp):
     fake_nlp["1889"] = {"entailment": 0.9, "neutral": 0.05, "contradiction": 0.05}
     a, b = "The Eiffel Tower in Paris was completed in 1889.", "Paris saw its Eiffel Tower landmark finished during 1889 by engineers."
@@ -478,6 +500,10 @@ def test_source_assessment():
     assert sources.tier_of("news.bbc.co.uk")[0] == "established_news"
     assert sources.registered_domain("news.bbc.co.uk") == "bbc.co.uk"
     assert sources.normalize_url("http://www.x.com/a/?utm_source=t&id=2#top") == "https://x.com/a?id=2"
+    assert sources.tier_of("aap.com.au")[0] == "established_news"
+    assert sources.tier_of("science.feedback.org")[0] == "fact_checker"
+    # Science Feedback's old and new addresses are one publisher.
+    assert {sources.assess(f"https://{h}/x", None, None)["domain"] for h in ("science.feedback.org", "sciencefeedback.co", "healthfeedback.org", "climatefeedback.org")} == {"feedback.org"}
     quality = sources.assess("https://reddit.com/r/x", None, None)
     assert quality["tier"] == "user_generated" and not quality["strong"] and len(quality["limitations"]) == 2
 
