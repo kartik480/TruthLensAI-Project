@@ -27,10 +27,10 @@ Each overall assessment lists the inputs that decided it. "Insufficient evidence
 
 | Input | Available now | Gap |
 |---|---|---|
-| Image authenticity | calibrated probability, verdict, metadata, integrity, forensic grids | Forensic signals did not separate AI from real images in our tests: show them, do not weight them |
-| Claims and evidence | `claim-report/1`: relation, NLI scores, relevance, excerpt, URL | NLI threshold (0.7) uncalibrated; `confidence` always null |
+| Image authenticity | calibrated probability, verdict, metadata, integrity, forensic grids | Forensic signals did not separate AI from real images in our tests: show them, do not weight them. Calibration is poor on Reddit images (ECE 0.165). The score covers the whole image, so small edits are likely missed |
+| Claims and evidence | `claim-report/1`: relation, NLI scores, relevance, excerpt, URL | NLI threshold (0.7) uncalibrated; `confidence` always null. English only; numbers are not compared exactly; Wikipedia alone can only give "inconclusive"; Tavily and Google Fact Check not yet tested live |
 | Source reliability | tier, primary/strong flags, independence group, date | Hand-made tier list |
-| Context and provenance | EXIF, edit-software notes, hashes | No earlier appearances of an image, no signed provenance (C2PA) reading |
+| Context and provenance | EXIF, edit-software and generator-prompt notes, hashes, whether C2PA Content Credentials appear present | C2PA contents and signature are not read or verified; no search for earlier appearances of an image |
 | Image-claim link | shared `investigation_id` only | **Nothing states what the image shows.** Without this there is no cross-modal reasoning |
 
 The last row is the first thing to build. Candidates: OCR for text in images, and a small image-text similarity
