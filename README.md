@@ -2,13 +2,48 @@
 
 Multimodal misinformation and deepfake investigation platform.
 
-**Status: milestone 3 of 8.** Uploaded images are analyzed with a real AI-generation detector plus
+**Status: milestone 3 of 8 done, plus the 3.5 research fixes.** Uploaded images are analyzed with a real AI-generation detector plus
 metadata, integrity and forensic checks. Text claims are extracted, classified, researched against real
 sources and assessed by transparent rules, with every source linked. Video and audio are stored but not analyzed yet.
 
 Measured accuracy and limits: [research/README.md](research/README.md). Roadmap: [docs/plan.md](docs/plan.md).
 Architecture: [docs/architecture.md](docs/architecture.md). API: [docs/api.md](docs/api.md).
-Milestone 3 notes: [docs/milestone-3-notes.md](docs/milestone-3-notes.md). What changed and what is left: [PROGRESS.md](PROGRESS.md).
+Milestone 3 notes: [docs/milestone-3-notes.md](docs/milestone-3-notes.md). Progress log up to 2026-12-23: [PROGRESS.md](PROGRESS.md).
+
+## Latest changes (2026-12-24, milestone 3.5)
+
+- **Fact-check ratings** count only when the review is about the same claim, and each rating stays with its own claim
+  when one page reviews several. Before this, a verdict could be reversed.
+- **Mixed ratings** such as "Partly false" are background, not a verdict.
+- **Sources:** AAP and Science Feedback's new address are recognised. Two addresses of one publisher, or stories from
+  the same news agency, count once.
+- **Failures:** a dropped connection affects only that provider, a rate limit is retried once, and unfinished research
+  is shown as incomplete instead of inconclusive.
+- **Security:** API clients no longer follow redirects, which could have sent a key to another host.
+- **Live checks:** Tavily and Google Fact Check both return real results with working keys.
+- **GPU:** the image detector was checked on an RTX 3050 Laptop (about 45 ms per image), with a working CPU fallback.
+- **Design only, not built:** [milestone 4 proposal](docs/milestone-4-proposal.md) and
+  [image understanding](docs/image-understanding-design.md).
+
+## What is left
+
+Before milestone 4:
+
+1. Have a person check the 50 labels in `research/claim_eval.csv`. An automated review with suggestions is in
+   `research/claim_eval_review.csv`; none are human-checked yet.
+2. Improve web sources: in a small live check, only 2 of 20 Tavily results came from publishers that count towards a verdict.
+3. Handle fact-check ratings written as sentences (Full Fact does this); they are only background today.
+4. Run the real claim evaluation (about 84 Tavily searches). **Claim accuracy has not been measured yet.**
+
+Then the remaining milestones:
+
+| # | Milestone | Status |
+|---|---|---|
+| 4 | Cross-modal Evidence Fusion | Proposal written, not built |
+| 5 | Video and audio analysis | Not started |
+| 6 | Evidence graph and LangGraph agents | Not started |
+| 7 | Full dashboard and reports | Not started |
+| 8 | Testing, research evaluation, deployment | Not started |
 
 ## Setup
 
