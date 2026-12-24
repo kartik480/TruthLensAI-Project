@@ -14,7 +14,7 @@ Built 2026-12-23. Design and data flow: [architecture.md](architecture.md). Endp
 | Review step before research | `POST /research` takes optional `claim_ids`; the page researches all verifiable claims at once | The user asked for one Submit and investigate action. The API still allows choosing |
 | Milestone 3 also covered video | Text claims only. The roadmap now has CEF as milestone 4, video and audio as 5 | The user's milestone 4 is CEF |
 
-## Rules (version claim-rules-2)
+## Rules (version claim-rules-3)
 
 Qualifying sources: official, peer-reviewed, fact-checker, established news (all "strong") and reference.
 Unknown, user-generated and preprint sources are shown but never counted.
@@ -68,7 +68,7 @@ On a machine with free RAM, expect seconds rather than minutes. This has not bee
 - Claim page: evidence quality breakdown and a numbered source reference list.
 - No schema change: the new values live in existing JSON columns (`indicators`, `config`) or existing columns (`retrieved_at`).
 
-## Validation fixes (milestone 3.5, rules version claim-rules-2)
+## Validation fixes (milestone 3.5, rules version claim-rules-3)
 
 - Fact checks could reverse a verdict: similar wording (relevance 0.8) was enough to apply a rating, so "Sydney is the
   capital" rated False counted against "Canberra is the capital". Entailment in the right direction is now required.
@@ -80,8 +80,14 @@ On a machine with free RAM, expect seconds rather than minutes. This has not bee
 - A page that reviews several claims keeps each rating with its own claim; before, the first rating was applied to all, and
   a rating was lost when the web search had already found the page.
 - AAP and Science Feedback's new address are recognised; its old and new addresses count as one publisher.
+- The first Tavily query searches only recognised publishers named in `source_tiers.json`; the second stays open to the
+  whole web. Still two searches per claim. Broad suffixes such as .gov are not searched, because that returned junk pages.
+- Fact-check ratings written as sentences (Full Fact) are read by the stance model. They can only refute a claim, never
+  support it, and only when the review is about the same claim (rules version claim-rules-3).
+- Pages that debunk a claim quote it, and the quote alone read as support. Page text from fact-checkers, quoted lines and
+  passages that mention myths, hoaxes or rumours are now background when they appear to support a claim.
 - Interrupted research is counted and labelled as incomplete, not as inconclusive.
-- Assessments stored under claim-rules-1 are not recomputed; run the research again to update them.
+- Assessments stored under earlier rules versions are not recomputed; run the research again to update them.
 
 ## Known limitations
 

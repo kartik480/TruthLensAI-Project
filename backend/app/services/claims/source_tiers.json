@@ -1,11 +1,11 @@
 {
-  "version": "source-tiers-3",
+  "version": "source-tiers-4",
   "note": "Kinds of publisher, not a measure of accuracy for any single article. Edit this file to change them; unknown stays unknown.",
   "same_publisher": {"bbc.co.uk": "bbc.com", "sciencefeedback.co": "feedback.org", "healthfeedback.org": "feedback.org", "climatefeedback.org": "feedback.org"},
   "tiers": {
     "official": {
       "reason": "Government or intergovernmental body; usually a primary source for its own data and decisions",
-      "domains": ["who.int", "un.org", "worldbank.org", "imf.org", "oecd.org", "europa.eu", "wto.org", "iaea.org", "ipcc.ch", "unicef.org", "unesco.org", "nato.int"],
+      "domains": ["who.int", "un.org", "worldbank.org", "imf.org", "oecd.org", "europa.eu", "wto.org", "iaea.org", "ipcc.ch", "unicef.org", "unesco.org", "nato.int", "cdc.gov", "nih.gov", "fda.gov", "nasa.gov", "noaa.gov", "census.gov", "bls.gov", "ons.gov.uk", "nationalarchives.gov.uk", "abs.gov.au", "pib.gov.in"],
       "suffixes": [".gov", ".mil", ".gov.uk", ".gov.in", ".nic.in", ".gov.au", ".gc.ca", ".govt.nz", ".gouv.fr", ".bund.de", ".go.jp", ".gov.sg", ".gob.mx", ".gob.es", ".gov.br", ".gov.za", ".gov.ie"]
     },
     "peer_reviewed": {

@@ -18,9 +18,11 @@ from dataclasses import dataclass, field
 import httpx
 
 from app.core.config import settings
+from app.services.claims import sources
 
 USER_AGENT = "TruthLensAI/0.3 (claim research prototype)"
 MAX_RATE_LIMIT_WAIT_S = 60
+REFUTE = " fact check"
 ENV = {"web": "TRUTHLENS_TAVILY_API_KEY", "fact_check": "TRUTHLENS_GOOGLE_FACTCHECK_API_KEY"}
 
 
@@ -106,11 +108,14 @@ def wikipedia(query: str) -> list[Hit]:
 
 def web(query: str) -> list[Hit]:
     key = _key(settings.tavily_api_key)
+    body = {"query": query[:400], "search_depth": "basic", "max_results": settings.results_per_query}
+    if not query.endswith(REFUTE):  # the refutation query stays open to the whole web
+        body["include_domains"] = sources.SEARCH_DOMAINS
     with _client() as client:
         response = client.post(
             "https://api.tavily.com/search",
             headers={"Authorization": f"Bearer {key}"},
-            json={"query": query[:400], "search_depth": "basic", "max_results": settings.results_per_query},
+            json=body,
         )
         response.raise_for_status()
         results = response.json().get("results")
@@ -164,8 +169,8 @@ def keyword_query(claim: dict) -> str:
 
 def queries_for(provider: str, claim: dict) -> list[str]:
     text = claim["text"][:400]
-    # The second web query looks for refutations, so the search is not only for confirmation.
-    return {"wikipedia": [keyword_query(claim)], "web": [text, f"{text} fact check"], "fact_check": [text]}[provider]
+    # The first web query searches recognised publishers. The second looks for refutations, so the search is not only for confirmation.
+    return {"wikipedia": [keyword_query(claim)], "web": [text, text + REFUTE], "fact_check": [text]}[provider]
 
 
 def _call(name: str, query: str) -> list[Hit]:

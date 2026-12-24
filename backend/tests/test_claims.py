@@ -1,3 +1,4 @@
+import json
 import threading
 
 import httpx
@@ -250,6 +251,66 @@ def test_fact_check_rating_counts_only_for_the_same_claim(providers, fake_nlp, m
 def test_fact_check_direction(rating, forward, reverse, relation):
     item = hit("https://www.snopes.com/x", "reviewed", source_type="fact_check", rating=rating)
     assert pipeline._relation(item, 0.99, {"entailment": forward, "contradiction": 0.0, "claim_entails_review": reverse}) == relation
+
+
+@pytest.mark.parametrize("rating, refutes, same_claim, relation", [
+    ("We have abundant evidence that the Earth is roughly spherical.", 0.9, 0.9, "contradicts"),
+    ("We have abundant evidence that the Earth is roughly spherical.", 0.9, 0.1, "context"),
+    ("This is broadly in line with the published figures.", 0.1, 0.9, "context"),
+    ("Missing context. The nurse fainted for an unrelated reason.", 0.9, 0.9, "context"),
+    ("Correct. Climate is also part of the science curriculum.", 0.9, 0.9, "context"),
+    ("This isn\u2019t right. The figure is about 18%.", 0.0, 0.9, "contradicts"),
+])
+def test_sentence_ratings_can_only_refute(rating, refutes, same_claim, relation):
+    item = hit("https://fullfact.org/x", "reviewed", source_type="fact_check", rating=rating)
+    scores = {"entailment": 0.0, "claim_entails_review": same_claim, "rating_contradicts": refutes}
+    assert pipeline._relation(item, 0.9, scores) == relation
+
+
+@pytest.mark.parametrize("url, passage, relation", [
+    ("https://science.feedback.org/x", "Observations show that the Earth is flat.", "context"),
+    ("https://www.aljazeera.com/x", "## Myth 2: Bleach can cure COVID-19", "context"),
+    ("https://www.bbc.com/x", "What he posted:\n> The Earth is flat.", "context"),
+    ("https://www.bbc.com/x", "The Titanic sank in April 1912.", "supports"),
+])
+def test_quoting_a_claim_is_not_support(url, passage, relation):
+    assert pipeline._relation(hit(url, passage), 0.9, {"entailment": 0.95}, passage) == relation
+    # Debunking text still counts against a claim.
+    assert pipeline._relation(hit(url, passage), 0.9, {"contradiction": 0.95}, passage) == "contradicts"
+
+
+def test_sentence_rating_is_read_by_the_stance_model(providers, fake_nlp, monkeypatch):
+    sentence = "Records show that the tower opened two years earlier."
+    same = {"entailment": 0.9, "neutral": 0.05, "contradiction": 0.05}
+    refutes = {"entailment": 0.0, "neutral": 0.1, "contradiction": 0.9}
+    seen = []
+    monkeypatch.setattr(nlp_models, "nli", lambda pairs: [seen.append(p) or (refutes if p == sentence else same) for p, _ in pairs])
+    providers["fact_check"] = [
+        hit(f"https://{host}/tower", TOWER, provider="fact_check", source_type="fact_check", rating=rating, reviewed_claim=TOWER)
+        for host, rating in (("fullfact.org", sentence), ("snopes.com", "Unproven"), ("politifact.com", None))
+    ]
+    claim = research_run(submit(TOWER))["claims"][0]
+    assert [e["rating"] for e in claim["contradicting"]] == [sentence]
+    assert claim["supporting"] == [] and "Unproven" not in seen
+
+
+def test_web_search_covers_recognised_publishers_then_the_whole_web(monkeypatch):
+    bodies = []
+
+    def handler(request):
+        bodies.append(json.loads(request.content))
+        return httpx.Response(200, json={"results": []})
+
+    monkeypatch.setattr(settings, "tavily_api_key", SecretStr("test-key"))
+    monkeypatch.setattr(research, "_client", lambda: httpx.Client(transport=httpx.MockTransport(handler)))
+    for query in research.queries_for("web", {"text": TOWER, "entities": []}):
+        assert research.web(query) == []
+    recognised, everything = bodies
+    assert "include_domains" not in everything
+    domains = recognised["include_domains"]
+    assert {"reuters.com", "fullfact.org", "who.int", "cdc.gov", "britannica.com"} <= set(domains)
+    assert not {"wikipedia.org", "reddit.com", "arxiv.org"} & set(domains) and len(domains) <= 300  # Tavily's limit
+    assert all(sources.tier_of(d)[0] in reason.QUALIFYING for d in domains)
 
 
 def test_each_review_on_a_page_keeps_its_own_rating(providers, fake_nlp, monkeypatch):

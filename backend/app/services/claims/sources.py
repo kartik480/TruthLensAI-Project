@@ -9,6 +9,11 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 TIERS = json.loads(Path(__file__).with_name("source_tiers.json").read_text(encoding="utf-8"))
 PRIMARY = {"official", "peer_reviewed"}
 STRONG = PRIMARY | {"fact_checker", "established_news"}
+# Publishers whose evidence can count towards an outcome; Wikipedia has its own provider. Suffixes such as .gov are left
+# out because searching all of them returns junk pages on minor government sites.
+SEARCH_DOMAINS = [
+    d for tier, spec in TIERS["tiers"].items() if tier in STRONG | {"reference"} for d in spec["domains"] if d != "wikipedia.org"
+]
 SECOND_LEVEL = {"co", "com", "org", "net", "gov", "ac", "edu", "or", "ne", "go", "govt", "nic"}
 LIMITATIONS = {
     "fact_checker": "Reviews a claim that may differ in wording or scope from the one checked here.",

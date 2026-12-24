@@ -29,11 +29,13 @@ RELEVANCE_THRESHOLD = 0.35
 DUPLICATE_THRESHOLD = 0.9
 PASSAGES_PER_SOURCE = 2
 PREFILTER = 8
-PARTIAL_RATING = re.compile(r"\b(part(ly|ially)?|half|mixture|mixed|misleading|but|not (false|fake|incorrect|wrong))\b", re.I)
-FALSE_RATING = re.compile(r"\b(false|fake|incorrect|pants on fire|hoax|fabricated|not true|wrong)\b", re.I)
+PARTIAL_RATING = re.compile(r"\b(part(ly|ially)?|half|mixture|mixed|misleading|missing context|but|not (false|fake|incorrect|wrong))\b", re.I)
+FALSE_RATING = re.compile(r"\b(false|fake|incorrect|pants on fire|hoax|fabricated|(not|isn['\u2019]t) (true|right|correct|accurate)|wrong)\b", re.I)
 TRUE_RATING = re.compile(r"^\s*(true|correct|accurate|mostly true|mostly correct)\b", re.I)
 WIRE = re.compile(r"\((Reuters|AP|AFP)\)")  # agency dateline: the text is that agency's report
 WIRE_DOMAINS = {"reuters.com": {"Reuters"}, "apnews.com": {"AP"}, "afp.com": {"AFP"}}
+# A page debunking a claim quotes it, and the quote alone reads as support.
+QUOTED = re.compile(r"^\s*>|\b(myths?|hoax(es)?|rumou?rs?|debunk\w*|misinformation|conspiracy|false(ly)? claim\w*)\b", re.I | re.M)
 INVESTIGATION_STATUS = {"extracted": "pending", "researching": "processing", "completed": "completed", "failed": "failed"}
 
 
@@ -141,7 +143,7 @@ def _content_words(text: str) -> set[str]:
     return {w for w in re.findall(r"[a-z0-9]+", text.lower()) if len(w) > 3 or w.isdigit()}
 
 
-def _relation(hit: research.Hit, relevance: float, scores: dict | None) -> str:
+def _relation(hit: research.Hit, relevance: float, scores: dict | None, passage: str = "") -> str:
     if relevance < RELEVANCE_THRESHOLD or scores is None:
         return "unrelated"
     if hit.source_type == "fact_check":
@@ -154,9 +156,15 @@ def _relation(hit: research.Hit, relevance: float, scores: dict | None) -> str:
             return "contradicts"
         if TRUE_RATING.match(rating) and scores.get("entailment", 0) >= STANCE_THRESHOLD:
             return "supports"
+        # A rating written as a sentence can only refute: "This isn't right. The government is abolishing NHS England"
+        # reads as support for the claim it rejects.
+        if not TRUE_RATING.match(rating) and min(scores.get("rating_contradicts", 0), scores.get("claim_entails_review", 0)) >= STANCE_THRESHOLD:
+            return "contradicts"
         return "context"
     if scores.get("entailment", 0) >= STANCE_THRESHOLD:
-        return "supports"
+        # Fact-checkers support a claim only through a published rating, never through page text.
+        quoted = QUOTED.search(passage) or sources.tier_of(sources.hostname(hit.url))[0] == "fact_checker"
+        return "context" if quoted else "supports"
     if scores.get("contradiction", 0) >= STANCE_THRESHOLD:
         return "contradicts"
     return "context"
@@ -221,12 +229,16 @@ def research_claim(db, run: ClaimRun, claim: Claim, known: dict[str, ClaimSource
         reviews = [i for i in related if candidates[i][1].source_type == "fact_check"]
         for i, reverse in zip(reviews, nlp.nli([(claim.text, candidates[i][2]) for i in reviews]) if reviews else []):
             scores[i] = {**scores[i], "claim_entails_review": reverse["entailment"]}
+        # Labels such as "Unproven" are too short for the stance model; only sentences are read.
+        written = [i for i in reviews if len((candidates[i][1].rating or "").split()) >= 5]
+        for i, stance in zip(written, nlp.nli([(candidates[i][1].rating, claim.text) for i in written]) if written else []):
+            scores[i]["rating_contradicts"] = stance["contradiction"]
         for i in chosen:
             (key, _), hit, passage = candidates[i]
             quality = known[key].quality if key in known else sources.assess(hit.url, hit.published_at, hit.date_kind)
             rows.append({
                 "i": i, "key": key, "hit": hit, "passage": passage, "relevance": round(float(relevance[i]), 3),
-                "scores": scores.get(i), "relation": _relation(hit, float(relevance[i]), scores.get(i)),
+                "scores": scores.get(i), "relation": _relation(hit, float(relevance[i]), scores.get(i), passage),
                 "quality": quality, "domain": quality["domain"], "vector": vectors[1 + i],
                 "headline": " ".join(re.findall(r"[a-z0-9]+", hit.title.lower())),
                 "wire": set(WIRE.findall(" ".join(hit.passages))) | WIRE_DOMAINS.get(quality["domain"], set()),

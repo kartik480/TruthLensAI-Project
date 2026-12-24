@@ -14,6 +14,9 @@ Milestone 3 notes: [docs/milestone-3-notes.md](docs/milestone-3-notes.md). Progr
 
 - **Fact-check ratings** count only when the review is about the same claim, and each rating stays with its own claim
   when one page reviews several. Before this, a verdict could be reversed.
+- **Ratings written as sentences** (Full Fact does this) can now refute a claim, but never support one.
+- **Web search** looks at recognised publishers first, then at the whole web, for the same two searches per claim.
+- **Quoted claims:** a page that quotes a claim in order to debunk it no longer counts as supporting it.
 - **Mixed ratings** such as "Partly false" are background, not a verdict.
 - **Sources:** AAP and Science Feedback's new address are recognised. Two addresses of one publisher, or stories from
   the same news agency, count once.
@@ -31,9 +34,7 @@ Before milestone 4:
 
 1. Have a person check the 50 labels in `research/claim_eval.csv`. An automated review with suggestions is in
    `research/claim_eval_review.csv`; none are human-checked yet.
-2. Improve web sources: in a small live check, only 2 of 20 Tavily results came from publishers that count towards a verdict.
-3. Handle fact-check ratings written as sentences (Full Fact does this); they are only background today.
-4. Run the real claim evaluation (about 84 Tavily searches). **Claim accuracy has not been measured yet.**
+2. Run the real claim evaluation (about 84 Tavily searches). **Claim accuracy has not been measured yet.**
 
 Then the remaining milestones:
 
