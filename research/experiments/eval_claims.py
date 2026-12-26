@@ -2,11 +2,12 @@
 
 Each CSV row is one sentence, so the first extracted claim's outcome is the prediction.
 Rows whose research is incomplete (a provider failed or timed out) are counted apart, not scored.
-It refuses to run while an enabled provider has no key; Wikipedia alone cannot reach a verdict.
+It refuses to run until every label is human_checked = yes and all three providers are enabled with keys.
+Scoring is deterministic, but live search results change over time: the saved file keeps the date, versions and every
+prediction so a score can be recomputed and explained.
 
 Costs: every verifiable row runs real research. With Tavily configured that is 2 searches per row
-(about 80 for this file). The labels are unchecked drafts (human_checked = no); check them before
-trusting the numbers.
+(about 84 for this file). Check the labels with research/claim_review.html first.
 
     python research/experiments/eval_claims.py --api http://127.0.0.1:8010/api --out research/results/claim_eval.json
     python research/experiments/eval_claims.py --self-test     # fake responses, no server needed
@@ -18,6 +19,7 @@ import json
 import time
 import urllib.request
 from collections import Counter
+from datetime import datetime, timezone
 from pathlib import Path
 
 OUTCOMES = ["supported", "contradicted", "mixed", "inconclusive", "not_verifiable"]
@@ -34,8 +36,8 @@ def http_client(api: str):
 
 
 def missing_providers(health: dict) -> list[str]:
-    """Enabled providers without a key. Their absence would pass as complete research with flattering error rates."""
-    return [name for name, state in health["research_providers"].items() if state == "not_configured"]
+    """Providers that would not run. Their absence would pass as complete research with flattering error rates."""
+    return [name for name, state in health["research_providers"].items() if state != "enabled"]
 
 
 def predict(text: str, call, poll_s: float = 5, timeout_s: float = 1800, sleep=time.sleep) -> dict:
@@ -48,14 +50,14 @@ def predict(text: str, call, poll_s: float = 5, timeout_s: float = 1800, sleep=t
         if any(c["category"] == "verifiable" for c in run["claims"]):
             call("POST", f"/claim-runs/{run['id']}/research", {})
             deadline = time.monotonic() + timeout_s
-            while call("GET", f"/claim-runs/{run['id']}")["status"] == "researching":
+            while (run := call("GET", f"/claim-runs/{run['id']}"))["status"] == "researching":
                 if time.monotonic() > deadline:
                     raise TimeoutError("research did not finish")
                 sleep(poll_s)
         assessment = call("GET", f"/claim-runs/{run['id']}/assessment")["claims"][0]["assessment"]
     except (OSError, ValueError) as exc:  # one failed row must not lose the rows already paid for
         return {"predicted": "error", "category": "unknown", "research_complete": False, "provider_status": {"api": f"error: {exc}"}}
-    return {"predicted": assessment["outcome"], "category": category, "research_complete": assessment["research_complete"], "provider_status": assessment["provider_status"]}
+    return {"predicted": assessment["outcome"], "category": category, "research_complete": assessment["research_complete"], "provider_status": assessment["provider_status"], "run_id": run["id"], "config": run.get("config", {})}
 
 
 def score(rows: list[dict], predictions: list[dict]) -> dict:
@@ -111,7 +113,7 @@ def self_test():
                                                "provider_status": {"web": "ok" if run["complete"] else "timeout"}}}]}
         run["polled"] += 1  # researching once, then done
         polls.append(run_id)
-        return {"status": "researching" if run["polled"] == 1 else "completed"}
+        return {"id": run_id, "status": "researching" if run["polled"] == 1 else "completed"}
 
     rows = [
         {"claim": "A", "expected": "supported"},      # correct
@@ -127,7 +129,7 @@ def self_test():
     assert result["provider_failures"] == {"web timeout": 1, "api error: dropped": 1}, result
     assert result["by_category"] == {"opinion": {"scored": 1, "accuracy": 1.0}, "verifiable": {"scored": 4, "accuracy": 0.5}}, result
     assert result["by_expected"]["contradicted"] == {"scored": 2, "accuracy": 0.5}, result
-    assert missing_providers({"research_providers": {"wikipedia": "enabled", "web": "not_configured", "fact_check": "disabled"}}) == ["web"]
+    assert missing_providers({"research_providers": {"wikipedia": "enabled", "web": "not_configured", "fact_check": "disabled"}}) == ["web", "fact_check"]
     assert result["accuracy"] == 3 / 5, result
     assert result["false_supported_rate"] == 2 / 4, result  # B and D among the 4 scored non-supported rows
     assert result["false_contradicted_rate"] == 0 / 3, result
@@ -149,9 +151,11 @@ def main():
     rows = list(csv.DictReader(args.csv.open(encoding="utf-8")))
     bad = [r["expected"] for r in rows if r["expected"] not in OUTCOMES]
     assert not bad, f"unknown expected labels: {bad}"
+    if unchecked := sum(r["human_checked"] != "yes" for r in rows):
+        raise SystemExit(f"Not evaluated: {unchecked} of {len(rows)} labels are not human-checked. Use research/claim_review.html first.")
     call, predictions = http_client(args.api), []
     if missing := missing_providers(call("GET", "/health")):
-        raise SystemExit(f"Not evaluated: no API key for {', '.join(missing)}. Set the keys in backend/.env and restart the backend.")
+        raise SystemExit(f"Not evaluated: {', '.join(missing)} not enabled. Set the keys in backend/.env and restart the backend.")
     for i, row in enumerate(rows, 1):
         predictions.append(predict(row["claim"], call))
         print(f"{i}/{len(rows)} expected {row['expected']:<15} got {predictions[-1]['predicted']:<15}{'' if predictions[-1]['research_complete'] else ' INCOMPLETE'} {row['claim'][:60]}", flush=True)
@@ -159,7 +163,11 @@ def main():
     print(json.dumps(result, indent=2))
     if args.out:
         rows_out = [{**r, **p} for r, p in zip(rows, predictions)]
-        args.out.write_text(json.dumps({"summary": result, "rows": rows_out}, indent=2), encoding="utf-8")
+        # Rules, models, thresholds and source lists are the same for every row; keep them once.
+        configs = [r.pop("config", {}) for r in rows_out]
+        config = next((c for c in configs if "providers" in c), {})
+        record = {"evaluated_at": datetime.now(timezone.utc).isoformat(), "config": config, "summary": result, "rows": rows_out}
+        args.out.write_text(json.dumps(record, indent=2), encoding="utf-8")
 
 
 if __name__ == "__main__":

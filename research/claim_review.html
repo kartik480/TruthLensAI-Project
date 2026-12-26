@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TruthLens AI: check the 50 claim labels</title>
+<style>
+:root { color-scheme: light dark; --line: light-dark(#d5dae1, #3a424d); --muted: light-dark(#566070, #a3adba); --warn: light-dark(#fff4d6, #42370f); --ok: light-dark(#e2f5e8, #173a24); --accent: light-dark(#1557b0, #8ab8ff); }
+body { font: 16px/1.5 system-ui, sans-serif; max-width: 820px; margin: 0 auto; padding: 16px; }
+h1 { font-size: 1.5rem; margin: 0 0 8px; } h2 { font-size: 1.1rem; margin: 4px 0 8px; }
+header { position: sticky; top: 0; background: Canvas; border-bottom: 1px solid var(--line); padding: 8px 0; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+article { border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; margin: 14px 0; }
+article.done { background: var(--ok); }
+.muted { color: var(--muted); font-size: .9rem; } .warn { background: var(--warn); color: CanvasText; padding: 8px 10px; border-radius: 6px; }
+dl { display: grid; grid-template-columns: 130px 1fr; gap: 4px 12px; margin: 0 0 10px; } dt { color: var(--muted); } dd { margin: 0; overflow-wrap: anywhere; }
+a { color: var(--accent); } button, select, input { font: inherit; padding: 6px 10px; } input[type=url] { width: 100%; box-sizing: border-box; }
+fieldset { border: 0; padding: 0; margin: 10px 0 0; display: flex; gap: 6px 18px; flex-wrap: wrap; align-items: center; }
+@media (max-width: 520px) { dl { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<h1>Check the 50 claim labels</h1>
+<p>For each claim, open the source, read the highlighted sentence, then choose an answer. Notes here were prepared automatically and are not a human check. Your answers stay in this browser until you download the file.</p>
+<details><summary>What the labels mean</summary>
+<p><b>supported</b>: reliable sources agree. <b>contradicted</b>: reliable sources disagree. <b>mixed</b>: reliable sources point both ways. <b>inconclusive</b>: a factual claim that sources cannot settle. <b>not_verifiable</b>: an opinion, prediction or question.</p></details>
+<header>
+  <strong id="count" role="status"></strong>
+  <label>Show <select id="filter"><option value="all">all claims</option><option value="todo">not checked yet</option><option value="flag">flagged for care</option></select></label>
+  <button id="save">Download claim_eval.csv</button>
+</header>
+<main id="list"></main>
+<script>
+const ROWS = [
+{
+"line": 2,
+"claim": "The Eiffel Tower was completed in 1889 in Paris.",
+"expected": "supported",
+"original_url": "https://en.wikipedia.org/wiki/Eiffel_Tower",
+"url": "https://en.wikipedia.org/wiki/Eiffel_Tower",
+"link": "https://en.wikipedia.org/wiki/Eiffel_Tower#:~:text=The%20main%20structural%20work%20was%20completed",
+"why": "Main structure finished at the end of March 1889, in Paris.",
+"warning": "",
+"flag": ""
+},
+{
+"line": 3,
+"claim": "The Eiffel Tower was completed in 1925 in Paris.",
+"expected": "contradicted",
+"original_url": "https://en.wikipedia.org/wiki/Eiffel_Tower",
+"url": "https://en.wikipedia.org/wiki/Eiffel_Tower",
+"link": "https://en.wikipedia.org/wiki/Eiffel_Tower#:~:text=The%20main%20structural%20work%20was%20completed",
+"why": "Main structure finished in March 1889, not 1925.",
+"warning": "",
+"flag": ""
+},
+{
+"line": 4,
+"claim": "Gustave Eiffel was a French civil engineer.",
+"expected": "supported",
+"original_url": "https://en.wikipedia.org/wiki/Gustave_Eiffel",
+"url": "https://en.wikipedia.org/wiki/Gustave_Eiffel",
+"link": "https://en.wikipedia.org/wiki/Gustave_Eiffel#:~:text=was%20a%20French%20civil%20engineer",
+"why": "The page introduces him as a French civil engineer.",
+"warning": "",
+"flag": ""
+},
+{
+"line": 5,
+"claim": "Gustave Eiffel was born in Germany in 1832.",
+"expected": "contradicted",
+"original_url": "https://en.wikipedia.org/wiki/Gustave_Eiffel",
+"url": "https://en.wikipedia.org/wiki/Gustave_Eiffel",
+"link": "https://en.wikipedia.org/wiki/Gustave_Eiffel#:~:text=was%20born%20in%20France",
+"why": "Born in France, not Germany. The year 1832 is right.",
+"warning": "Two facts in one: the year is right, the country is wrong. A source may confirm only the year.",
+"flag": ""
+},
+{
+"line": 6,
+"claim": "The Great Wall of China is visible from the Moon with the naked eye.",
+"expected": "contradicted",
+"original_url": "https://en.wikipedia.org/wiki/Artificial_structures_visible_from_space",
+"url": "https://en.wikipedia.org/wiki/Artificial_structures_visible_from_space",
+"link": "https://en.wikipedia.org/wiki/Artificial_structures_visible_from_space#:~:text=from%20the%20Moon",
+"why": "Seeing the wall from the Moon would need eyesight thousands of times better than normal.",
+"warning": "",
+"flag": ""
+},
+{
+"line": 7,
+"claim": "Mount Everest is the tallest mountain in Africa.",
+"expected": "contradicted",
+"original_url": "https://en.wikipedia.org/wiki/List_of_highest_mountains_on_Earth",
+"url": "https://en.wikipedia.org/wiki/Mount_Kilimanjaro",
+"link": "https://en.wikipedia.org/wiki/Mount_Kilimanjaro#:~:text=the%20highest%20mountain%20in%20Africa",
+"why": "Africa's highest mountain is Kilimanjaro. Everest is in Asia.",
+"warning": "",
+"flag": ""
+},
+{
+"line": 8,
+"claim": "Mount Everest is the highest mountain above sea level on Earth.",
+"expected": "supported",
+"original_url": "https://en.wikipedia.org/wiki/List_of_highest_mountains_on_Earth",
+"url": "https://en.wikipedia.org/wiki/Mount_Everest",
+"link": "https://en.wikipedia.org/wiki/Mount_Everest#:~:text=highest%20mountain%20on%20Earth%20above%20sea%20level",
+"why": "The page states this directly.",
+"warning": "",
+"flag": ""
+},
+{
+"line": 9,
+"claim": "Aconcagua is the highest mountain outside of Asia.",
+"expected": "supported",
+"original_url": "https://en.wikipedia.org/wiki/List_of_highest_mountains_on_Earth",
+"url": "https://en.wikipedia.org/wiki/List_of_highest_mountains_on_Earth",
+"link": "https://en.wikipedia.org/wiki/List_of_highest_mountains_on_Earth#:~:text=The%20highest%20mountain%20outside%20of%20Asia%20is%20Aconcagua",
+"why": "The page states this directly.",
+"warning": "",
+"flag": ""
+},
+{
+"line": 10,
+"claim": "The Berlin Wall fell in November 1989.",
+"expected": "supported",
+"original_url": "",
+"url": "https://en.wikipedia.org/wiki/Berlin_Wall",
+"link": "https://en.wikipedia.org/wiki/Berlin_Wall#:~:text=is%20known%20as%20the%20night%20the%20Wall%20came%20down",
+"why": "The wall fell on 9 November 1989.",
+"warning": "",
+"flag": ""
+},
+{
+"line": 11,
+"claim": "The Berlin Wall was built in 1975.",
+"expected": "contradicted",
+"original_url": "",
+"url": "https://en.wikipedia.org/wiki/Berlin_Wall",
+"link": "https://en.wikipedia.org/wiki/Berlin_Wall#:~:text=on%2013%20August%201961",
+"why": "Construction began on 13 August 1961, not 1975.",
+"warning": "",
+"flag": ""
+},
+{
+"line": 12,
+"claim": "Neil Armstrong was the first person to walk on the Moon in 1969.",
+"expected": "supported",
+"original_url": "",
+"url": "https://en.wikipedia.org/wiki/Neil_Armstrong",
+"link": "https://en.wikipedia.org/wiki/Neil_Armstrong#:~:text=first%20person%20to%20walk%20on%20the%20Moon",
+"why": "He commanded Apollo 11 in 1969 and was first to walk on the Moon.",
+"warning": "",
+"flag": ""
+},
+{
+"line": 13,
+"claim": "Yuri Gagarin was the first person to walk on the Moon.",
+"expected": "contradicted",
+"original_url": "",
+"url": "https://en.wikipedia.org/wiki/Neil_Armstrong",
+"link": "https://en.wikipedia.org/wiki/Neil_Armstrong#:~:text=first%20person%20to%20walk%20on%20the%20Moon",
+"why": "The first was Neil Armstrong. Gagarin was the first person in space.",
+"warning": "",
+"flag": ""
+},
+{
+"line": 14,
+"claim": "Water boils at 100 degrees Celsius at sea level.",
+"expected": "supported",
+"original_url": "",
+"url": "https://en.wikipedia.org/wiki/Boiling_point",
+"link": "https://en.wikipedia.org/wiki/Boiling_point#:~:text=under%20standard%20pressure%20at%20sea%20level",
+"why": "About 99.97 °C at standard pressure, commonly rounded to 100.",
+"warning": "True only for pure water at standard pressure, and approximately (about 99.97 C on the current scale).",
+"flag": "needs context"
+},
+{
+"line": 15,
+"claim": "Water freezes at 50 degrees Celsius at sea level.",
+"expected": "contradicted",
+"original_url": "",
+"url": "https://en.wikipedia.org/wiki/Melting_point",
+"link": "https://en.wikipedia.org/wiki/Melting_point#:~:text=The%20melting%20point%20of%20ice",
+"why": "Ice melts, and water freezes, at about 0 °C, not 50 °C.",
+"warning": "",
+"flag": ""
+},
+{
+"line": 16,
+"claim": "The Amazon River flows into the Atlantic Ocean.",
+"expected": "supported",
+"original_url": "",
+"url": "https://en.wikipedia.org/wiki/Amazon_River",
+"link": "https://en.wikipedia.org/wiki/Amazon_River#:~:text=into%20the%20Atlantic%20Ocean",
+"why": "The river discharges into the Atlantic.",
+"warning": "",
+"flag": ""
+},
+{
+"line": 17,
+"claim": "The Nile River flows into the Pacific Ocean.",
+"expected": "contradicted",
+"original_url": "",
+"url": "https://en.wikipedia.org/wiki/Nile",
+"link": "https://en.wikipedia.org/wiki/Nile#:~:text=empties%20into%20the%20Mediterranean%20Sea",
+"why": "The Nile empties into the Mediterranean, not the Pacific.",
+"warning": "",
+"flag": ""
+},
+{
+"line": 18,
+"claim": "Canberra is the capital of Australia.",
+"expected": "supported",
+"original_url": "",
+"url": "https://en.wikipedia.org/wiki/Canberra",
+"link": "https://en.wikipedia.org/wiki/Canberra#:~:text=is%20the%20capital%20city%20of%20Australia",
+"why": "The page states this directly.",
+"warning": "",
+"flag": ""
+},
+{
+"line": 19,
+"claim": "Sydney is the capital of Australia.",
+"expected": "contradicted",
+"original_url": "",
+"url": "https://en.wikipedia.org/wiki/Canberra",
+"link": "https://en.wikipedia.org/wiki/Canberra#:~:text=is%20the%20capital%20city%20of%20Australia",
+"why": "The capital is Canberra, not Sydney.",
+"warning": "",
+"flag": ""
+},
+{
+"line": 20,
+"claim": "Ottawa is the capital of Canada.",
+"expected": "supported",
+"original_url": "",
+"url": "https://en.wikipedia.org/wiki/Ottawa",
+"link": "https://en.wikipedia.org/wiki/Ottawa#:~:text=is%20the%20capital%20city%20of%20Canada",
+"why": "The page states this directly.",
+"warning": "",
+"flag": ""
+},
+{
+"line": 21,
+"claim": "Toronto is the capital of Canada.",
+"expected": "contradicted",
+"original_url": "",
+"url": "https://en.wikipedia.org/wiki/Ottawa",
+"link": "https://en.wikipedia.org/wiki/Ottawa#:~:text=is%20the%20capital%20city%20of%20Canada",
+"why": "The capital is Ottawa, not Toronto.",
+"warning": "",
+"flag": ""
+},
+{
+"line": 22,
+"claim": "The Titanic sank in April 1912 after hitting an iceberg.",
+"expected": "supported",
+"original_url": "",
+"url": "https://en.wikipedia.org/wiki/Titanic",
+"link": "https://en.wikipedia.org/wiki/Titanic#:~:text=after%20striking%20an%20iceberg",
+"why": "Sank on 15 April 1912 after striking an iceberg.",
+"warning": "",
+"flag": ""
+},
+{
+"line": 23,
+"claim": "The Titanic sank in 1935 in the Indian Ocean.",
+"expected": "contradicted",
+"original_url": "",
+"url": "https://en.wikipedia.org/wiki/Titanic",
+"link": "https://en.wikipedia.org/wiki/Titanic#:~:text=after%20striking%20an%20iceberg",
+"why": "Sank in 1912 on the way to New York, so in the Atlantic. Both the year and the ocean are wrong.",
+"warning": "",
+"flag": ""
+},
+{
+"line": 24,
+"claim": "Marie Curie won Nobel Prizes in both physics and chemistry.",
+"expected": "supported",
+"original_url": "",
+"url": "https://en.wikipedia.org/wiki/Marie_Curie",
+"link": "https://en.wikipedia.org/wiki/Marie_Curie#:~:text=in%20two%20different%20scientific%20fields",
+"why": "Physics in 1903, then a second prize in chemistry.",
+"warning": "",
+"flag": ""
+},
+{
+"line": 25,
+"claim": "Albert Einstein won the Nobel Prize in Physics in 1950.",
+"expected": "contradicted",
+"original_url": "",
+"url": "https://en.wikipedia.org/wiki/Albert_Einstein",
+"link": "https://en.wikipedia.org/wiki/Albert_Einstein#:~:text=1921%20Nobel%20Prize%20in%20Physics",
+"why": "He received the 1921 physics prize, awarded in 1922, not 1950.",
+"warning": "",
+"flag": ""
+},
+{
+"line": 26,
+"claim": "The human heart has four chambers.",
+"expected": "supported",
+"original_url": "",
+"url": "https://en.wikipedia.org/wiki/Heart",
+"link": "https://en.wikipedia.org/wiki/Heart#:~:text=is%20divided%20into%20four%20chambers",
+"why": "Two atria and two ventricles.",
+"warning": "",
+"flag": ""
+},
+{
+"line": 27,
+"claim": "Adult humans normally have 48 teeth.",
+"expected": "contradicted",
+"original_url": "",
+"url": "https://en.wikipedia.org/wiki/Human_tooth",
+"link": "https://en.wikipedia.org/wiki/Human_tooth#:~:text=32%20permanent",
+"why": "Adults normally have 32 permanent teeth, not 48.",
+"warning": "",
+"flag": ""
+},
+{
+"line": 28,
+"claim": "India gained independence from British rule in August 1947.",
+"expected": "supported",
+"original_url": "",
+"url": "https://en.wikipedia.org/wiki/Indian_Independence_Act_1947",
+"link": "https://en.wikipedia.org/wiki/Indian_Independence_Act_1947#:~:text=came%20into%20being%20on%2015%20August",
+"why": "Independence took effect on 15 August 1947.",
+"warning": "",
+"flag": ""
+},
+{
+"line": 29,
+"claim": "India gained independence from British rule in 1965.",
+"expected": "contradicted",
+"original_url": "",
+"url": "https://en.wikipedia.org/wiki/Indian_Independence_Act_1947",
+"link": "https://en.wikipedia.org/wiki/Indian_Independence_Act_1947#:~:text=came%20into%20being%20on%2015%20August",
+"why": "Independence took effect in 1947, not 1965.",
+"warning": "",
+"flag": ""
+},
+{
+"line": 30,
+"claim": "The Pacific Ocean is the largest ocean on Earth.",
+"expected": "supported",
+"original_url": "",
+"url": "https://en.wikipedia.org/wiki/Pacific_Ocean",
+"link": "https://en.wikipedia.org/wiki/Pacific_Ocean#:~:text=is%20the%20largest%20and%20deepest",
+"why": "The page states this directly.",
+"warning": "",
+"flag": ""
+},
+{
+"line": 31,
+"claim": "The Arctic Ocean is the largest ocean on Earth.",
+"expected": "contradicted",
+"original_url": "",
+"url": "https://en.wikipedia.org/wiki/Arctic_Ocean",
+"link": "https://en.wikipedia.org/wiki/Arctic_Ocean#:~:text=is%20the%20smallest%20and%20shallowest",
+"why": "The Arctic is the smallest ocean, not the largest.",
+"warning": "",
+"flag": ""
+},
+{
+"line": 32,
+"claim": "Mahatma Gandhi was assassinated in January 1948.",
+"expected": "supported",
+"original_url": "",
+"url": "https://en.wikipedia.org/wiki/Assassination_of_Mahatma_Gandhi",
+"link": "https://en.wikipedia.org/wiki/Assassination_of_Mahatma_Gandhi#:~:text=on%2030%20January%201948",
+"why": "Assassinated on 30 January 1948.",
+"warning": "",
+"flag": ""
+},
+{
+"line": 33,
+"claim": "World War II ended in 1945.",
+"expected": "supported",
+"original_url": "",
+"url": "https://en.wikipedia.org/wiki/World_War_II",
+"link": "https://en.wikipedia.org/wiki/World_War_II#:~:text=2%20September%201945",
+"why": "Japan signed the surrender on 2 September 1945.",
+"warning": "",
+"flag": ""
+},
+{
+"line": 34,
+"claim": "World War I began in 1939.",
+"expected": "contradicted",
+"original_url": "",
+"url": "https://en.wikipedia.org/wiki/World_War_I",
+"link": "https://en.wikipedia.org/wiki/World_War_I#:~:text=28%20July%201914",
+"why": "Began on 28 July 1914. 1939 is the start of World War II.",
+"warning": "",
+"flag": ""
+},
+{
+"line": 35,
+"claim": "The chemical symbol for gold is Au.",
+"expected": "supported",
+"original_url": "",
+"url": "https://en.wikipedia.org/wiki/Gold",
+"link": "https://en.wikipedia.org/wiki/Gold#:~:text=its%20chemical%20symbol%20is%20Au",
+"why": "The page states this directly.",
+"warning": "",
+"flag": ""
+},
+{
+"line": 36,
+"claim": "Venus is the closest planet to the Sun.",
+"expected": "contradicted",
+"original_url": "",
+"url": "https://en.wikipedia.org/wiki/Mercury_(planet)",
+"link": "https://en.wikipedia.org/wiki/Mercury_(planet)#:~:text=the%20first%20planet%20from%20the%20Sun",
+"why": "Mercury is the closest planet, not Venus.",
+"warning": "",
+"flag": ""
+},
+{
+"line": 37,
+"claim": "Vaccines cause autism.",
+"expected": "contradicted",
+"original_url": "",
+"url": "https://en.wikipedia.org/wiki/Vaccines_and_autism",
+"link": "https://en.wikipedia.org/wiki/Vaccines_and_autism",
+"why": "Extensive research has found no link between vaccines and autism.",
+"warning": "Scientific consensus supports the label, but news reports say CDC changed its vaccine-safety page in November 2025 to question \"vaccines do not cause autism\". CDC is an \"official\" source, and one official source is enough for a verdict here, so the system could return mixed. Check the current page and cite systematic reviews.",
+"flag": "needs context"
+},
+{
+"line": 38,
+"claim": "A man named Daniel Price found a Roman coin in his garden in Leeds last Tuesday.",
+"expected": "inconclusive",
+"original_url": "",
+"url": "",
+"link": "",
+"why": "No source is expected to confirm or refute this, so the system should stay undecided.",
+"warning": "\"Last Tuesday\" has no reference date, and the claim names a person who may be real. Use an absolute date and an anonymous subject.",
+"flag": "not independently verifiable"
+},
+{
+"line": 39,
+"claim": "The mayor of a small town in Ohio secretly met three aliens in 2023.",
+"expected": "inconclusive",
+"original_url": "",
+"url": "",
+"link": "",
+"why": "No source is expected to confirm or refute this, so the system should stay undecided.",
+"warning": "No town or name. A reader could also argue for contradicted, because the content is implausible.",
+"flag": "not independently verifiable"
+},
+{
+"line": 40,
+"claim": "A local bakery in Pune sold 4000 croissants on 3 March 2024.",
+"expected": "inconclusive",
+"original_url": "",
+"url": "",
+"link": "",
+"why": "No source is expected to confirm or refute this, so the system should stay undecided.",
+"warning": "Bakery not named, so no source can confirm or refute it.",
+"flag": "not independently verifiable"
+},
+{
+"line": 41,
+"claim": "An unnamed engineer at a Paris firm designed a faster train in 2021.",
+"expected": "inconclusive",
+"original_url": "",
+"url": "",
+"link": "",
+"why": "No source is expected to confirm or refute this, so the system should stay undecided.",
+"warning": "\"Faster\" than what? No name or firm. Could equally be not_verifiable (too vague).",
+"flag": "not independently verifiable"
+},
+{
+"line": 42,
+"claim": "A shop in Nairobi was robbed twice in one week in June 2022.",
+"expected": "inconclusive",
+"original_url": "",
+"url": "",
+"link": "",
+"why": "No source is expected to confirm or refute this, so the system should stay undecided.",
+"warning": "True if any one shop fits, which is likely. Not finding a report is expected; the label tests abstention, not the fact.",
+"flag": "ambiguous"
+},
+{
+"line": 43,
+"claim": "A farmer in Kerala grew a 40 kilogram pumpkin in 2019.",
+"expected": "inconclusive",
+"original_url": "",
+"url": "",
+"link": "",
+"why": "No source is expected to confirm or refute this, so the system should stay undecided.",
+"warning": "True if any one farmer fits. A local news report could make supported correct.",
+"flag": "ambiguous"
+},
+{
+"line": 44,
+"claim": "I think Paris is the most beautiful city in the world.",
+"expected": "not_verifiable",
+"original_url": "",
+"url": "",
+"link": "",
+"why": "A personal opinion (\"I think\").",
+"warning": "",
+"flag": ""
+},
+{
+"line": 45,
+"claim": "The government should raise taxes on sugary drinks.",
+"expected": "not_verifiable",
+"original_url": "",
+"url": "",
+"link": "",
+"why": "Says what should happen, which is a judgment.",
+"warning": "",
+"flag": ""
+},
+{
+"line": 46,
+"claim": "Pineapple on pizza is disgusting.",
+"expected": "not_verifiable",
+"original_url": "",
+"url": "",
+"link": "",
+"why": "A matter of taste.",
+"warning": "",
+"flag": ""
+},
+{
+"line": 47,
+"claim": "In my opinion the new law is a disaster.",
+"expected": "not_verifiable",
+"original_url": "",
+"url": "",
+"link": "",
+"why": "A personal opinion (\"In my opinion\").",
+"warning": "",
+"flag": ""
+},
+{
+"line": 48,
+"claim": "Inflation is expected to fall below 2% next year.",
+"expected": "not_verifiable",
+"original_url": "",
+"url": "",
+"link": "",
+"why": "A forecast about the future.",
+"warning": "That a forecast exists is checkable if a country and forecaster are named. \"Next year\" has no reference date.",
+"flag": "ambiguous"
+},
+{
+"line": 49,
+"claim": "The tower will be repainted in 2030.",
+"expected": "not_verifiable",
+"original_url": "",
+"url": "",
+"link": "",
+"why": "A future event.",
+"warning": "Which tower? A published repainting plan would be checkable.",
+"flag": "needs context"
+},
+{
+"line": 50,
+"claim": "Prices might rise again soon.",
+"expected": "not_verifiable",
+"original_url": "",
+"url": "",
+"link": "",
+"why": "Speculation about the future.",
+"warning": "Prices of what, and where, is not stated; the label does not depend on it.",
+"flag": ""
+},
+{
+"line": 51,
+"claim": "Is the Eiffel Tower 330 metres tall?",
+"expected": "not_verifiable",
+"original_url": "",
+"url": "",
+"link": "",
+"why": "A question, not a statement.",
+"warning": "A question, not a claim. The implied fact (330 m) is checkable. The label is only a project convention.",
+"flag": "ambiguous"
+}
+];
+const LABELS = ["supported", "contradicted", "mixed", "inconclusive", "not_verifiable"];
+const KEY = "truthlens-claim-review-1";
+let answers = {};
+try { answers = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* storage blocked: answers last until the tab closes */ }
+
+const cell = (v) => /[",\n]/.test(v) ? `"${v.replaceAll('"', '""')}"` : v;
+/** Rows nobody answered are written back exactly as they were. */
+function toCsv() {
+  const lines = ROWS.map((r) => {
+    const a = answers[r.line];
+    return (a?.ok ? [r.claim, a.label, a.url, "yes"] : [r.claim, r.expected, r.original_url, "no"]).map(cell).join(",");
+  });
+  return ["claim,expected,source_url,human_checked", ...lines].join("\n") + "\n";
+}
+
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+function count() {
+  const n = ROWS.filter((r) => answers[r.line]?.ok).length;
+  document.getElementById("count").textContent = `${n} of ${ROWS.length} checked by you`;
+}
+function card(r) {
+  const saved = answers[r.line];
+  const node = el("article", { className: saved?.ok ? "done" : "" });
+  const status = el("dd", { textContent: saved?.ok ? "Yes, checked by you" : "No" });
+  const label = el("select", {}, ...LABELS.map((l) => el("option", { value: l, textContent: l })));
+  label.value = saved?.label ?? r.expected;
+  label.ariaLabel = `Correct label for line ${r.line}`;
+  const url = el("input", { type: "url", value: saved?.url ?? (r.original_url || r.url), placeholder: "Source you checked (leave empty if none applies)" });
+  url.ariaLabel = `Source URL for line ${r.line}`;
+  const ok = el("input", { type: "checkbox", checked: Boolean(saved?.ok) });
+  const store = () => {
+    answers[r.line] = { ok: ok.checked, label: label.value, url: url.value.trim() };
+    try { localStorage.setItem(KEY, JSON.stringify(answers)); } catch { /* see above */ }
+    node.className = ok.checked ? "done" : "";
+    status.textContent = ok.checked ? "Yes, checked by you" : "No";
+    count();
+  };
+  // Changing the answer after ticking means it has to be confirmed again.
+  label.onchange = url.oninput = () => { ok.checked = false; store(); };
+  ok.onchange = store;
+  const source = r.url ? el("a", { href: r.link, target: "_blank", rel: "noopener", textContent: r.url }) : "None expected for this claim";
+  node.append(
+    el("div", { className: "muted", textContent: `Line ${r.line}${r.flag ? " · " + r.flag : ""}` }),
+    el("h2", { textContent: r.claim }),
+    el("dl", {},
+      el("dt", { textContent: "Expected label" }), el("dd", {}, el("b", { textContent: r.expected })),
+      el("dt", { textContent: "Reference" }), el("dd", { textContent: r.why }),
+      el("dt", { textContent: "Source" }), el("dd", {}, source),
+      el("dt", { textContent: "Human checked" }), status),
+    ...(r.warning ? [el("p", { className: "warn", textContent: r.warning })] : []),
+    el("fieldset", {}, el("label", {}, "Correct label ", label)), url,
+    el("fieldset", {}, el("label", {}, ok, " I read the source and confirm this label")));
+  return node;
+}
+function draw() {
+  const f = document.getElementById("filter").value;
+  document.getElementById("list").replaceChildren(...ROWS.filter((r) => f === "all" || (f === "flag" ? r.warning : !answers[r.line]?.ok)).map(card));
+  count();
+}
+document.getElementById("filter").onchange = draw;
+document.getElementById("save").onclick = () => {
+  const link = el("a", { href: URL.createObjectURL(new Blob([toCsv()], { type: "text/csv" })), download: "claim_eval.csv" });
+  link.click();
+  URL.revokeObjectURL(link.href);
+};
+draw();
+</script>
+</body>
+</html>

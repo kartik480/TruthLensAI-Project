@@ -72,11 +72,14 @@ $py = "..\..\backend\.venv\Scripts\python"
 
 # Claim evaluation set (`claim_eval.csv`)
 
-**No accuracy has been measured.** The Tavily and Google Fact Check keys are not configured, and `eval_claims.py`
-refuses to run without them. All 50 labels are unchecked drafts.
+**No accuracy has been measured.** Tavily and Google Fact Check both work, but all 50 labels are unchecked
+drafts, and `eval_claims.py` refuses to run until a person has checked them.
 
 [claim_eval_review.csv](claim_eval_review.csv) is an automated review of every row, not a human check. The original file is unchanged.
 Columns: issue, a candidate source (Wikipedia page and fixed revision), its last-edit date, and whether the key term was found there.
+
+To check the labels, open [claim_review.html](claim_review.html) in a browser. It shows each claim with its label and source, and downloads
+an updated `claim_eval.csv` to replace this one. The evaluation refuses to run until every row says `human_checked = yes`.
 
 | Finding | Rows (line in the CSV) |
 |---|---|

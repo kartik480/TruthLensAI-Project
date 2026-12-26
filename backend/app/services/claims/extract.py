@@ -72,7 +72,8 @@ def classify(sent) -> tuple[str, bool, list[str], list[dict]]:
     subjects = [t for t in sent if t.dep_ in ("nsubj", "nsubjpass", "expl")]
     vague = [t.text for t in subjects if t.lower_ in VAGUE_SUBJECTS and t.ent_type_ == ""]
     concrete_subject = any(t.lower_ not in VAGUE_SUBJECTS for t in subjects)
-    has_verb = any(t.pos_ in ("VERB", "AUX") for t in sent)
+    # The small model tags some verbs as nouns ("The Titanic sank in 1925"), but still finds their subject.
+    has_verb = any(t.pos_ in ("VERB", "AUX") or t.dep_ in ("nsubj", "nsubjpass") for t in sent)
     specific = bool(entities) or (concrete_subject and has_verb and len(words) >= 3)
     reasons: list[str] = []
 

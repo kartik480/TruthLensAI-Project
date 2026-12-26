@@ -103,6 +103,8 @@ def test_single_claim_and_limit(monkeypatch):
     ("Prices might rise again.", "prediction"),
     ("The unemployment rate in Germany was 5.7% in March 2024.", "verifiable"),
     ("Water boils at 100 degrees Celsius at sea level.", "verifiable"),
+    ("The Titanic sank in 1925.", "verifiable"),
+    ("The old bridge near London.", "unclear"),
     ("The Great Wall of China is visible from the Moon with the naked eye.", "verifiable"),
 ])
 def test_classification(text, category):

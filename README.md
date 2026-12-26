@@ -32,7 +32,7 @@ Milestone 3 notes: [docs/milestone-3-notes.md](docs/milestone-3-notes.md). Progr
 
 Before milestone 4:
 
-1. Have a person check the 50 labels in `research/claim_eval.csv`. An automated review with suggestions is in
+1. Have a person check the 50 labels: open `research/claim_review.html` in a browser. An automated review with suggestions is in
    `research/claim_eval_review.csv`; none are human-checked yet.
 2. Run the real claim evaluation (about 84 Tavily searches). **Claim accuracy has not been measured yet.**
 
