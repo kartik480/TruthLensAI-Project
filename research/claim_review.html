@@ -10,6 +10,7 @@ body { font: 16px/1.5 system-ui, sans-serif; max-width: 820px; margin: 0 auto; p
 h1 { font-size: 1.5rem; margin: 0 0 8px; } h2 { font-size: 1.1rem; margin: 4px 0 8px; }
 header { position: sticky; top: 0; background: Canvas; border-bottom: 1px solid var(--line); padding: 8px 0; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 article { border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; margin: 14px 0; }
+article.flag { border-left: 6px solid light-dark(#b7791f, #e0a83a); }
 article.done { background: var(--ok); }
 .muted { color: var(--muted); font-size: .9rem; } .warn { background: var(--warn); color: CanvasText; padding: 8px 10px; border-radius: 6px; }
 dl { display: grid; grid-template-columns: 130px 1fr; gap: 4px 12px; margin: 0 0 10px; } dt { color: var(--muted); } dd { margin: 0; overflow-wrap: anywhere; }
@@ -20,12 +21,12 @@ fieldset { border: 0; padding: 0; margin: 10px 0 0; display: flex; gap: 6px 18px
 </head>
 <body>
 <h1>Check the 50 claim labels</h1>
-<p>For each claim, open the source, read the highlighted sentence, then choose an answer. Notes here were prepared automatically and are not a human check. Your answers stay in this browser until you download the file.</p>
+<p>For each claim, open the sources and read them. Keep the proposed label or pick another, then tick the box. The proposals were prepared by an AI and are not a human check. Your answers save in this browser as you go. When you finish, download the file and replace <code>research/claim_eval.csv</code> with it.</p>
 <details><summary>What the labels mean</summary>
-<p><b>supported</b>: reliable sources agree. <b>contradicted</b>: reliable sources disagree. <b>mixed</b>: reliable sources point both ways. <b>inconclusive</b>: a factual claim that sources cannot settle. <b>not_verifiable</b>: an opinion, prediction or question.</p></details>
+<p><b>supported</b>: reliable sources agree. <b>contradicted</b>: reliable sources disagree. <b>inconclusive</b>: a factual claim that sources cannot settle. <b>not_verifiable</b>: an opinion, prediction or question.</p></details>
 <header>
   <strong id="count" role="status"></strong>
-  <label>Show <select id="filter"><option value="all">all claims</option><option value="todo">not checked yet</option><option value="flag">flagged for care</option></select></label>
+  <label>Show <select id="filter"><option value="all">all claims</option><option value="todo">not checked yet</option><option value="flag">needs your judgment</option></select></label>
   <button id="save">Download claim_eval.csv</button>
 </header>
 <main id="list"></main>
@@ -40,7 +41,22 @@ const ROWS = [
 "link": "https://en.wikipedia.org/wiki/Eiffel_Tower#:~:text=The%20main%20structural%20work%20was%20completed",
 "why": "Main structure finished at the end of March 1889, in Paris.",
 "warning": "",
-"flag": ""
+"proposed": "supported",
+"sources": [
+{
+"url": "https://en.wikipedia.org/wiki/Eiffel_Tower",
+"link": "https://en.wikipedia.org/wiki/Eiffel_Tower#:~:text=The%20main%20structural%20work%20was%20completed",
+"date": "last edited 2026-12-20",
+"says": "Wikipedia."
+},
+{
+"url": "https://www.toureiffel.paris/en/the-monument/history",
+"link": "https://www.toureiffel.paris/en/the-monument/history",
+"date": "published 30 October 2017, updated 7 October 2026",
+"says": "Official Eiffel Tower site: \"On March 31, 1889, the Tower was completed\"."
+}
+],
+"limits": "Wikipedia also cites other pages from the second source's site, so the two are not fully independent."
 },
 {
 "line": 3,
@@ -51,7 +67,22 @@ const ROWS = [
 "link": "https://en.wikipedia.org/wiki/Eiffel_Tower#:~:text=The%20main%20structural%20work%20was%20completed",
 "why": "Main structure finished in March 1889, not 1925.",
 "warning": "",
-"flag": ""
+"proposed": "contradicted",
+"sources": [
+{
+"url": "https://en.wikipedia.org/wiki/Eiffel_Tower",
+"link": "https://en.wikipedia.org/wiki/Eiffel_Tower#:~:text=The%20main%20structural%20work%20was%20completed",
+"date": "last edited 2026-12-20",
+"says": "Wikipedia."
+},
+{
+"url": "https://www.toureiffel.paris/en/the-monument/history",
+"link": "https://www.toureiffel.paris/en/the-monument/history",
+"date": "published 30 October 2017, updated 7 October 2026",
+"says": "Official Eiffel Tower site: \"On March 31, 1889, the Tower was completed\"."
+}
+],
+"limits": "Wikipedia also cites other pages from the second source's site, so the two are not fully independent."
 },
 {
 "line": 4,
@@ -60,9 +91,24 @@ const ROWS = [
 "original_url": "https://en.wikipedia.org/wiki/Gustave_Eiffel",
 "url": "https://en.wikipedia.org/wiki/Gustave_Eiffel",
 "link": "https://en.wikipedia.org/wiki/Gustave_Eiffel#:~:text=was%20a%20French%20civil%20engineer",
-"why": "The page introduces him as a French civil engineer.",
+"why": "Wikipedia introduces him as a French civil engineer.",
 "warning": "",
-"flag": ""
+"proposed": "supported",
+"sources": [
+{
+"url": "https://en.wikipedia.org/wiki/Gustave_Eiffel",
+"link": "https://en.wikipedia.org/wiki/Gustave_Eiffel#:~:text=was%20a%20French%20civil%20engineer",
+"date": "last edited 2026-11-23",
+"says": "Wikipedia."
+},
+{
+"url": "https://www.nps.gov/stli/learn/historyculture/alexandre-gustave-eiffel.htm",
+"link": "https://www.nps.gov/stli/learn/historyculture/alexandre-gustave-eiffel.htm",
+"date": "updated 7 June 2018",
+"says": "US National Park Service: a French architect and structural engineer."
+}
+],
+"limits": "The second source says \"structural engineer\", not \"civil engineer\". Only Wikipedia uses the exact words of the claim."
 },
 {
 "line": 5,
@@ -72,8 +118,23 @@ const ROWS = [
 "url": "https://en.wikipedia.org/wiki/Gustave_Eiffel",
 "link": "https://en.wikipedia.org/wiki/Gustave_Eiffel#:~:text=was%20born%20in%20France",
 "why": "Born in France, not Germany. The year 1832 is right.",
-"warning": "Two facts in one: the year is right, the country is wrong. A source may confirm only the year.",
-"flag": ""
+"warning": "Two facts in one. The year 1832 is right and the country is wrong, so the whole claim is false.",
+"proposed": "contradicted",
+"sources": [
+{
+"url": "https://en.wikipedia.org/wiki/Gustave_Eiffel",
+"link": "https://en.wikipedia.org/wiki/Gustave_Eiffel#:~:text=was%20born%20in%20France",
+"date": "last edited 2026-11-23",
+"says": "Wikipedia."
+},
+{
+"url": "https://www.nps.gov/stli/learn/historyculture/alexandre-gustave-eiffel.htm",
+"link": "https://www.nps.gov/stli/learn/historyculture/alexandre-gustave-eiffel.htm",
+"date": "updated 7 June 2018",
+"says": "US National Park Service: a French structural engineer, born 15 December 1832 in Dijon, France."
+}
+],
+"limits": "None found."
 },
 {
 "line": 6,
@@ -84,7 +145,22 @@ const ROWS = [
 "link": "https://en.wikipedia.org/wiki/Artificial_structures_visible_from_space#:~:text=from%20the%20Moon",
 "why": "Seeing the wall from the Moon would need eyesight thousands of times better than normal.",
 "warning": "",
-"flag": ""
+"proposed": "contradicted",
+"sources": [
+{
+"url": "https://en.wikipedia.org/wiki/Artificial_structures_visible_from_space",
+"link": "https://en.wikipedia.org/wiki/Artificial_structures_visible_from_space#:~:text=from%20the%20Moon",
+"date": "last edited 2026-11-30",
+"says": "Wikipedia."
+},
+{
+"url": "https://www.nasa.gov/image-article/great-wall/",
+"link": "https://www.nasa.gov/image-article/great-wall/",
+"date": "updated 2 April 2009",
+"says": "NASA: the wall is not visible from the Moon."
+}
+],
+"limits": "None found."
 },
 {
 "line": 7,
@@ -95,7 +171,22 @@ const ROWS = [
 "link": "https://en.wikipedia.org/wiki/Mount_Kilimanjaro#:~:text=the%20highest%20mountain%20in%20Africa",
 "why": "Africa's highest mountain is Kilimanjaro. Everest is in Asia.",
 "warning": "",
-"flag": ""
+"proposed": "contradicted",
+"sources": [
+{
+"url": "https://en.wikipedia.org/wiki/Mount_Kilimanjaro",
+"link": "https://en.wikipedia.org/wiki/Mount_Kilimanjaro#:~:text=the%20highest%20mountain%20in%20Africa",
+"date": "last edited 2026-12-15",
+"says": "Wikipedia."
+},
+{
+"url": "https://whc.unesco.org/en/list/403/",
+"link": "https://whc.unesco.org/en/list/403/",
+"date": "",
+"says": "UNESCO: Kilimanjaro is the highest mountain in Africa."
+}
+],
+"limits": "Wikipedia also cites this same page, so the two sources are not fully independent."
 },
 {
 "line": 8,
@@ -104,9 +195,24 @@ const ROWS = [
 "original_url": "https://en.wikipedia.org/wiki/List_of_highest_mountains_on_Earth",
 "url": "https://en.wikipedia.org/wiki/Mount_Everest",
 "link": "https://en.wikipedia.org/wiki/Mount_Everest#:~:text=highest%20mountain%20on%20Earth%20above%20sea%20level",
-"why": "The page states this directly.",
+"why": "Wikipedia states this directly.",
 "warning": "",
-"flag": ""
+"proposed": "supported",
+"sources": [
+{
+"url": "https://en.wikipedia.org/wiki/Mount_Everest",
+"link": "https://en.wikipedia.org/wiki/Mount_Everest#:~:text=highest%20mountain%20on%20Earth%20above%20sea%20level",
+"date": "last edited 2026-12-21",
+"says": "Wikipedia."
+},
+{
+"url": "https://whc.unesco.org/en/list/120/",
+"link": "https://whc.unesco.org/en/list/120/",
+"date": "",
+"says": "UNESCO: Everest is the highest peak in the world."
+}
+],
+"limits": "Wikipedia also cites this same page, so the two sources are not fully independent."
 },
 {
 "line": 9,
@@ -115,9 +221,30 @@ const ROWS = [
 "original_url": "https://en.wikipedia.org/wiki/List_of_highest_mountains_on_Earth",
 "url": "https://en.wikipedia.org/wiki/List_of_highest_mountains_on_Earth",
 "link": "https://en.wikipedia.org/wiki/List_of_highest_mountains_on_Earth#:~:text=The%20highest%20mountain%20outside%20of%20Asia%20is%20Aconcagua",
-"why": "The page states this directly.",
+"why": "Wikipedia states this directly.",
 "warning": "",
-"flag": ""
+"proposed": "supported",
+"sources": [
+{
+"url": "https://en.wikipedia.org/wiki/List_of_highest_mountains_on_Earth",
+"link": "https://en.wikipedia.org/wiki/List_of_highest_mountains_on_Earth#:~:text=The%20highest%20mountain%20outside%20of%20Asia%20is%20Aconcagua",
+"date": "last edited 2026-12-08",
+"says": "Wikipedia."
+},
+{
+"url": "https://science.nasa.gov/earth/earth-observatory/cerro-aconcagua-3542/",
+"link": "https://science.nasa.gov/earth/earth-observatory/cerro-aconcagua-3542/",
+"date": "published 16 June 2003, updated 30 January 2026",
+"says": "NASA: the second highest of the Seven Summits, which are the highest peaks on each continent."
+},
+{
+"url": "https://www.livescience.com/41702-aconcagua.html",
+"link": "https://www.livescience.com/41702-aconcagua.html",
+"date": "dated 9 December 2017",
+"says": "Live Science: second highest of the Seven Summits, \"behind only Mount Everest in Asia\"."
+}
+],
+"limits": "NASA does not say \"outside Asia\" in those words. It follows from the ranking: only Everest is higher, and Everest is in Asia."
 },
 {
 "line": 10,
@@ -128,7 +255,22 @@ const ROWS = [
 "link": "https://en.wikipedia.org/wiki/Berlin_Wall#:~:text=is%20known%20as%20the%20night%20the%20Wall%20came%20down",
 "why": "The wall fell on 9 November 1989.",
 "warning": "",
-"flag": ""
+"proposed": "supported",
+"sources": [
+{
+"url": "https://en.wikipedia.org/wiki/Berlin_Wall",
+"link": "https://en.wikipedia.org/wiki/Berlin_Wall#:~:text=is%20known%20as%20the%20night%20the%20Wall%20came%20down",
+"date": "last edited 2026-12-24",
+"says": "Wikipedia."
+},
+{
+"url": "https://history.state.gov/milestones/1989-1992/fall-of-communism",
+"link": "https://history.state.gov/milestones/1989-1992/fall-of-communism",
+"date": "",
+"says": "US State Department historians: the wall came down on 9 November 1989."
+}
+],
+"limits": "None found."
 },
 {
 "line": 11,
@@ -139,7 +281,22 @@ const ROWS = [
 "link": "https://en.wikipedia.org/wiki/Berlin_Wall#:~:text=on%2013%20August%201961",
 "why": "Construction began on 13 August 1961, not 1975.",
 "warning": "",
-"flag": ""
+"proposed": "contradicted",
+"sources": [
+{
+"url": "https://en.wikipedia.org/wiki/Berlin_Wall",
+"link": "https://en.wikipedia.org/wiki/Berlin_Wall#:~:text=on%2013%20August%201961",
+"date": "last edited 2026-12-24",
+"says": "Wikipedia."
+},
+{
+"url": "https://www.stiftung-berliner-mauer.de/en/topics/berlin-wall",
+"link": "https://www.stiftung-berliner-mauer.de/en/topics/berlin-wall",
+"date": "",
+"says": "Berlin Wall Foundation: it stood from 13 August 1961."
+}
+],
+"limits": "None found."
 },
 {
 "line": 12,
@@ -150,7 +307,22 @@ const ROWS = [
 "link": "https://en.wikipedia.org/wiki/Neil_Armstrong#:~:text=first%20person%20to%20walk%20on%20the%20Moon",
 "why": "He commanded Apollo 11 in 1969 and was first to walk on the Moon.",
 "warning": "",
-"flag": ""
+"proposed": "supported",
+"sources": [
+{
+"url": "https://en.wikipedia.org/wiki/Neil_Armstrong",
+"link": "https://en.wikipedia.org/wiki/Neil_Armstrong#:~:text=first%20person%20to%20walk%20on%20the%20Moon",
+"date": "last edited 2026-12-21",
+"says": "Wikipedia."
+},
+{
+"url": "https://www.nasa.gov/mission/apollo-11/",
+"link": "https://www.nasa.gov/mission/apollo-11/",
+"date": "updated 18 March 2026",
+"says": "NASA: Neil Armstrong was the first person to walk on the Moon, in July 1969."
+}
+],
+"limits": "None found."
 },
 {
 "line": 13,
@@ -161,7 +333,22 @@ const ROWS = [
 "link": "https://en.wikipedia.org/wiki/Neil_Armstrong#:~:text=first%20person%20to%20walk%20on%20the%20Moon",
 "why": "The first was Neil Armstrong. Gagarin was the first person in space.",
 "warning": "",
-"flag": ""
+"proposed": "contradicted",
+"sources": [
+{
+"url": "https://en.wikipedia.org/wiki/Neil_Armstrong",
+"link": "https://en.wikipedia.org/wiki/Neil_Armstrong#:~:text=first%20person%20to%20walk%20on%20the%20Moon",
+"date": "last edited 2026-12-21",
+"says": "Wikipedia."
+},
+{
+"url": "https://www.nasa.gov/mission/apollo-11/",
+"link": "https://www.nasa.gov/mission/apollo-11/",
+"date": "updated 18 March 2026",
+"says": "NASA: Neil Armstrong was the first human to set foot on the Moon, in July 1969."
+}
+],
+"limits": "The second source names Armstrong and does not mention Gagarin."
 },
 {
 "line": 14,
@@ -171,8 +358,23 @@ const ROWS = [
 "url": "https://en.wikipedia.org/wiki/Boiling_point",
 "link": "https://en.wikipedia.org/wiki/Boiling_point#:~:text=under%20standard%20pressure%20at%20sea%20level",
 "why": "About 99.97 °C at standard pressure, commonly rounded to 100.",
-"warning": "True only for pure water at standard pressure, and approximately (about 99.97 C on the current scale).",
-"flag": "needs context"
+"warning": "Missing context: true for pure water at standard pressure, and only approximately (99.97 °C). Decide whether everyday accuracy is enough for \"supported\".",
+"proposed": "supported",
+"sources": [
+{
+"url": "https://en.wikipedia.org/wiki/Boiling_point",
+"link": "https://en.wikipedia.org/wiki/Boiling_point#:~:text=under%20standard%20pressure%20at%20sea%20level",
+"date": "last edited 2026-10-13",
+"says": "Wikipedia."
+},
+{
+"url": "https://www.nist.gov/pml/owm/si-units-temperature",
+"link": "https://www.nist.gov/pml/owm/si-units-temperature",
+"date": "updated 17 June 2026",
+"says": "US standards institute NIST: water freezes at 0 °C and boils at about 100 °C."
+}
+],
+"limits": "NIST gives \"about 100 °C\" and does not cover changes in air pressure."
 },
 {
 "line": 15,
@@ -183,7 +385,22 @@ const ROWS = [
 "link": "https://en.wikipedia.org/wiki/Melting_point#:~:text=The%20melting%20point%20of%20ice",
 "why": "Ice melts, and water freezes, at about 0 °C, not 50 °C.",
 "warning": "",
-"flag": ""
+"proposed": "contradicted",
+"sources": [
+{
+"url": "https://en.wikipedia.org/wiki/Melting_point",
+"link": "https://en.wikipedia.org/wiki/Melting_point#:~:text=The%20melting%20point%20of%20ice",
+"date": "last edited 2026-12-22",
+"says": "Wikipedia."
+},
+{
+"url": "https://www.nist.gov/pml/owm/si-units-temperature",
+"link": "https://www.nist.gov/pml/owm/si-units-temperature",
+"date": "updated 17 June 2026",
+"says": "US standards institute NIST: water freezes at 0 °C and boils at about 100 °C."
+}
+],
+"limits": "None found."
 },
 {
 "line": 16,
@@ -194,7 +411,22 @@ const ROWS = [
 "link": "https://en.wikipedia.org/wiki/Amazon_River#:~:text=into%20the%20Atlantic%20Ocean",
 "why": "The river discharges into the Atlantic.",
 "warning": "",
-"flag": ""
+"proposed": "supported",
+"sources": [
+{
+"url": "https://en.wikipedia.org/wiki/Amazon_River",
+"link": "https://en.wikipedia.org/wiki/Amazon_River#:~:text=into%20the%20Atlantic%20Ocean",
+"date": "last edited 2026-12-14",
+"says": "Wikipedia."
+},
+{
+"url": "https://science.nasa.gov/earth/earth-observatory/amazon-river-in-the-atlantic-ocean-7021/",
+"link": "https://science.nasa.gov/earth/earth-observatory/amazon-river-in-the-atlantic-ocean-7021/",
+"date": "published 13 October 2006, updated 30 January 2026",
+"says": "NASA: the river flows into the Atlantic."
+}
+],
+"limits": "None found."
 },
 {
 "line": 17,
@@ -205,7 +437,22 @@ const ROWS = [
 "link": "https://en.wikipedia.org/wiki/Nile#:~:text=empties%20into%20the%20Mediterranean%20Sea",
 "why": "The Nile empties into the Mediterranean, not the Pacific.",
 "warning": "",
-"flag": ""
+"proposed": "contradicted",
+"sources": [
+{
+"url": "https://en.wikipedia.org/wiki/Nile",
+"link": "https://en.wikipedia.org/wiki/Nile#:~:text=empties%20into%20the%20Mediterranean%20Sea",
+"date": "last edited 2026-12-23",
+"says": "Wikipedia."
+},
+{
+"url": "https://education.nationalgeographic.org/resource/nile-river/",
+"link": "https://education.nationalgeographic.org/resource/nile-river/",
+"date": "updated 25 November 2026",
+"says": "National Geographic: the Nile empties into the Mediterranean."
+}
+],
+"limits": "None found."
 },
 {
 "line": 18,
@@ -214,9 +461,24 @@ const ROWS = [
 "original_url": "",
 "url": "https://en.wikipedia.org/wiki/Canberra",
 "link": "https://en.wikipedia.org/wiki/Canberra#:~:text=is%20the%20capital%20city%20of%20Australia",
-"why": "The page states this directly.",
+"why": "Wikipedia states this directly.",
 "warning": "",
-"flag": ""
+"proposed": "supported",
+"sources": [
+{
+"url": "https://en.wikipedia.org/wiki/Canberra",
+"link": "https://en.wikipedia.org/wiki/Canberra#:~:text=is%20the%20capital%20city%20of%20Australia",
+"date": "last edited 2026-12-20",
+"says": "Wikipedia."
+},
+{
+"url": "https://www.nca.gov.au/canberra-seat-government",
+"link": "https://www.nca.gov.au/canberra-seat-government",
+"date": "",
+"says": "Australia's National Capital Authority: the capital could not be in Sydney or Melbourne, and the site of modern Canberra was chosen in 1908."
+}
+],
+"limits": "Wikipedia also cites other pages from the second source's site, so the two are not fully independent. The page is a history page and shows no date."
 },
 {
 "line": 19,
@@ -227,7 +489,22 @@ const ROWS = [
 "link": "https://en.wikipedia.org/wiki/Canberra#:~:text=is%20the%20capital%20city%20of%20Australia",
 "why": "The capital is Canberra, not Sydney.",
 "warning": "",
-"flag": ""
+"proposed": "contradicted",
+"sources": [
+{
+"url": "https://en.wikipedia.org/wiki/Canberra",
+"link": "https://en.wikipedia.org/wiki/Canberra#:~:text=is%20the%20capital%20city%20of%20Australia",
+"date": "last edited 2026-12-20",
+"says": "Wikipedia."
+},
+{
+"url": "https://www.nca.gov.au/canberra-seat-government",
+"link": "https://www.nca.gov.au/canberra-seat-government",
+"date": "",
+"says": "Australia's National Capital Authority: the capital could not be in Sydney or Melbourne, and the site of modern Canberra was chosen in 1908."
+}
+],
+"limits": "Wikipedia also cites other pages from the second source's site, so the two are not fully independent. The page is a history page and shows no date."
 },
 {
 "line": 20,
@@ -236,9 +513,24 @@ const ROWS = [
 "original_url": "",
 "url": "https://en.wikipedia.org/wiki/Ottawa",
 "link": "https://en.wikipedia.org/wiki/Ottawa#:~:text=is%20the%20capital%20city%20of%20Canada",
-"why": "The page states this directly.",
+"why": "Wikipedia states this directly.",
 "warning": "",
-"flag": ""
+"proposed": "supported",
+"sources": [
+{
+"url": "https://en.wikipedia.org/wiki/Ottawa",
+"link": "https://en.wikipedia.org/wiki/Ottawa#:~:text=is%20the%20capital%20city%20of%20Canada",
+"date": "last edited 2026-12-24",
+"says": "Wikipedia."
+},
+{
+"url": "https://www.canada.ca/en/immigration-refugees-citizenship/corporate/publications-manuals/discover-canada/read-online/canadas-regions.html",
+"link": "https://www.canada.ca/en/immigration-refugees-citizenship/corporate/publications-manuals/discover-canada/read-online/canadas-regions.html",
+"date": "published 1 September 2009, updated 1 July 2012",
+"says": "Government of Canada citizenship guide: under \"The National Capital\", Ottawa was chosen as the capital in 1857."
+}
+],
+"limits": "The guide is from 2012. Canada's constitution page could not be opened because of a security check."
 },
 {
 "line": 21,
@@ -249,7 +541,22 @@ const ROWS = [
 "link": "https://en.wikipedia.org/wiki/Ottawa#:~:text=is%20the%20capital%20city%20of%20Canada",
 "why": "The capital is Ottawa, not Toronto.",
 "warning": "",
-"flag": ""
+"proposed": "contradicted",
+"sources": [
+{
+"url": "https://en.wikipedia.org/wiki/Ottawa",
+"link": "https://en.wikipedia.org/wiki/Ottawa#:~:text=is%20the%20capital%20city%20of%20Canada",
+"date": "last edited 2026-12-24",
+"says": "Wikipedia."
+},
+{
+"url": "https://www.canada.ca/en/immigration-refugees-citizenship/corporate/publications-manuals/discover-canada/read-online/canadas-regions.html",
+"link": "https://www.canada.ca/en/immigration-refugees-citizenship/corporate/publications-manuals/discover-canada/read-online/canadas-regions.html",
+"date": "published 1 September 2009, updated 1 July 2012",
+"says": "Government of Canada citizenship guide: under \"The National Capital\", Ottawa was chosen as the capital in 1857."
+}
+],
+"limits": "The guide is from 2012 and does not mention Toronto. Canada's constitution page could not be opened because of a security check."
 },
 {
 "line": 22,
@@ -260,7 +567,22 @@ const ROWS = [
 "link": "https://en.wikipedia.org/wiki/Titanic#:~:text=after%20striking%20an%20iceberg",
 "why": "Sank on 15 April 1912 after striking an iceberg.",
 "warning": "",
-"flag": ""
+"proposed": "supported",
+"sources": [
+{
+"url": "https://en.wikipedia.org/wiki/Titanic",
+"link": "https://en.wikipedia.org/wiki/Titanic#:~:text=after%20striking%20an%20iceberg",
+"date": "last edited 2026-12-22",
+"says": "Wikipedia."
+},
+{
+"url": "https://www.noaa.gov/office-of-general-counsel/gc-international-section/rms-titanic-history-and-significance",
+"link": "https://www.noaa.gov/office-of-general-counsel/gc-international-section/rms-titanic-history-and-significance",
+"date": "updated 18 July 2024",
+"says": "NOAA: sank on 15 April 1912 after striking an iceberg."
+}
+],
+"limits": "Wikipedia also cites this same page, so the two sources are not fully independent."
 },
 {
 "line": 23,
@@ -271,7 +593,22 @@ const ROWS = [
 "link": "https://en.wikipedia.org/wiki/Titanic#:~:text=after%20striking%20an%20iceberg",
 "why": "Sank in 1912 on the way to New York, so in the Atlantic. Both the year and the ocean are wrong.",
 "warning": "",
-"flag": ""
+"proposed": "contradicted",
+"sources": [
+{
+"url": "https://en.wikipedia.org/wiki/Titanic",
+"link": "https://en.wikipedia.org/wiki/Titanic#:~:text=after%20striking%20an%20iceberg",
+"date": "last edited 2026-12-22",
+"says": "Wikipedia."
+},
+{
+"url": "https://www.noaa.gov/office-of-general-counsel/gc-international-section/rms-titanic-history-and-significance",
+"link": "https://www.noaa.gov/office-of-general-counsel/gc-international-section/rms-titanic-history-and-significance",
+"date": "updated 18 July 2024",
+"says": "NOAA: sank on 15 April 1912 after striking an iceberg."
+}
+],
+"limits": "Wikipedia also cites this same page, so the two sources are not fully independent. The ocean was checked on Wikipedia only."
 },
 {
 "line": 24,
@@ -282,7 +619,22 @@ const ROWS = [
 "link": "https://en.wikipedia.org/wiki/Marie_Curie#:~:text=in%20two%20different%20scientific%20fields",
 "why": "Physics in 1903, then a second prize in chemistry.",
 "warning": "",
-"flag": ""
+"proposed": "supported",
+"sources": [
+{
+"url": "https://en.wikipedia.org/wiki/Marie_Curie",
+"link": "https://en.wikipedia.org/wiki/Marie_Curie#:~:text=in%20two%20different%20scientific%20fields",
+"date": "last edited 2026-12-26",
+"says": "Wikipedia."
+},
+{
+"url": "https://www.nobelprize.org/stories/women-who-changed-science/marie-curie",
+"link": "https://www.nobelprize.org/stories/women-who-changed-science/marie-curie",
+"date": "published 29 April 2025, updated 1 September 2026",
+"says": "Nobel Prize site: Physics 1903 and Chemistry 1911."
+}
+],
+"limits": "Wikipedia also cites other pages from the second source's site, so the two are not fully independent."
 },
 {
 "line": 25,
@@ -293,7 +645,22 @@ const ROWS = [
 "link": "https://en.wikipedia.org/wiki/Albert_Einstein#:~:text=1921%20Nobel%20Prize%20in%20Physics",
 "why": "He received the 1921 physics prize, awarded in 1922, not 1950.",
 "warning": "",
-"flag": ""
+"proposed": "contradicted",
+"sources": [
+{
+"url": "https://en.wikipedia.org/wiki/Albert_Einstein",
+"link": "https://en.wikipedia.org/wiki/Albert_Einstein#:~:text=1921%20Nobel%20Prize%20in%20Physics",
+"date": "last edited 2026-12-25",
+"says": "Wikipedia."
+},
+{
+"url": "https://www.nobelprize.org/prizes/physics/1921/einstein/facts/",
+"link": "https://www.nobelprize.org/prizes/physics/1921/einstein/facts/",
+"date": "",
+"says": "Nobel Prize site: the 1921 physics prize, received in 1922."
+}
+],
+"limits": "Wikipedia also cites other pages from the second source's site, so the two are not fully independent."
 },
 {
 "line": 26,
@@ -304,7 +671,22 @@ const ROWS = [
 "link": "https://en.wikipedia.org/wiki/Heart#:~:text=is%20divided%20into%20four%20chambers",
 "why": "Two atria and two ventricles.",
 "warning": "",
-"flag": ""
+"proposed": "supported",
+"sources": [
+{
+"url": "https://en.wikipedia.org/wiki/Heart",
+"link": "https://en.wikipedia.org/wiki/Heart#:~:text=is%20divided%20into%20four%20chambers",
+"date": "last edited 2026-12-19",
+"says": "Wikipedia."
+},
+{
+"url": "https://www.nhlbi.nih.gov/health/heart/anatomy",
+"link": "https://www.nhlbi.nih.gov/health/heart/anatomy",
+"date": "",
+"says": "US National Institutes of Health: the heart has four chambers."
+}
+],
+"limits": "None found."
 },
 {
 "line": 27,
@@ -315,7 +697,28 @@ const ROWS = [
 "link": "https://en.wikipedia.org/wiki/Human_tooth#:~:text=32%20permanent",
 "why": "Adults normally have 32 permanent teeth, not 48.",
 "warning": "",
-"flag": ""
+"proposed": "contradicted",
+"sources": [
+{
+"url": "https://en.wikipedia.org/wiki/Human_tooth",
+"link": "https://en.wikipedia.org/wiki/Human_tooth#:~:text=32%20permanent",
+"date": "last edited 2026-11-27",
+"says": "Wikipedia."
+},
+{
+"url": "https://www.nidcr.nih.gov/research/data-statistics/tooth-loss/adults",
+"link": "https://www.nidcr.nih.gov/research/data-statistics/tooth-loss/adults",
+"date": "reviewed May 2026",
+"says": "US dental research institute (NIH): adults aged 20 to 64 keep about 26 teeth on average, out of 32."
+},
+{
+"url": "https://www.livescience.com/how-many-teeth-do-humans-have",
+"link": "https://www.livescience.com/how-many-teeth-do-humans-have",
+"date": "dated 21 February 2022",
+"says": "Live Science: people have 32 adult teeth."
+}
+],
+"limits": "The NIH page counts teeth people still have. 32 is the full set, and many adults have fewer."
 },
 {
 "line": 28,
@@ -326,7 +729,22 @@ const ROWS = [
 "link": "https://en.wikipedia.org/wiki/Indian_Independence_Act_1947#:~:text=came%20into%20being%20on%2015%20August",
 "why": "Independence took effect on 15 August 1947.",
 "warning": "",
-"flag": ""
+"proposed": "supported",
+"sources": [
+{
+"url": "https://en.wikipedia.org/wiki/Indian_Independence_Act_1947",
+"link": "https://en.wikipedia.org/wiki/Indian_Independence_Act_1947#:~:text=came%20into%20being%20on%2015%20August",
+"date": "last edited 2026-12-22",
+"says": "Wikipedia."
+},
+{
+"url": "https://history.state.gov/countries/india",
+"link": "https://history.state.gov/countries/india",
+"date": "",
+"says": "US State Department historians: India was recognised as independent on 15 August 1947."
+}
+],
+"limits": "The second source gives the date the US recognised India as independent, which was the same day."
 },
 {
 "line": 29,
@@ -337,7 +755,22 @@ const ROWS = [
 "link": "https://en.wikipedia.org/wiki/Indian_Independence_Act_1947#:~:text=came%20into%20being%20on%2015%20August",
 "why": "Independence took effect in 1947, not 1965.",
 "warning": "",
-"flag": ""
+"proposed": "contradicted",
+"sources": [
+{
+"url": "https://en.wikipedia.org/wiki/Indian_Independence_Act_1947",
+"link": "https://en.wikipedia.org/wiki/Indian_Independence_Act_1947#:~:text=came%20into%20being%20on%2015%20August",
+"date": "last edited 2026-12-22",
+"says": "Wikipedia."
+},
+{
+"url": "https://history.state.gov/countries/india",
+"link": "https://history.state.gov/countries/india",
+"date": "",
+"says": "US State Department historians: India was recognised as independent on 15 August 1947."
+}
+],
+"limits": "The second source gives the date the US recognised India as independent, which was the same day."
 },
 {
 "line": 30,
@@ -346,9 +779,24 @@ const ROWS = [
 "original_url": "",
 "url": "https://en.wikipedia.org/wiki/Pacific_Ocean",
 "link": "https://en.wikipedia.org/wiki/Pacific_Ocean#:~:text=is%20the%20largest%20and%20deepest",
-"why": "The page states this directly.",
+"why": "Wikipedia states this directly.",
 "warning": "",
-"flag": ""
+"proposed": "supported",
+"sources": [
+{
+"url": "https://en.wikipedia.org/wiki/Pacific_Ocean",
+"link": "https://en.wikipedia.org/wiki/Pacific_Ocean#:~:text=is%20the%20largest%20and%20deepest",
+"date": "last edited 2026-12-19",
+"says": "Wikipedia."
+},
+{
+"url": "https://oceanservice.noaa.gov/facts/biggestocean.html",
+"link": "https://oceanservice.noaa.gov/facts/biggestocean.html",
+"date": "updated 23 September 2026",
+"says": "NOAA: the Pacific is the largest ocean basin."
+}
+],
+"limits": "None found."
 },
 {
 "line": 31,
@@ -359,7 +807,22 @@ const ROWS = [
 "link": "https://en.wikipedia.org/wiki/Arctic_Ocean#:~:text=is%20the%20smallest%20and%20shallowest",
 "why": "The Arctic is the smallest ocean, not the largest.",
 "warning": "",
-"flag": ""
+"proposed": "contradicted",
+"sources": [
+{
+"url": "https://en.wikipedia.org/wiki/Arctic_Ocean",
+"link": "https://en.wikipedia.org/wiki/Arctic_Ocean#:~:text=is%20the%20smallest%20and%20shallowest",
+"date": "last edited 2026-11-22",
+"says": "Wikipedia."
+},
+{
+"url": "https://oceanservice.noaa.gov/facts/smallestocean.html",
+"link": "https://oceanservice.noaa.gov/facts/smallestocean.html",
+"date": "updated 23 September 2026",
+"says": "NOAA: the Arctic is the smallest ocean basin."
+}
+],
+"limits": "None found."
 },
 {
 "line": 32,
@@ -370,7 +833,22 @@ const ROWS = [
 "link": "https://en.wikipedia.org/wiki/Assassination_of_Mahatma_Gandhi#:~:text=on%2030%20January%201948",
 "why": "Assassinated on 30 January 1948.",
 "warning": "",
-"flag": ""
+"proposed": "supported",
+"sources": [
+{
+"url": "https://en.wikipedia.org/wiki/Assassination_of_Mahatma_Gandhi",
+"link": "https://en.wikipedia.org/wiki/Assassination_of_Mahatma_Gandhi#:~:text=on%2030%20January%201948",
+"date": "last edited 2026-12-22",
+"says": "Wikipedia."
+},
+{
+"url": "https://www.nobelprize.org/prizes/themes/mahatma-gandhi-the-missing-laureate/",
+"link": "https://www.nobelprize.org/prizes/themes/mahatma-gandhi-the-missing-laureate/",
+"date": "published 1 December 1999",
+"says": "Nobel Prize site: Gandhi was murdered in January 1948."
+}
+],
+"limits": "None found."
 },
 {
 "line": 33,
@@ -381,7 +859,22 @@ const ROWS = [
 "link": "https://en.wikipedia.org/wiki/World_War_II#:~:text=2%20September%201945",
 "why": "Japan signed the surrender on 2 September 1945.",
 "warning": "",
-"flag": ""
+"proposed": "supported",
+"sources": [
+{
+"url": "https://en.wikipedia.org/wiki/World_War_II",
+"link": "https://en.wikipedia.org/wiki/World_War_II#:~:text=2%20September%201945",
+"date": "last edited 2026-12-26",
+"says": "Wikipedia."
+},
+{
+"url": "https://www.archives.gov/milestone-documents/surrender-of-japan",
+"link": "https://www.archives.gov/milestone-documents/surrender-of-japan",
+"date": "published 28 September 2021, updated 8 August 2023",
+"says": "US National Archives: Japan signed the surrender on 2 September 1945."
+}
+],
+"limits": "This is the end of the war in the Pacific. The war in Europe ended in May 1945."
 },
 {
 "line": 34,
@@ -392,7 +885,22 @@ const ROWS = [
 "link": "https://en.wikipedia.org/wiki/World_War_I#:~:text=28%20July%201914",
 "why": "Began on 28 July 1914. 1939 is the start of World War II.",
 "warning": "",
-"flag": ""
+"proposed": "contradicted",
+"sources": [
+{
+"url": "https://en.wikipedia.org/wiki/World_War_I",
+"link": "https://en.wikipedia.org/wiki/World_War_I#:~:text=28%20July%201914",
+"date": "last edited 2026-12-26",
+"says": "Wikipedia."
+},
+{
+"url": "https://www.iwm.org.uk/history/first-world-war",
+"link": "https://www.iwm.org.uk/history/first-world-war",
+"date": "",
+"says": "Imperial War Museums: the war lasted from 1914 to 1918."
+}
+],
+"limits": "The second source gives 1914 to 1918 and does not discuss 1939."
 },
 {
 "line": 35,
@@ -401,9 +909,24 @@ const ROWS = [
 "original_url": "",
 "url": "https://en.wikipedia.org/wiki/Gold",
 "link": "https://en.wikipedia.org/wiki/Gold#:~:text=its%20chemical%20symbol%20is%20Au",
-"why": "The page states this directly.",
+"why": "Wikipedia states this directly.",
 "warning": "",
-"flag": ""
+"proposed": "supported",
+"sources": [
+{
+"url": "https://en.wikipedia.org/wiki/Gold",
+"link": "https://en.wikipedia.org/wiki/Gold#:~:text=its%20chemical%20symbol%20is%20Au",
+"date": "last edited 2026-12-23",
+"says": "Wikipedia."
+},
+{
+"url": "https://periodic-table.rsc.org/element/79/gold",
+"link": "https://periodic-table.rsc.org/element/79/gold",
+"date": "",
+"says": "Royal Society of Chemistry: gold is listed as Au, element 79."
+}
+],
+"limits": "None found."
 },
 {
 "line": 36,
@@ -414,7 +937,22 @@ const ROWS = [
 "link": "https://en.wikipedia.org/wiki/Mercury_(planet)#:~:text=the%20first%20planet%20from%20the%20Sun",
 "why": "Mercury is the closest planet, not Venus.",
 "warning": "",
-"flag": ""
+"proposed": "contradicted",
+"sources": [
+{
+"url": "https://en.wikipedia.org/wiki/Mercury_(planet)",
+"link": "https://en.wikipedia.org/wiki/Mercury_(planet)#:~:text=the%20first%20planet%20from%20the%20Sun",
+"date": "last edited 2026-12-21",
+"says": "Wikipedia."
+},
+{
+"url": "https://science.nasa.gov/mercury/",
+"link": "https://science.nasa.gov/mercury/",
+"date": "published 26 May 2023, updated 26 October 2026",
+"says": "NASA: Mercury is the closest planet to the Sun."
+}
+],
+"limits": "None found."
 },
 {
 "line": 37,
@@ -424,8 +962,35 @@ const ROWS = [
 "url": "https://en.wikipedia.org/wiki/Vaccines_and_autism",
 "link": "https://en.wikipedia.org/wiki/Vaccines_and_autism",
 "why": "Extensive research has found no link between vaccines and autism.",
-"warning": "Scientific consensus supports the label, but news reports say CDC changed its vaccine-safety page in November 2025 to question \"vaccines do not cause autism\". CDC is an \"official\" source, and one official source is enough for a verdict here, so the system could return mixed. Check the current page and cite systematic reviews.",
-"flag": "needs context"
+"warning": "Official sources disagree. WHO and Cochrane found no link. CDC says a link has not been ruled out, which is weaker than saying vaccines cause autism, so the proposed label stays \"contradicted\". Choose \"inconclusive\" if you think the CDC page leaves the question open.",
+"proposed": "contradicted",
+"sources": [
+{
+"url": "https://en.wikipedia.org/wiki/Vaccines_and_autism",
+"link": "https://en.wikipedia.org/wiki/Vaccines_and_autism",
+"date": "last edited 2026-11-26",
+"says": "Wikipedia."
+},
+{
+"url": "https://www.who.int/news/item/11-12-2025-who-expert-group-s-new-analysis-reaffirms-there-is-no-link-between-vaccines-and-autism",
+"link": "https://www.who.int/news/item/11-12-2025-who-expert-group-s-new-analysis-reaffirms-there-is-no-link-between-vaccines-and-autism",
+"date": "published 11 December 2025",
+"says": "WHO experts reviewed the evidence again and found no causal link."
+},
+{
+"url": "https://www.cochrane.org/evidence/CD004407_does-measles-mumps-rubella-and-varicella-mmrv-vaccine-protect-children-and-does-it-cause-harmful",
+"link": "https://www.cochrane.org/evidence/CD004407_does-measles-mumps-rubella-and-varicella-mmrv-vaccine-protect-children-and-does-it-cause-harmful",
+"date": "2021",
+"says": "Cochrane review: no link between the MMR vaccine and autism, in studies of about 1.2 million children. Covers MMR only."
+},
+{
+"url": "https://www.cdc.gov/vaccine-safety/about/autism.html",
+"link": "https://www.cdc.gov/vaccine-safety/about/autism.html",
+"date": "22 July 2026",
+"says": "Points the other way. CDC says \"vaccines do not cause autism\" is not an evidence-based claim, because studies have not ruled out a link with infant vaccines. It does not say vaccines do cause autism."
+}
+],
+"limits": "Official sources disagree. Wikipedia also cites the CDC page."
 },
 {
 "line": 38,
@@ -434,9 +999,11 @@ const ROWS = [
 "original_url": "",
 "url": "",
 "link": "",
-"why": "No source is expected to confirm or refute this, so the system should stay undecided.",
-"warning": "\"Last Tuesday\" has no reference date, and the claim names a person who may be real. Use an absolute date and an anonymous subject.",
-"flag": "not independently verifiable"
+"why": "One web search on 26 December 2026 found no report of this. The nearest results were Leeds museum coin stories with other names.",
+"warning": "Missing context: \"last Tuesday\" has no date, and \"Daniel Price\" could be many people. It cannot be checked as written.",
+"proposed": "inconclusive",
+"sources": [],
+"limits": "One search cannot prove that something did not happen, and small local events are often not reported online."
 },
 {
 "line": 39,
@@ -445,9 +1012,11 @@ const ROWS = [
 "original_url": "",
 "url": "",
 "link": "",
-"why": "No source is expected to confirm or refute this, so the system should stay undecided.",
-"warning": "No town or name. A reader could also argue for contradicted, because the content is implausible.",
-"flag": "not independently verifiable"
+"why": "One web search on 26 December 2026 found Ohio UFO sightings, but no report of a mayor meeting aliens.",
+"warning": "Missing context: no town or name. The content is implausible, but no source can settle it, so \"contradicted\" would be a guess.",
+"proposed": "inconclusive",
+"sources": [],
+"limits": "One search cannot prove that something did not happen, and small local events are often not reported online."
 },
 {
 "line": 40,
@@ -456,9 +1025,11 @@ const ROWS = [
 "original_url": "",
 "url": "",
 "link": "",
-"why": "No source is expected to confirm or refute this, so the system should stay undecided.",
-"warning": "Bakery not named, so no source can confirm or refute it.",
-"flag": "not independently verifiable"
+"why": "One web search on 26 December 2026 found Pune bakeries, but no sales figure like this.",
+"warning": "Missing context: the bakery is not named, so no source can confirm or refute the number.",
+"proposed": "inconclusive",
+"sources": [],
+"limits": "One search cannot prove that something did not happen, and small local events are often not reported online."
 },
 {
 "line": 41,
@@ -467,9 +1038,11 @@ const ROWS = [
 "original_url": "",
 "url": "",
 "link": "",
-"why": "No source is expected to confirm or refute this, so the system should stay undecided.",
-"warning": "\"Faster\" than what? No name or firm. Could equally be not_verifiable (too vague).",
-"flag": "not independently verifiable"
+"why": "One web search on 26 December 2026 found the 2021 unveiling of a new French high-speed train, but nothing that credits an engineer at a Paris firm.",
+"warning": "Missing context: no engineer, no firm, and \"faster\" than what? The closest call in the set: \"not_verifiable\" also fits, because the claim may be too vague to test.",
+"proposed": "inconclusive",
+"sources": [],
+"limits": "One search cannot prove that something did not happen, and small local events are often not reported online."
 },
 {
 "line": 42,
@@ -478,9 +1051,11 @@ const ROWS = [
 "original_url": "",
 "url": "",
 "link": "",
-"why": "No source is expected to confirm or refute this, so the system should stay undecided.",
-"warning": "True if any one shop fits, which is likely. Not finding a report is expected; the label tests abstention, not the fact.",
-"flag": "ambiguous"
+"why": "One web search found robberies in Nairobi in June 2022, but no report of one shop robbed twice in a week.",
+"warning": "True if any one shop fits, so a missing report does not make it false.",
+"proposed": "inconclusive",
+"sources": [],
+"limits": "One search cannot prove that something did not happen, and small local events are often not reported online."
 },
 {
 "line": 43,
@@ -489,9 +1064,11 @@ const ROWS = [
 "original_url": "",
 "url": "",
 "link": "",
-"why": "No source is expected to confirm or refute this, so the system should stay undecided.",
-"warning": "True if any one farmer fits. A local news report could make supported correct.",
-"flag": "ambiguous"
+"why": "One web search found no report of this pumpkin. A 2019 story about a Kerala farmer's giant crops lists no pumpkin.",
+"warning": "True if any one farmer fits. A local news report could still turn up and make it \"supported\".",
+"proposed": "inconclusive",
+"sources": [],
+"limits": "One search cannot prove that something did not happen, and small local events are often not reported online."
 },
 {
 "line": 44,
@@ -502,7 +1079,9 @@ const ROWS = [
 "link": "",
 "why": "A personal opinion (\"I think\").",
 "warning": "",
-"flag": ""
+"proposed": "not_verifiable",
+"sources": [],
+"limits": "No source was looked for, because the wording is an opinion, prediction or question."
 },
 {
 "line": 45,
@@ -513,7 +1092,9 @@ const ROWS = [
 "link": "",
 "why": "Says what should happen, which is a judgment.",
 "warning": "",
-"flag": ""
+"proposed": "not_verifiable",
+"sources": [],
+"limits": "No source was looked for, because the wording is an opinion, prediction or question."
 },
 {
 "line": 46,
@@ -524,7 +1105,9 @@ const ROWS = [
 "link": "",
 "why": "A matter of taste.",
 "warning": "",
-"flag": ""
+"proposed": "not_verifiable",
+"sources": [],
+"limits": "No source was looked for, because the wording is an opinion, prediction or question."
 },
 {
 "line": 47,
@@ -535,7 +1118,9 @@ const ROWS = [
 "link": "",
 "why": "A personal opinion (\"In my opinion\").",
 "warning": "",
-"flag": ""
+"proposed": "not_verifiable",
+"sources": [],
+"limits": "No source was looked for, because the wording is an opinion, prediction or question."
 },
 {
 "line": 48,
@@ -545,8 +1130,10 @@ const ROWS = [
 "url": "",
 "link": "",
 "why": "A forecast about the future.",
-"warning": "That a forecast exists is checkable if a country and forecaster are named. \"Next year\" has no reference date.",
-"flag": "ambiguous"
+"warning": "Missing context: no country and no date for \"next year\". Whether a forecast exists could be checked, but the claim itself is about the future.",
+"proposed": "not_verifiable",
+"sources": [],
+"limits": "No source was looked for, because the wording is an opinion, prediction or question."
 },
 {
 "line": 49,
@@ -556,8 +1143,10 @@ const ROWS = [
 "url": "",
 "link": "",
 "why": "A future event.",
-"warning": "Which tower? A published repainting plan would be checkable.",
-"flag": "needs context"
+"warning": "Missing context: which tower? A published plan to repaint it could be checked, but the claim itself is about the future.",
+"proposed": "not_verifiable",
+"sources": [],
+"limits": "No source was looked for, because the wording is an opinion, prediction or question."
 },
 {
 "line": 50,
@@ -567,8 +1156,10 @@ const ROWS = [
 "url": "",
 "link": "",
 "why": "Speculation about the future.",
-"warning": "Prices of what, and where, is not stated; the label does not depend on it.",
-"flag": ""
+"warning": "",
+"proposed": "not_verifiable",
+"sources": [],
+"limits": "No source was looked for, because the wording is an opinion, prediction or question."
 },
 {
 "line": 51,
@@ -578,11 +1169,13 @@ const ROWS = [
 "url": "",
 "link": "",
 "why": "A question, not a statement.",
-"warning": "A question, not a claim. The implied fact (330 m) is checkable. The label is only a project convention.",
-"flag": "ambiguous"
+"warning": "A question, not a claim. The fact inside it (about 330 metres) could be checked. The label follows this project's rule that questions are not researched.",
+"proposed": "not_verifiable",
+"sources": [],
+"limits": "No source was looked for, because the wording is an opinion, prediction or question."
 }
 ];
-const LABELS = ["supported", "contradicted", "mixed", "inconclusive", "not_verifiable"];
+const LABELS = ["supported", "contradicted", "inconclusive", "not_verifiable"];
 const KEY = "truthlens-claim-review-1";
 let answers = {};
 try { answers = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* storage blocked: answers last until the tab closes */ }
@@ -598,16 +1191,18 @@ function toCsv() {
 }
 
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+const link = (href, text) => el("a", { href, target: "_blank", rel: "noopener", textContent: text });
 function count() {
   const n = ROWS.filter((r) => answers[r.line]?.ok).length;
   document.getElementById("count").textContent = `${n} of ${ROWS.length} checked by you`;
 }
 function card(r) {
   const saved = answers[r.line];
-  const node = el("article", { className: saved?.ok ? "done" : "" });
+  const node = el("article", { className: r.warning ? "flag" : "" });
+  node.classList.toggle("done", Boolean(saved?.ok));
   const status = el("dd", { textContent: saved?.ok ? "Yes, checked by you" : "No" });
-  const label = el("select", {}, ...LABELS.map((l) => el("option", { value: l, textContent: l })));
-  label.value = saved?.label ?? r.expected;
+  const label = el("select", {}, ...[...new Set([...LABELS, saved?.label ?? r.proposed])].map((l) => el("option", { value: l, textContent: l })));
+  label.value = saved?.label ?? r.proposed;
   label.ariaLabel = `Correct label for line ${r.line}`;
   const url = el("input", { type: "url", value: saved?.url ?? (r.original_url || r.url), placeholder: "Source you checked (leave empty if none applies)" });
   url.ariaLabel = `Source URL for line ${r.line}`;
@@ -615,25 +1210,29 @@ function card(r) {
   const store = () => {
     answers[r.line] = { ok: ok.checked, label: label.value, url: url.value.trim() };
     try { localStorage.setItem(KEY, JSON.stringify(answers)); } catch { /* see above */ }
-    node.className = ok.checked ? "done" : "";
+    node.classList.toggle("done", ok.checked);
     status.textContent = ok.checked ? "Yes, checked by you" : "No";
     count();
   };
   // Changing the answer after ticking means it has to be confirmed again.
   label.onchange = url.oninput = () => { ok.checked = false; store(); };
   ok.onchange = store;
-  const source = r.url ? el("a", { href: r.link, target: "_blank", rel: "noopener", textContent: r.url }) : "None expected for this claim";
+  const source = r.url ? link(r.link, r.url) : "None expected for this claim";
   node.append(
-    el("div", { className: "muted", textContent: `Line ${r.line}${r.flag ? " · " + r.flag : ""}` }),
+    el("div", { className: "muted", textContent: `Line ${r.line}${r.warning ? " · needs your judgment" : ""}` }),
     el("h2", { textContent: r.claim }),
     el("dl", {},
-      el("dt", { textContent: "Expected label" }), el("dd", {}, el("b", { textContent: r.expected })),
-      el("dt", { textContent: "Reference" }), el("dd", { textContent: r.why }),
-      el("dt", { textContent: "Source" }), el("dd", {}, source),
+      el("dt", { textContent: "Original label" }), el("dd", {}, el("b", { textContent: r.expected })),
+      el("dt", { textContent: "Proposed label" }), el("dd", {}, el("b", { textContent: r.proposed }), r.proposed === r.expected ? " (no change)" : " (correction)"),
+      el("dt", { textContent: "Evidence" }), el("dd", { textContent: r.why }),
+      ...r.sources.flatMap((s, i) => [el("dt", { textContent: `Source ${i + 1}` }),
+        el("dd", {}, s.says, el("br"), link(s.link, s.url), el("br"), s.date || "no date shown on the page")]),
+      ...(r.sources.length ? [] : [el("dt", { textContent: "Sources" }), el("dd", { textContent: "none" })]),
+      el("dt", { textContent: "Limits of this check" }), el("dd", { textContent: r.limits }),
       el("dt", { textContent: "Human checked" }), status),
     ...(r.warning ? [el("p", { className: "warn", textContent: r.warning })] : []),
     el("fieldset", {}, el("label", {}, "Correct label ", label)), url,
-    el("fieldset", {}, el("label", {}, ok, " I read the source and confirm this label")));
+    el("fieldset", {}, el("label", {}, ok, " I personally reviewed this and confirm the label above")));
   return node;
 }
 function draw() {
@@ -643,9 +1242,9 @@ function draw() {
 }
 document.getElementById("filter").onchange = draw;
 document.getElementById("save").onclick = () => {
-  const link = el("a", { href: URL.createObjectURL(new Blob([toCsv()], { type: "text/csv" })), download: "claim_eval.csv" });
-  link.click();
-  URL.revokeObjectURL(link.href);
+  const file = el("a", { href: URL.createObjectURL(new Blob([toCsv()], { type: "text/csv" })), download: "claim_eval.csv" });
+  file.click();
+  URL.revokeObjectURL(file.href);
 };
 draw();
 </script>

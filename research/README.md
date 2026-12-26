@@ -79,7 +79,8 @@ drafts, and `eval_claims.py` refuses to run until a person has checked them.
 Columns: issue, a candidate source (Wikipedia page and fixed revision), its last-edit date, and whether the key term was found there.
 
 To check the labels, open [claim_review.html](claim_review.html) in a browser. It shows each claim with its label and source, and downloads
-an updated `claim_eval.csv` to replace this one. The evaluation refuses to run until every row says `human_checked = yes`.
+an updated `claim_eval.csv` to replace this one. The evaluation refuses to run until the file passes `eval_claims.py --validate`: all 50 claims present once, allowed labels, sources kept, every row `human_checked = yes`, and `claim_eval.original.csv` unchanged.
+A run that ends as `partial` can be continued with `--resume <partial file> --out <new file>`: finished claims are kept, the rest are researched again.
 
 | Finding | Rows (line in the CSV) |
 |---|---|
