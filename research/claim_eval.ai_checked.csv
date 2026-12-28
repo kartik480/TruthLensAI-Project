@@ -1,0 +1,51 @@
+claim,expected,source_url,human_checked,ai_checked
+The Eiffel Tower was completed in 1889 in Paris.,supported,https://en.wikipedia.org/wiki/Eiffel_Tower,no,yes
+The Eiffel Tower was completed in 1925 in Paris.,contradicted,https://en.wikipedia.org/wiki/Eiffel_Tower,no,yes
+Gustave Eiffel was a French civil engineer.,supported,https://en.wikipedia.org/wiki/Gustave_Eiffel,no,yes
+Gustave Eiffel was born in Germany in 1832.,contradicted,https://en.wikipedia.org/wiki/Gustave_Eiffel,no,yes
+The Great Wall of China is visible from the Moon with the naked eye.,contradicted,https://en.wikipedia.org/wiki/Artificial_structures_visible_from_space,no,yes
+Mount Everest is the tallest mountain in Africa.,contradicted,https://en.wikipedia.org/wiki/List_of_highest_mountains_on_Earth,no,yes
+Mount Everest is the highest mountain above sea level on Earth.,supported,https://en.wikipedia.org/wiki/List_of_highest_mountains_on_Earth,no,yes
+Aconcagua is the highest mountain outside of Asia.,supported,https://en.wikipedia.org/wiki/List_of_highest_mountains_on_Earth,no,yes
+The Berlin Wall fell in November 1989.,supported,https://en.wikipedia.org/wiki/Berlin_Wall,no,yes
+The Berlin Wall was built in 1975.,contradicted,https://en.wikipedia.org/wiki/Berlin_Wall,no,yes
+Neil Armstrong was the first person to walk on the Moon in 1969.,supported,https://en.wikipedia.org/wiki/Neil_Armstrong,no,yes
+Yuri Gagarin was the first person to walk on the Moon.,contradicted,https://en.wikipedia.org/wiki/Neil_Armstrong,no,yes
+Water boils at 100 degrees Celsius at sea level.,supported,https://en.wikipedia.org/wiki/Boiling_point,no,yes
+Water freezes at 50 degrees Celsius at sea level.,contradicted,https://en.wikipedia.org/wiki/Melting_point,no,yes
+The Amazon River flows into the Atlantic Ocean.,supported,https://en.wikipedia.org/wiki/Amazon_River,no,yes
+The Nile River flows into the Pacific Ocean.,contradicted,https://en.wikipedia.org/wiki/Nile,no,yes
+Canberra is the capital of Australia.,supported,https://en.wikipedia.org/wiki/Canberra,no,yes
+Sydney is the capital of Australia.,contradicted,https://en.wikipedia.org/wiki/Canberra,no,yes
+Ottawa is the capital of Canada.,supported,https://en.wikipedia.org/wiki/Ottawa,no,yes
+Toronto is the capital of Canada.,contradicted,https://en.wikipedia.org/wiki/Ottawa,no,yes
+The Titanic sank in April 1912 after hitting an iceberg.,supported,https://en.wikipedia.org/wiki/Titanic,no,yes
+The Titanic sank in 1935 in the Indian Ocean.,contradicted,https://en.wikipedia.org/wiki/Titanic,no,yes
+Marie Curie won Nobel Prizes in both physics and chemistry.,supported,https://en.wikipedia.org/wiki/Marie_Curie,no,yes
+Albert Einstein won the Nobel Prize in Physics in 1950.,contradicted,https://en.wikipedia.org/wiki/Albert_Einstein,no,yes
+The human heart has four chambers.,supported,https://en.wikipedia.org/wiki/Heart,no,yes
+Adult humans normally have 48 teeth.,contradicted,https://en.wikipedia.org/wiki/Human_tooth,no,yes
+India gained independence from British rule in August 1947.,supported,https://en.wikipedia.org/wiki/Indian_Independence_Act_1947,no,yes
+India gained independence from British rule in 1965.,contradicted,https://en.wikipedia.org/wiki/Indian_Independence_Act_1947,no,yes
+The Pacific Ocean is the largest ocean on Earth.,supported,https://en.wikipedia.org/wiki/Pacific_Ocean,no,yes
+The Arctic Ocean is the largest ocean on Earth.,contradicted,https://en.wikipedia.org/wiki/Arctic_Ocean,no,yes
+Mahatma Gandhi was assassinated in January 1948.,supported,https://en.wikipedia.org/wiki/Assassination_of_Mahatma_Gandhi,no,yes
+World War II ended in 1945.,supported,https://en.wikipedia.org/wiki/World_War_II,no,yes
+World War I began in 1939.,contradicted,https://en.wikipedia.org/wiki/World_War_I,no,yes
+The chemical symbol for gold is Au.,supported,https://en.wikipedia.org/wiki/Gold,no,yes
+Venus is the closest planet to the Sun.,contradicted,https://en.wikipedia.org/wiki/Mercury_(planet),no,yes
+Vaccines cause autism.,contradicted,https://en.wikipedia.org/wiki/Vaccines_and_autism,no,yes
+A man named Daniel Price found a Roman coin in his garden in Leeds last Tuesday.,inconclusive,,no,yes
+The mayor of a small town in Ohio secretly met three aliens in 2023.,inconclusive,,no,yes
+A local bakery in Pune sold 4000 croissants on 3 March 2024.,inconclusive,,no,yes
+An unnamed engineer at a Paris firm designed a faster train in 2021.,inconclusive,,no,yes
+A shop in Nairobi was robbed twice in one week in June 2022.,inconclusive,,no,yes
+A farmer in Kerala grew a 40 kilogram pumpkin in 2019.,inconclusive,,no,yes
+I think Paris is the most beautiful city in the world.,not_verifiable,,no,yes
+The government should raise taxes on sugary drinks.,not_verifiable,,no,yes
+Pineapple on pizza is disgusting.,not_verifiable,,no,yes
+In my opinion the new law is a disaster.,not_verifiable,,no,yes
+Inflation is expected to fall below 2% next year.,not_verifiable,,no,yes
+The tower will be repainted in 2030.,not_verifiable,,no,yes
+Prices might rise again soon.,not_verifiable,,no,yes
+Is the Eiffel Tower 330 metres tall?,not_verifiable,,no,yes
