@@ -72,8 +72,23 @@ $py = "..\..\backend\.venv\Scripts\python"
 
 # Claim evaluation set (`claim_eval.csv`)
 
-**No accuracy has been measured.** Tavily and Google Fact Check both work, but all 50 labels are unchecked
-drafts, and `eval_claims.py` refuses to run until a person has checked them.
+**No human-validated accuracy has been measured.** No person has checked the 50 labels yet, and without
+`--provisional`, `eval_claims.py` refuses to run until someone has.
+
+## Provisional evaluation (AI-checked labels, not human-validated)
+
+Run on 28 December 2026 with all three providers and no provider failures. Do not quote these figures as human-validated accuracy.
+
+| | Correct | 95% interval |
+|---|---|---|
+| All 50 claims | 43 (86.0%) | 73.8% to 93.0% |
+| The 42 claims that were researched | 35 (83.3%) | 69.4% to 91.7% |
+
+No false claim was called supported; one claim was wrongly called contradicted. The main cause of error was the stance model misreading passages.
+The claims are mostly famous, easy facts, so expect lower accuracy on real posts.
+Every error, the full metrics and recommendations: [provisional_evaluation_report.md](results/provisional_evaluation_report.md).
+
+## About the set
 
 [claim_eval_review.csv](claim_eval_review.csv) is an automated review of every row, not a human check. The original file is unchanged.
 Columns: issue, a candidate source (Wikipedia page and fixed revision), its last-edit date, and whether the key term was found there.
@@ -81,6 +96,9 @@ Columns: issue, a candidate source (Wikipedia page and fixed revision), its last
 To check the labels, open [claim_review.html](claim_review.html) in a browser. It shows each claim with its label and source, and downloads
 an updated `claim_eval.csv` to replace this one. The evaluation refuses to run until the file passes `eval_claims.py --validate`: all 50 claims present once, allowed labels, sources kept, every row `human_checked = yes`, and `claim_eval.original.csv` unchanged.
 A run that ends as `partial` can be continued with `--resume <partial file> --out <new file>`: finished claims are kept, the rest are researched again.
+
+`--provisional` uses [claim_eval.ai_checked.csv](claim_eval.ai_checked.csv): the same claims with labels and sources checked by an AI only.
+`human_checked` stays `no` there. Its results are provisional and must not be reported as human-validated.
 
 | Finding | Rows (line in the CSV) |
 |---|---|

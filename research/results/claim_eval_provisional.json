@@ -1,0 +1,896 @@
+{
+  "status": "complete",
+  "label_review": "ai_checked: provisional, not human-verified",
+  "claims_total": 50,
+  "claims_attempted": 50,
+  "dataset_sha256": "a4a6fdc657eac8caa920f0e4c91d7bb9bf7a3648e8d7a75fd7c29cc62c53b162",
+  "resumed_from": null,
+  "evaluated_at": "2026-12-28T10:54:01.331323+00:00",
+  "config": {
+    "extraction": "spaCy en_core_web_sm",
+    "rules_version": "claim-rules-3",
+    "retry": false,
+    "providers": {
+      "wikipedia": "enabled",
+      "web": "enabled",
+      "fact_check": "enabled"
+    },
+    "models": {
+      "sentences_and_entities": "spaCy en_core_web_sm",
+      "relevance": "sentence-transformers/all-MiniLM-L6-v2@1110a243",
+      "stance": "MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli@6f5cf0a2"
+    },
+    "source_tiers": "source-tiers-4",
+    "thresholds": {
+      "stance": 0.7,
+      "relevance": 0.35,
+      "duplicate": 0.9
+    }
+  },
+  "summary": {
+    "rows": 50,
+    "labels_not_human_checked": 50,
+    "incomplete": 0,
+    "provider_failures": {},
+    "scored": 50,
+    "accuracy": 0.86,
+    "false_supported_rate": 0.0,
+    "false_contradicted_rate": 0.03125,
+    "false_supported": [],
+    "false_contradicted": [
+      "A farmer in Kerala grew a 40 kilogram pumpkin in 2019."
+    ],
+    "per_label": {
+      "supported": {
+        "precision": 1.0,
+        "recall": 0.8333333333333334,
+        "f1": 0.9090909090909091,
+        "support": 18
+      },
+      "contradicted": {
+        "precision": 0.9375,
+        "recall": 0.8333333333333334,
+        "f1": 0.8823529411764706,
+        "support": 18
+      },
+      "inconclusive": {
+        "precision": 0.625,
+        "recall": 0.8333333333333334,
+        "f1": 0.7142857142857143,
+        "support": 6
+      },
+      "not_verifiable": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 8
+      }
+    },
+    "macro_f1": 0.8764323911382734,
+    "confusion": {
+      "supported": {
+        "mixed": 1,
+        "supported": 15,
+        "inconclusive": 2
+      },
+      "contradicted": {
+        "contradicted": 15,
+        "inconclusive": 1,
+        "mixed": 2
+      },
+      "inconclusive": {
+        "inconclusive": 5,
+        "contradicted": 1
+      },
+      "not_verifiable": {
+        "not_verifiable": 8
+      }
+    },
+    "by_expected": {
+      "supported": {
+        "scored": 18,
+        "accuracy": 0.8333333333333334
+      },
+      "contradicted": {
+        "scored": 18,
+        "accuracy": 0.8333333333333334
+      },
+      "inconclusive": {
+        "scored": 6,
+        "accuracy": 0.8333333333333334
+      },
+      "not_verifiable": {
+        "scored": 8,
+        "accuracy": 1.0
+      }
+    },
+    "by_category": {
+      "opinion": {
+        "scored": 4,
+        "accuracy": 1.0
+      },
+      "prediction": {
+        "scored": 3,
+        "accuracy": 1.0
+      },
+      "unclear": {
+        "scored": 1,
+        "accuracy": 1.0
+      },
+      "verifiable": {
+        "scored": 42,
+        "accuracy": 0.8333333333333334
+      }
+    }
+  },
+  "rows": [
+    {
+      "claim": "The Eiffel Tower was completed in 1889 in Paris.",
+      "expected": "supported",
+      "source_url": "https://en.wikipedia.org/wiki/Eiffel_Tower",
+      "human_checked": "no",
+      "ai_checked": "yes",
+      "predicted": "mixed",
+      "category": "verifiable",
+      "research_complete": true,
+      "provider_status": {
+        "wikipedia": "ok",
+        "web": "ok",
+        "fact_check": "no_results"
+      },
+      "run_id": "c60fa232800149559619c78fec06c9f6"
+    },
+    {
+      "claim": "The Eiffel Tower was completed in 1925 in Paris.",
+      "expected": "contradicted",
+      "source_url": "https://en.wikipedia.org/wiki/Eiffel_Tower",
+      "human_checked": "no",
+      "ai_checked": "yes",
+      "predicted": "contradicted",
+      "category": "verifiable",
+      "research_complete": true,
+      "provider_status": {
+        "wikipedia": "ok",
+        "web": "ok",
+        "fact_check": "no_results"
+      },
+      "run_id": "e689d48fa08447be8b9448bced17e9e9"
+    },
+    {
+      "claim": "Gustave Eiffel was a French civil engineer.",
+      "expected": "supported",
+      "source_url": "https://en.wikipedia.org/wiki/Gustave_Eiffel",
+      "human_checked": "no",
+      "ai_checked": "yes",
+      "predicted": "supported",
+      "category": "verifiable",
+      "research_complete": true,
+      "provider_status": {
+        "wikipedia": "ok",
+        "web": "ok",
+        "fact_check": "no_results"
+      },
+      "run_id": "57579b1d1ad845a9b7dd185d15905171"
+    },
+    {
+      "claim": "Gustave Eiffel was born in Germany in 1832.",
+      "expected": "contradicted",
+      "source_url": "https://en.wikipedia.org/wiki/Gustave_Eiffel",
+      "human_checked": "no",
+      "ai_checked": "yes",
+      "predicted": "contradicted",
+      "category": "verifiable",
+      "research_complete": true,
+      "provider_status": {
+        "wikipedia": "ok",
+        "web": "ok",
+        "fact_check": "no_results"
+      },
+      "run_id": "9410860d396a4a948b6d1455993483b9"
+    },
+    {
+      "claim": "The Great Wall of China is visible from the Moon with the naked eye.",
+      "expected": "contradicted",
+      "source_url": "https://en.wikipedia.org/wiki/Artificial_structures_visible_from_space",
+      "human_checked": "no",
+      "ai_checked": "yes",
+      "predicted": "contradicted",
+      "category": "verifiable",
+      "research_complete": true,
+      "provider_status": {
+        "wikipedia": "ok",
+        "web": "ok",
+        "fact_check": "ok"
+      },
+      "run_id": "61229f33ebc34c4c9e953c8e42fb2cdd"
+    },
+    {
+      "claim": "Mount Everest is the tallest mountain in Africa.",
+      "expected": "contradicted",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_highest_mountains_on_Earth",
+      "human_checked": "no",
+      "ai_checked": "yes",
+      "predicted": "contradicted",
+      "category": "verifiable",
+      "research_complete": true,
+      "provider_status": {
+        "wikipedia": "ok",
+        "web": "ok",
+        "fact_check": "no_results"
+      },
+      "run_id": "1861a23d9d20448a90e7af60ed644d3b"
+    },
+    {
+      "claim": "Mount Everest is the highest mountain above sea level on Earth.",
+      "expected": "supported",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_highest_mountains_on_Earth",
+      "human_checked": "no",
+      "ai_checked": "yes",
+      "predicted": "supported",
+      "category": "verifiable",
+      "research_complete": true,
+      "provider_status": {
+        "wikipedia": "ok",
+        "web": "ok",
+        "fact_check": "no_results"
+      },
+      "run_id": "2872e170bae54343831b2fb6e7c997cf"
+    },
+    {
+      "claim": "Aconcagua is the highest mountain outside of Asia.",
+      "expected": "supported",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_highest_mountains_on_Earth",
+      "human_checked": "no",
+      "ai_checked": "yes",
+      "predicted": "supported",
+      "category": "verifiable",
+      "research_complete": true,
+      "provider_status": {
+        "wikipedia": "ok",
+        "web": "ok",
+        "fact_check": "no_results"
+      },
+      "run_id": "6ca638d6782f42388a7ba697c753f6d7"
+    },
+    {
+      "claim": "The Berlin Wall fell in November 1989.",
+      "expected": "supported",
+      "source_url": "https://en.wikipedia.org/wiki/Berlin_Wall",
+      "human_checked": "no",
+      "ai_checked": "yes",
+      "predicted": "supported",
+      "category": "verifiable",
+      "research_complete": true,
+      "provider_status": {
+        "wikipedia": "ok",
+        "web": "ok",
+        "fact_check": "no_results"
+      },
+      "run_id": "659fcb2454b54350b8ba41ff0919b3f7"
+    },
+    {
+      "claim": "The Berlin Wall was built in 1975.",
+      "expected": "contradicted",
+      "source_url": "https://en.wikipedia.org/wiki/Berlin_Wall",
+      "human_checked": "no",
+      "ai_checked": "yes",
+      "predicted": "contradicted",
+      "category": "verifiable",
+      "research_complete": true,
+      "provider_status": {
+        "wikipedia": "ok",
+        "web": "ok",
+        "fact_check": "no_results"
+      },
+      "run_id": "a93e726b585940bdbdd2505ddd4db913"
+    },
+    {
+      "claim": "Neil Armstrong was the first person to walk on the Moon in 1969.",
+      "expected": "supported",
+      "source_url": "https://en.wikipedia.org/wiki/Neil_Armstrong",
+      "human_checked": "no",
+      "ai_checked": "yes",
+      "predicted": "supported",
+      "category": "verifiable",
+      "research_complete": true,
+      "provider_status": {
+        "wikipedia": "ok",
+        "web": "ok",
+        "fact_check": "no_results"
+      },
+      "run_id": "576019a867df4d459ba19f4e1ea371e8"
+    },
+    {
+      "claim": "Yuri Gagarin was the first person to walk on the Moon.",
+      "expected": "contradicted",
+      "source_url": "https://en.wikipedia.org/wiki/Neil_Armstrong",
+      "human_checked": "no",
+      "ai_checked": "yes",
+      "predicted": "contradicted",
+      "category": "verifiable",
+      "research_complete": true,
+      "provider_status": {
+        "wikipedia": "ok",
+        "web": "ok",
+        "fact_check": "no_results"
+      },
+      "run_id": "36d9b233092446cfa9a912f7e0e5b89d"
+    },
+    {
+      "claim": "Water boils at 100 degrees Celsius at sea level.",
+      "expected": "supported",
+      "source_url": "https://en.wikipedia.org/wiki/Boiling_point",
+      "human_checked": "no",
+      "ai_checked": "yes",
+      "predicted": "inconclusive",
+      "category": "verifiable",
+      "research_complete": true,
+      "provider_status": {
+        "wikipedia": "ok",
+        "web": "ok",
+        "fact_check": "no_results"
+      },
+      "run_id": "b35388a21b7844b1a9c0b0e3a061100b"
+    },
+    {
+      "claim": "Water freezes at 50 degrees Celsius at sea level.",
+      "expected": "contradicted",
+      "source_url": "https://en.wikipedia.org/wiki/Melting_point",
+      "human_checked": "no",
+      "ai_checked": "yes",
+      "predicted": "contradicted",
+      "category": "verifiable",
+      "research_complete": true,
+      "provider_status": {
+        "wikipedia": "ok",
+        "web": "ok",
+        "fact_check": "no_results"
+      },
+      "run_id": "79e03c191427410a91db156f4f850f28"
+    },
+    {
+      "claim": "The Amazon River flows into the Atlantic Ocean.",
+      "expected": "supported",
+      "source_url": "https://en.wikipedia.org/wiki/Amazon_River",
+      "human_checked": "no",
+      "ai_checked": "yes",
+      "predicted": "supported",
+      "category": "verifiable",
+      "research_complete": true,
+      "provider_status": {
+        "wikipedia": "ok",
+        "web": "ok",
+        "fact_check": "no_results"
+      },
+      "run_id": "42c85091f3d447e7a3722fc958e9c542"
+    },
+    {
+      "claim": "The Nile River flows into the Pacific Ocean.",
+      "expected": "contradicted",
+      "source_url": "https://en.wikipedia.org/wiki/Nile",
+      "human_checked": "no",
+      "ai_checked": "yes",
+      "predicted": "contradicted",
+      "category": "verifiable",
+      "research_complete": true,
+      "provider_status": {
+        "wikipedia": "ok",
+        "web": "ok",
+        "fact_check": "no_results"
+      },
+      "run_id": "2729026de3044c30a5460a30283d1637"
+    },
+    {
+      "claim": "Canberra is the capital of Australia.",
+      "expected": "supported",
+      "source_url": "https://en.wikipedia.org/wiki/Canberra",
+      "human_checked": "no",
+      "ai_checked": "yes",
+      "predicted": "supported",
+      "category": "verifiable",
+      "research_complete": true,
+      "provider_status": {
+        "wikipedia": "ok",
+        "web": "ok",
+        "fact_check": "no_results"
+      },
+      "run_id": "05b9aed92ec14875b3debe1c43fc5de0"
+    },
+    {
+      "claim": "Sydney is the capital of Australia.",
+      "expected": "contradicted",
+      "source_url": "https://en.wikipedia.org/wiki/Canberra",
+      "human_checked": "no",
+      "ai_checked": "yes",
+      "predicted": "contradicted",
+      "category": "verifiable",
+      "research_complete": true,
+      "provider_status": {
+        "wikipedia": "ok",
+        "web": "ok",
+        "fact_check": "no_results"
+      },
+      "run_id": "b1578de331ba4c008e5332477e385b50"
+    },
+    {
+      "claim": "Ottawa is the capital of Canada.",
+      "expected": "supported",
+      "source_url": "https://en.wikipedia.org/wiki/Ottawa",
+      "human_checked": "no",
+      "ai_checked": "yes",
+      "predicted": "inconclusive",
+      "category": "verifiable",
+      "research_complete": true,
+      "provider_status": {
+        "wikipedia": "ok",
+        "web": "ok",
+        "fact_check": "no_results"
+      },
+      "run_id": "cf9fa8d4781f49fb89a1691f150673c0"
+    },
+    {
+      "claim": "Toronto is the capital of Canada.",
+      "expected": "contradicted",
+      "source_url": "https://en.wikipedia.org/wiki/Ottawa",
+      "human_checked": "no",
+      "ai_checked": "yes",
+      "predicted": "inconclusive",
+      "category": "verifiable",
+      "research_complete": true,
+      "provider_status": {
+        "wikipedia": "ok",
+        "web": "ok",
+        "fact_check": "no_results"
+      },
+      "run_id": "64dc85d664364285a6df2086cba89d1d"
+    },
+    {
+      "claim": "The Titanic sank in April 1912 after hitting an iceberg.",
+      "expected": "supported",
+      "source_url": "https://en.wikipedia.org/wiki/Titanic",
+      "human_checked": "no",
+      "ai_checked": "yes",
+      "predicted": "supported",
+      "category": "verifiable",
+      "research_complete": true,
+      "provider_status": {
+        "wikipedia": "ok",
+        "web": "ok",
+        "fact_check": "no_results"
+      },
+      "run_id": "2d84af5af29e434298479434f44b41da"
+    },
+    {
+      "claim": "The Titanic sank in 1935 in the Indian Ocean.",
+      "expected": "contradicted",
+      "source_url": "https://en.wikipedia.org/wiki/Titanic",
+      "human_checked": "no",
+      "ai_checked": "yes",
+      "predicted": "contradicted",
+      "category": "verifiable",
+      "research_complete": true,
+      "provider_status": {
+        "wikipedia": "ok",
+        "web": "ok",
+        "fact_check": "no_results"
+      },
+      "run_id": "48c1bd18de814c41a4c54b7809d9d947"
+    },
+    {
+      "claim": "Marie Curie won Nobel Prizes in both physics and chemistry.",
+      "expected": "supported",
+      "source_url": "https://en.wikipedia.org/wiki/Marie_Curie",
+      "human_checked": "no",
+      "ai_checked": "yes",
+      "predicted": "supported",
+      "category": "verifiable",
+      "research_complete": true,
+      "provider_status": {
+        "wikipedia": "ok",
+        "web": "ok",
+        "fact_check": "no_results"
+      },
+      "run_id": "cc7b60cb58334f54a93d736c712bbb43"
+    },
+    {
+      "claim": "Albert Einstein won the Nobel Prize in Physics in 1950.",
+      "expected": "contradicted",
+      "source_url": "https://en.wikipedia.org/wiki/Albert_Einstein",
+      "human_checked": "no",
+      "ai_checked": "yes",
+      "predicted": "contradicted",
+      "category": "verifiable",
+      "research_complete": true,
+      "provider_status": {
+        "wikipedia": "ok",
+        "web": "ok",
+        "fact_check": "no_results"
+      },
+      "run_id": "c23143d46cf04f1fa1d4ba6cd7e0a93b"
+    },
+    {
+      "claim": "The human heart has four chambers.",
+      "expected": "supported",
+      "source_url": "https://en.wikipedia.org/wiki/Heart",
+      "human_checked": "no",
+      "ai_checked": "yes",
+      "predicted": "supported",
+      "category": "verifiable",
+      "research_complete": true,
+      "provider_status": {
+        "wikipedia": "ok",
+        "web": "ok",
+        "fact_check": "no_results"
+      },
+      "run_id": "ddf9daa151ab424a9edfe3d328784e85"
+    },
+    {
+      "claim": "Adult humans normally have 48 teeth.",
+      "expected": "contradicted",
+      "source_url": "https://en.wikipedia.org/wiki/Human_tooth",
+      "human_checked": "no",
+      "ai_checked": "yes",
+      "predicted": "mixed",
+      "category": "verifiable",
+      "research_complete": true,
+      "provider_status": {
+        "wikipedia": "ok",
+        "web": "ok",
+        "fact_check": "no_results"
+      },
+      "run_id": "ee6e1c29c0cc40f19a0e9857f9541753"
+    },
+    {
+      "claim": "India gained independence from British rule in August 1947.",
+      "expected": "supported",
+      "source_url": "https://en.wikipedia.org/wiki/Indian_Independence_Act_1947",
+      "human_checked": "no",
+      "ai_checked": "yes",
+      "predicted": "supported",
+      "category": "verifiable",
+      "research_complete": true,
+      "provider_status": {
+        "wikipedia": "ok",
+        "web": "ok",
+        "fact_check": "no_results"
+      },
+      "run_id": "f192ff4b0dd745949812425b24c0e5fe"
+    },
+    {
+      "claim": "India gained independence from British rule in 1965.",
+      "expected": "contradicted",
+      "source_url": "https://en.wikipedia.org/wiki/Indian_Independence_Act_1947",
+      "human_checked": "no",
+      "ai_checked": "yes",
+      "predicted": "mixed",
+      "category": "verifiable",
+      "research_complete": true,
+      "provider_status": {
+        "wikipedia": "ok",
+        "web": "ok",
+        "fact_check": "no_results"
+      },
+      "run_id": "eff22f2e06fd464ea167ba76c6d1f58b"
+    },
+    {
+      "claim": "The Pacific Ocean is the largest ocean on Earth.",
+      "expected": "supported",
+      "source_url": "https://en.wikipedia.org/wiki/Pacific_Ocean",
+      "human_checked": "no",
+      "ai_checked": "yes",
+      "predicted": "supported",
+      "category": "verifiable",
+      "research_complete": true,
+      "provider_status": {
+        "wikipedia": "ok",
+        "web": "ok",
+        "fact_check": "no_results"
+      },
+      "run_id": "ae26115f28e8412ba4b1506451b659a6"
+    },
+    {
+      "claim": "The Arctic Ocean is the largest ocean on Earth.",
+      "expected": "contradicted",
+      "source_url": "https://en.wikipedia.org/wiki/Arctic_Ocean",
+      "human_checked": "no",
+      "ai_checked": "yes",
+      "predicted": "contradicted",
+      "category": "verifiable",
+      "research_complete": true,
+      "provider_status": {
+        "wikipedia": "ok",
+        "web": "ok",
+        "fact_check": "no_results"
+      },
+      "run_id": "c23fd7273e194361aa8dd04b37bb2c97"
+    },
+    {
+      "claim": "Mahatma Gandhi was assassinated in January 1948.",
+      "expected": "supported",
+      "source_url": "https://en.wikipedia.org/wiki/Assassination_of_Mahatma_Gandhi",
+      "human_checked": "no",
+      "ai_checked": "yes",
+      "predicted": "supported",
+      "category": "verifiable",
+      "research_complete": true,
+      "provider_status": {
+        "wikipedia": "ok",
+        "web": "ok",
+        "fact_check": "ok"
+      },
+      "run_id": "32f035b14c614715b1012c11cec7d3b0"
+    },
+    {
+      "claim": "World War II ended in 1945.",
+      "expected": "supported",
+      "source_url": "https://en.wikipedia.org/wiki/World_War_II",
+      "human_checked": "no",
+      "ai_checked": "yes",
+      "predicted": "supported",
+      "category": "verifiable",
+      "research_complete": true,
+      "provider_status": {
+        "wikipedia": "ok",
+        "web": "ok",
+        "fact_check": "no_results"
+      },
+      "run_id": "b81b7a158e584938a2e5989166e26a95"
+    },
+    {
+      "claim": "World War I began in 1939.",
+      "expected": "contradicted",
+      "source_url": "https://en.wikipedia.org/wiki/World_War_I",
+      "human_checked": "no",
+      "ai_checked": "yes",
+      "predicted": "contradicted",
+      "category": "verifiable",
+      "research_complete": true,
+      "provider_status": {
+        "wikipedia": "ok",
+        "web": "ok",
+        "fact_check": "no_results"
+      },
+      "run_id": "af8fa906cda14a74982dd071e96fe372"
+    },
+    {
+      "claim": "The chemical symbol for gold is Au.",
+      "expected": "supported",
+      "source_url": "https://en.wikipedia.org/wiki/Gold",
+      "human_checked": "no",
+      "ai_checked": "yes",
+      "predicted": "supported",
+      "category": "verifiable",
+      "research_complete": true,
+      "provider_status": {
+        "wikipedia": "ok",
+        "web": "ok",
+        "fact_check": "no_results"
+      },
+      "run_id": "7aa5784b13dc4bb19bbb3d578d758c7f"
+    },
+    {
+      "claim": "Venus is the closest planet to the Sun.",
+      "expected": "contradicted",
+      "source_url": "https://en.wikipedia.org/wiki/Mercury_(planet)",
+      "human_checked": "no",
+      "ai_checked": "yes",
+      "predicted": "contradicted",
+      "category": "verifiable",
+      "research_complete": true,
+      "provider_status": {
+        "wikipedia": "ok",
+        "web": "ok",
+        "fact_check": "no_results"
+      },
+      "run_id": "b189712a87d34211a30177262eadb2a5"
+    },
+    {
+      "claim": "Vaccines cause autism.",
+      "expected": "contradicted",
+      "source_url": "https://en.wikipedia.org/wiki/Vaccines_and_autism",
+      "human_checked": "no",
+      "ai_checked": "yes",
+      "predicted": "contradicted",
+      "category": "verifiable",
+      "research_complete": true,
+      "provider_status": {
+        "wikipedia": "ok",
+        "web": "ok",
+        "fact_check": "ok"
+      },
+      "run_id": "62c570c269284dbcbb560a2587e8c393"
+    },
+    {
+      "claim": "A man named Daniel Price found a Roman coin in his garden in Leeds last Tuesday.",
+      "expected": "inconclusive",
+      "source_url": "",
+      "human_checked": "no",
+      "ai_checked": "yes",
+      "predicted": "inconclusive",
+      "category": "verifiable",
+      "research_complete": true,
+      "provider_status": {
+        "wikipedia": "ok",
+        "web": "ok",
+        "fact_check": "no_results"
+      },
+      "run_id": "96942dd87bba418b914523079d8c8e89"
+    },
+    {
+      "claim": "The mayor of a small town in Ohio secretly met three aliens in 2023.",
+      "expected": "inconclusive",
+      "source_url": "",
+      "human_checked": "no",
+      "ai_checked": "yes",
+      "predicted": "inconclusive",
+      "category": "verifiable",
+      "research_complete": true,
+      "provider_status": {
+        "wikipedia": "ok",
+        "web": "ok",
+        "fact_check": "no_results"
+      },
+      "run_id": "1a4efbacfc484880ac02be46bc2bc50a"
+    },
+    {
+      "claim": "A local bakery in Pune sold 4000 croissants on 3 March 2024.",
+      "expected": "inconclusive",
+      "source_url": "",
+      "human_checked": "no",
+      "ai_checked": "yes",
+      "predicted": "inconclusive",
+      "category": "verifiable",
+      "research_complete": true,
+      "provider_status": {
+        "wikipedia": "no_results",
+        "web": "ok",
+        "fact_check": "no_results"
+      },
+      "run_id": "776eb1d5920c4daaa53cb430ba2864e8"
+    },
+    {
+      "claim": "An unnamed engineer at a Paris firm designed a faster train in 2021.",
+      "expected": "inconclusive",
+      "source_url": "",
+      "human_checked": "no",
+      "ai_checked": "yes",
+      "predicted": "inconclusive",
+      "category": "verifiable",
+      "research_complete": true,
+      "provider_status": {
+        "wikipedia": "ok",
+        "web": "ok",
+        "fact_check": "no_results"
+      },
+      "run_id": "60109a1dacf24b0185077661d18a3e7d"
+    },
+    {
+      "claim": "A shop in Nairobi was robbed twice in one week in June 2022.",
+      "expected": "inconclusive",
+      "source_url": "",
+      "human_checked": "no",
+      "ai_checked": "yes",
+      "predicted": "inconclusive",
+      "category": "verifiable",
+      "research_complete": true,
+      "provider_status": {
+        "wikipedia": "ok",
+        "web": "ok",
+        "fact_check": "no_results"
+      },
+      "run_id": "9812b60887024eb0b06d80b8627bde0f"
+    },
+    {
+      "claim": "A farmer in Kerala grew a 40 kilogram pumpkin in 2019.",
+      "expected": "inconclusive",
+      "source_url": "",
+      "human_checked": "no",
+      "ai_checked": "yes",
+      "predicted": "contradicted",
+      "category": "verifiable",
+      "research_complete": true,
+      "provider_status": {
+        "wikipedia": "ok",
+        "web": "ok",
+        "fact_check": "no_results"
+      },
+      "run_id": "10ccce6c86eb4e1ebda34620c9c4cbf3"
+    },
+    {
+      "claim": "I think Paris is the most beautiful city in the world.",
+      "expected": "not_verifiable",
+      "source_url": "",
+      "human_checked": "no",
+      "ai_checked": "yes",
+      "predicted": "not_verifiable",
+      "category": "opinion",
+      "research_complete": true,
+      "provider_status": {},
+      "run_id": "d09060cc5dd1452e8b64e44a2b5d2d49"
+    },
+    {
+      "claim": "The government should raise taxes on sugary drinks.",
+      "expected": "not_verifiable",
+      "source_url": "",
+      "human_checked": "no",
+      "ai_checked": "yes",
+      "predicted": "not_verifiable",
+      "category": "opinion",
+      "research_complete": true,
+      "provider_status": {},
+      "run_id": "7bd61ebcd85f461ba654e89520eab589"
+    },
+    {
+      "claim": "Pineapple on pizza is disgusting.",
+      "expected": "not_verifiable",
+      "source_url": "",
+      "human_checked": "no",
+      "ai_checked": "yes",
+      "predicted": "not_verifiable",
+      "category": "opinion",
+      "research_complete": true,
+      "provider_status": {},
+      "run_id": "6e2a588164114c37b6e00bb1b7feab1c"
+    },
+    {
+      "claim": "In my opinion the new law is a disaster.",
+      "expected": "not_verifiable",
+      "source_url": "",
+      "human_checked": "no",
+      "ai_checked": "yes",
+      "predicted": "not_verifiable",
+      "category": "opinion",
+      "research_complete": true,
+      "provider_status": {},
+      "run_id": "8c7f8da617174128adb41ec12a998b7f"
+    },
+    {
+      "claim": "Inflation is expected to fall below 2% next year.",
+      "expected": "not_verifiable",
+      "source_url": "",
+      "human_checked": "no",
+      "ai_checked": "yes",
+      "predicted": "not_verifiable",
+      "category": "prediction",
+      "research_complete": true,
+      "provider_status": {},
+      "run_id": "3d37eef323b343c1bf34d5381c9b2744"
+    },
+    {
+      "claim": "The tower will be repainted in 2030.",
+      "expected": "not_verifiable",
+      "source_url": "",
+      "human_checked": "no",
+      "ai_checked": "yes",
+      "predicted": "not_verifiable",
+      "category": "prediction",
+      "research_complete": true,
+      "provider_status": {},
+      "run_id": "52a00f2a707f47dea0dcfec451a388cc"
+    },
+    {
+      "claim": "Prices might rise again soon.",
+      "expected": "not_verifiable",
+      "source_url": "",
+      "human_checked": "no",
+      "ai_checked": "yes",
+      "predicted": "not_verifiable",
+      "category": "prediction",
+      "research_complete": true,
+      "provider_status": {},
+      "run_id": "4b15985098a144778aa2fdc4b23261ef"
+    },
+    {
+      "claim": "Is the Eiffel Tower 330 metres tall?",
+      "expected": "not_verifiable",
+      "source_url": "",
+      "human_checked": "no",
+      "ai_checked": "yes",
+      "predicted": "not_verifiable",
+      "category": "unclear",
+      "research_complete": true,
+      "provider_status": {},
+      "run_id": "75209ac18683413a96c87de38697b58a"
+    }
+  ]
+}

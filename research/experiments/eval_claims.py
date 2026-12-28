@@ -7,6 +7,8 @@ The results file is saved after every claim and says "partial" until every claim
 exits with an error. It stops after 2 API errors in a row and never overwrites an earlier results file.
 --resume keeps the finished claims of a partial file and researches only the rest. It writes to a new --out file, so
 the partial file stays as the backup.
+--provisional scores against labels only an AI has checked (claim_eval.ai_checked.csv). Its results are marked
+"ai_checked", need "provisional" in the file name, and must not be presented as human-validated.
 Scoring is deterministic, but live search results change over time: the saved file keeps the date, versions and every
 prediction so a score can be recomputed and explained.
 
@@ -15,6 +17,7 @@ Costs: every verifiable row runs real research. With Tavily configured that is 2
 
     python research/experiments/eval_claims.py --api http://127.0.0.1:8010/api --out research/results/claim_eval.json
     python research/experiments/eval_claims.py --resume research/results/claim_eval.json --out research/results/claim_eval_2.json
+    python research/experiments/eval_claims.py --provisional --out research/results/claim_eval_provisional.json
     python research/experiments/eval_claims.py --validate      # check the reviewed labels only, no server needed
     python research/experiments/eval_claims.py --self-test     # fake responses, no server needed
 """
@@ -33,6 +36,7 @@ OUTCOMES = ["supported", "contradicted", "mixed", "inconclusive", "not_verifiabl
 LABELS = ["supported", "contradicted", "inconclusive", "not_verifiable"]  # a reviewer may choose these; "mixed" is only ever predicted
 CSV = Path(__file__).resolve().parents[1] / "claim_eval.csv"
 ORIGINAL = CSV.with_name("claim_eval.original.csv")
+AI_CHECKED = CSV.with_name("claim_eval.ai_checked.csv")
 ORIGINAL_SHA256 = "8f98e1e2c1b68439211e04eaaf5c3be2e67e5ea128629cd86101671df8b0aa40"  # of the text with LF line ends
 
 
@@ -40,11 +44,12 @@ def read_rows(path: Path) -> list[dict]:
     return list(csv.DictReader(path.open(encoding="utf-8-sig", newline="")))
 
 
-def validate(rows: list[dict], original: list[dict]) -> list[str]:
+def validate(rows: list[dict], original: list[dict], provisional: bool = False) -> list[str]:
     """Every reason the reviewed labels may not be evaluated. The file has no ID column, so the claim text is the ID."""
     problems = []
-    if not rows or list(rows[0]) != list(original[0]):
-        return [f"columns are {list(rows[0]) if rows else 'missing'}, expected {list(original[0])}"]
+    columns = list(original[0]) + ["ai_checked"] * provisional  # the extra column keeps the two kinds of file apart
+    if not rows or list(rows[0]) != columns:
+        return [f"columns are {list(rows[0]) if rows else 'missing'}, expected {columns}"]
     if len(rows) != len(original):
         problems.append(f"{len(rows)} rows, expected {len(original)}")
     claims, wanted = [r["claim"] for r in rows], [r["claim"] for r in original]
@@ -53,7 +58,10 @@ def validate(rows: list[dict], original: list[dict]) -> list[str]:
     problems += [f"claim not in the original: {c}" for c in claims if c not in wanted]
     had_source = {r["claim"] for r in original if r["source_url"]}
     for line, r in enumerate(rows, 2):
-        if r["human_checked"] != "yes":
+        if provisional:
+            if r["ai_checked"] != "yes" or r["human_checked"] != "no":
+                problems.append(f"line {line}: a provisional row needs ai_checked yes and human_checked no")
+        elif r["human_checked"] != "yes":
             problems.append(f"line {line}: not human-checked")
         if r["expected"] not in LABELS:
             problems.append(f"line {line}: label {r['expected']!r} is not allowed")
@@ -156,6 +164,7 @@ def record(rows: list[dict], predictions: list[dict | None], resumed_from: dict 
     configs = [r.pop("config", {}) for r in rows_out]
     return {
         "status": "complete" if len(reached) == len(rows) and not summary["incomplete"] else "partial",
+        "label_review": "human_checked" if all(r.get("human_checked") == "yes" for r in rows) else "ai_checked: provisional, not human-verified",
         "claims_total": len(rows), "claims_attempted": len(reached),
         "dataset_sha256": fingerprint(rows), "resumed_from": resumed_from,
         "evaluated_at": datetime.now(timezone.utc).isoformat(),
@@ -273,6 +282,11 @@ def self_test():
     assert validate([{**good[0], "source_url": ""}, good[1]], original) == ["line 2: source_url is empty"]
     assert validate([good[0], good[0]], original) == ["duplicate claim: A", "missing or reworded claim: B"]
     assert validate(good[:1], original) == ["1 rows, expected 2", "missing or reworded claim: B"]
+    ai = [{**r, "human_checked": "no", "ai_checked": "yes"} for r in good]
+    assert validate(ai, original, True) == [] and validate(ai, original)[0].startswith("columns are")
+    assert validate(good, original, True)[0].startswith("columns are")
+    assert len(validate([{**r, "human_checked": "yes"} for r in ai], original, True)) == 2  # an AI check never claims a human one
+    assert record(ai, [None, None])["label_review"].startswith("ai_checked") and record(good, [None, None])["label_review"] == "human_checked"
     assert validate([{"claim": "A"}], original)[0].startswith("columns are")
     print("self-test passed")
 
@@ -280,9 +294,10 @@ def self_test():
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--api", default="http://127.0.0.1:8010/api")
-    parser.add_argument("--csv", type=Path, default=CSV)
+    parser.add_argument("--csv", type=Path, help="default: claim_eval.csv, or claim_eval.ai_checked.csv with --provisional")
     parser.add_argument("--out", type=Path, help="new JSON file for the summary and per-row predictions (required for a real run)")
     parser.add_argument("--resume", type=Path, help="partial results file whose finished claims are kept; it is not changed")
+    parser.add_argument("--provisional", action="store_true", help="use AI-checked labels; results are not human-validated")
     parser.add_argument("--validate", action="store_true", help="check the reviewed labels and stop")
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
@@ -291,14 +306,16 @@ def main():
 
     if hashlib.sha256(ORIGINAL.read_text(encoding="utf-8").encode()).hexdigest() != ORIGINAL_SHA256:
         raise SystemExit(f"Not evaluated: {ORIGINAL.name} has changed.")
-    rows = read_rows(args.csv)
-    if problems := validate(rows, read_rows(ORIGINAL)):
+    rows = read_rows(args.csv or (AI_CHECKED if args.provisional else CSV))
+    if problems := validate(rows, read_rows(ORIGINAL), args.provisional):
         raise SystemExit("Not evaluated. Fix these with research/claim_review.html first:\n  " + "\n  ".join(problems))
-    print(f"{len(rows)} reviewed labels passed validation")
+    print(f"{len(rows)} {'AI-checked (PROVISIONAL, not human-verified)' if args.provisional else 'reviewed'} labels passed validation")
     if args.validate:
         return
     if not args.out:
         raise SystemExit("Not evaluated: name a results file with --out.")
+    if args.provisional != ("provisional" in args.out.name):
+        raise SystemExit("Not evaluated: 'provisional' must be in the --out name with --provisional, and only then.")
     if args.out.exists():
         raise SystemExit(f"Not evaluated: {args.out} already exists. Choose a new name.")
     predictions, resumed_from, config = [None] * len(rows), None, None
@@ -336,7 +353,7 @@ def main():
     print(json.dumps(result["summary"], indent=2))
     if result["status"] != "complete":
         raise SystemExit(f"PARTIAL RUN, not a valid result: {result['summary']['scored']} of {len(rows)} claims have complete research. Saved to {args.out}. Continue with --resume {args.out} and a new --out.")
-    print(f"Complete. Saved to {args.out}")
+    print(f"Complete. Labels: {result['label_review']}. Saved to {args.out}")
 
 
 if __name__ == "__main__":
