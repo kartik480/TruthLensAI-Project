@@ -83,9 +83,25 @@ Read from `package-lock.json`. Nearly all are MIT, ISC, BSD or Apache-2.0. React
 | Tavily, Google Fact Check | Each has its own terms, which were not reviewed. UNVERIFIED |
 | Source excerpts | They belong to their publishers. Reports show short passages with links |
 
+## Model credits
+
+Checked on 29 December 2026 on each publisher's page. The papers name the authors of the original method or base model.
+
+| Model | Use in TruthLens AI | Made by | Licence |
+|---|---|---|---|
+| [Community Forensics frontier detector](https://huggingface.co/Thermostatic/community-forensics-frontier-detector-2026-08) | AI-image check, video frames | Thermostatic. Independent fine-tune of [OwensLab's model](https://huggingface.co/OwensLab/commfor-model-384) by Jeongsoo Park and Andrew Owens ([paper](https://arxiv.org/abs/2411.04125)) | MIT |
+| [SigLIP 2 base](https://huggingface.co/google/siglip2-base-patch16-224) | Does the image match the claim | Google. Michael Tschannen, Alexey Gritsenko, Xiao Wang and others | Apache-2.0 |
+| [wav2vec2 deepfake audio classification](https://huggingface.co/Gustking/wav2vec2-large-xlsr-deepfake-audio-classification) | Synthetic-voice check | Gustking, from a model by [alefiury](https://huggingface.co/alefiury/wav2vec2-large-xlsr-53-gender-recognition-librispeech), from Meta's [XLS-R](https://huggingface.co/facebook/wav2vec2-xls-r-300m) by Arun Babu and others ([paper](https://arxiv.org/abs/2111.09296)) | Apache-2.0 |
+| [YuNet](https://huggingface.co/opencv/face_detection_yunet) | Finds faces in video frames. Identifies nobody | Wei Wu, Hanyang Peng and Shiqi Yu, published by OpenCV | MIT, © 2020 Shiqi Yu |
+| [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) | Finds passages relevant to a claim | Sentence Transformers, based on Microsoft's MiniLM by Wenhui Wang and others ([paper](https://arxiv.org/abs/2002.10957)) | Apache-2.0 |
+| [DeBERTa-v3-base-mnli-fever-anli](https://huggingface.co/MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli) | Does a passage support or contradict a claim | Moritz Laurer, based on Microsoft's DeBERTaV3 by Pengcheng He and others ([paper](https://arxiv.org/abs/2111.09543)). The author asks to be cited: Laurer, van Atteveldt, Casas and Welbers, "Less Annotating, More Classifying", 2022 | MIT |
+| [spaCy en_core_web_sm](https://huggingface.co/spacy/en_core_web_sm) | Splits text and finds names | Explosion | MIT, © 2021 ExplosionAI |
+
+**What the licences ask for:** if you give someone a copy of a model, include its licence text and copyright notice, and for Apache-2.0 also say what you changed. The repository contains no model files, so this does not apply to it today. Crediting the authors in the submission is still good practice.
+
 ## To do
 
 1. Done on 29 December: the project code is licensed under Apache-2.0.
-2. Credit the seven models in the submission. The first table is enough.
+2. Credit the seven models in the submission. Use the model credits above.
 3. Before commercial use, get advice on the non-commercial training data.
 4. Before shipping a packaged app, settle the `av` question.

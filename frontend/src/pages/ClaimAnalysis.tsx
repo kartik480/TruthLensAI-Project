@@ -9,7 +9,7 @@ import ClaimReport from '../components/ClaimReport'
 import { ErrorNote, Loading, PageHeader, Panel, StatusLabel, primaryButton } from '../components/ui'
 
 const asInvestigationStatus = (s: RunStatus) =>
-  ({ extracted: 'pending', researching: 'processing', completed: 'completed', failed: 'failed' } as const)[s]
+  ({ extracted: 'pending', researching: 'processing', completed: 'completed', failed: 'partial' } as const)[s]
 const runLabel: Record<RunStatus, string> = {
   extracted: 'Extracted, not researched',
   researching: 'Researching',

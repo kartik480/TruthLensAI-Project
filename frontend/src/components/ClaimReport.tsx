@@ -166,7 +166,7 @@ export default function ClaimReport({ claim, index, runStatus }: { claim: Report
             )}
             {Object.keys(a.provider_status).length > 0 && (
               <p className="mt-2 text-xs text-muted">
-                Searched: {Object.entries(a.provider_status).map(([p, s]) => `${providers[p] ?? p} (${s.replace('_', ' ')})`).join(', ')}
+                Research services: {Object.entries(a.provider_status).map(([p, s]) => `${providers[p] ?? p} (${s.replace('_', ' ')})`).join(', ')}
               </p>
             )}
           </div>

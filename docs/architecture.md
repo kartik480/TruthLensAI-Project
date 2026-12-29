@@ -67,7 +67,7 @@ and it cites evidence as `[E1]`, `[E2]`, which match the evidence positions in t
 | `extracted` | `pending` |
 | `researching` | `processing` |
 | `completed` (every provider answered) | `completed` |
-| `failed` (a provider timed out or errored, or the pipeline crashed) | `failed` |
+| `failed` (a provider timed out or errored, or the pipeline crashed) | `partial`, because what other providers found is kept |
 
 `POST /claim-runs/{id}/retry` researches only the claims with incomplete research; the others are not searched again.
 

@@ -27,9 +27,9 @@ Updated 29 December 2026. The project owner approved the changes for commit.
 | 7 | Upload check, 12 frames, faces, scores, suspicious frames | 0 of 12 frames flagged in a real-image clip, 8 of 12 in an AI-image clip | No motion analysis. One filmed clip tried; face swaps untested. One candidate model is access-restricted |
 | 8 | Conversion, measurements, waveform, pretrained detector | Flagged: 0 of 40 real, 12 of 20 older voices, 0 of 40 neural voices | Detector missed all 40 modern AI voices |
 | 9 | Interactive graph from saved records, metadata, repeated files | Unit tests and real runs | Place check needs GPS data in the file |
-| 10 | One workflow from upload to downloadable report | 9 frontend tests, type check and build pass; pages viewed at desktop and phone width | Research lab and Settings are not built and are hidden from the menu |
+| 10 | One workflow from upload to downloadable report | 13 frontend tests, type check and build pass; pages viewed at desktop and phone width | Research lab and Settings are not built and are hidden from the menu |
 
-All 129 backend tests pass. Full results: [FINAL_EVALUATION_SUMMARY.md](../research/FINAL_EVALUATION_SUMMARY.md).
+All 131 backend tests pass. Full results: [FINAL_EVALUATION_SUMMARY.md](../research/FINAL_EVALUATION_SUMMARY.md).
 
 ## Not done
 

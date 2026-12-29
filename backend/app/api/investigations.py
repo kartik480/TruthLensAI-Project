@@ -38,6 +38,7 @@ def create_investigation(
     except Exception:
         shutil.rmtree(folder, ignore_errors=True)
         raise
+    db.refresh(investigation)  # read the status before a worker can change it
     if investigation.evidence:
         analysis.enqueue(investigation.id)
     return investigation

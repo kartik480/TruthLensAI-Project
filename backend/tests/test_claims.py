@@ -414,7 +414,7 @@ def test_provider_failure_marks_research_incomplete(providers, fake_nlp, error, 
     assert assessment["research_complete"] is False
     assert "Research is incomplete" in assessment["explanation"]
     assert len(report["claims"][0]["supporting"]) == 1  # what other providers found is kept
-    assert investigation_status(run["investigation_id"]) == "failed"
+    assert investigation_status(run["investigation_id"]) == "partial"
     assert client.get(f"/api/claim-runs/{run['id']}").json()["error"]
     [summary] = client.get("/api/claim-runs", params={"investigation_id": run["investigation_id"]}).json()
     assert summary["incomplete"] == 1 and summary["outcomes"] == {}

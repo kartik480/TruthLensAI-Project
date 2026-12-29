@@ -1,5 +1,7 @@
 # Demo guide
 
+Speaking script and judge questions: [FINAL_JUDGE_PRESENTATION_GUIDE.md](FINAL_JUDGE_PRESENTATION_GUIDE.md). Fallbacks: [FINAL_DEMO_BACKUP_PLAN.md](FINAL_DEMO_BACKUP_PLAN.md).
+
 About 6 minutes. Rehearsed in a browser on 29 December 2026, on a copy of the database.
 
 ## Before the demo

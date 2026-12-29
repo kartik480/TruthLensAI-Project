@@ -29,7 +29,7 @@ export function Steps({ trace }: { trace: Step[] }) {
       {trace.map((s) => {
         const [Icon, color, label] = steps[s.status]
         return (
-          <li key={s.key} className="flex items-start gap-3 text-sm">
+          <li key={s.key + s.status} className="flex items-start gap-3 text-sm">
             <Icon className={`mt-0.5 size-4 shrink-0 ${color}`} aria-label={label} />
             <span className="min-w-0 break-words">
               <span className="font-medium">{s.agent}</span>

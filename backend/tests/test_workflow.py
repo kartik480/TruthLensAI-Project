@@ -7,6 +7,7 @@ from sqlalchemy import delete
 
 from app.agents import workflow
 from app.cef import fusion
+from app.core.config import settings
 from app.database.models import Investigation, InvestigationRun
 from app.database.session import SessionLocal
 from app.main import app
@@ -228,6 +229,19 @@ def test_provider_failure_is_retried_then_reported(providers, monkeypatch):  # n
     assert (step(run, "source_research")["status"], step(run, "source_research")["attempt"]) == ("partial", 2)
     assert calls and run["report"]["fusion"]["assessment"]["label"] == "insufficient_evidence"
     assert run["report"]["sources"] == []
+    assert "did not answer" in run["report"]["fusion"]["assessment"]["uncertainty"][0]
+
+
+def test_report_names_services_without_a_key(providers, fake_nlp, monkeypatch):  # noqa: F811
+    supported(providers, fake_nlp)
+    everything = investigate(claim=TOWER)
+    assert "research service" not in " ".join(everything["report"]["fusion"]["assessment"]["uncertainty"])
+    monkeypatch.setattr(settings, "google_factcheck_api_key", None)
+    run = investigate(claim=TOWER)
+    note = run["report"]["fusion"]["assessment"]["uncertainty"][0]
+    assert note.startswith("Not every research service was searched: ") and "(no API key)" in note
+    assert run["report"]["fusion"]["assessment"]["label"] == everything["report"]["fusion"]["assessment"]["label"]
+    assert note in client.get(f"/api/runs/{run['id']}/report.html").text
 
 
 def test_failed_agent_is_retried_within_the_limit(fake_media, monkeypatch):

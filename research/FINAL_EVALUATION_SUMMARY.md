@@ -95,8 +95,8 @@ Fusion has not been evaluated on labelled cases or compared with any other metho
 
 | Check | Result |
 |---|---|
-| Backend tests | 129 passed |
-| Frontend tests | 9 passed |
+| Backend tests | 131 passed |
+| Frontend tests | 13 passed |
 | Type check and production build | Passed |
 | Photo with two claims, live sources, in a browser | Completed in 42 s, 24 sources |
 | Filmed video with one claim | Completed in 17 s, no frame flagged |

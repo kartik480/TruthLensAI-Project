@@ -74,8 +74,8 @@ More: [MODEL_AND_DEPENDENCY_LICENSE_AUDIT.md](../research/MODEL_AND_DEPENDENCY_L
 
 | Check | Result |
 |---|---|
-| Backend tests | 129 of 129 passed |
-| Frontend tests | 9 of 9 passed |
+| Backend tests | 131 of 131 passed |
+| Frontend tests | 13 of 13 passed |
 | Type check and production build | Passed. One script file is larger than recommended (790 KB) |
 | Image, video and audio cases in a real browser | Completed in 42 s, 17 s and 16 s |
 | CPU only, image case | Completed in 39 s with the same outcome. Only this case and three other files were compared with the GPU |

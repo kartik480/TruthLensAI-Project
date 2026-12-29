@@ -36,7 +36,8 @@ WIRE = re.compile(r"\((Reuters|AP|AFP)\)")  # agency dateline: the text is that 
 WIRE_DOMAINS = {"reuters.com": {"Reuters"}, "apnews.com": {"AP"}, "afp.com": {"AFP"}}
 # A page debunking a claim quotes it, and the quote alone reads as support.
 QUOTED = re.compile(r"^\s*>|\b(myths?|hoax(es)?|rumou?rs?|debunk\w*|misinformation|conspiracy|false(ly)? claim\w*)\b", re.I | re.M)
-INVESTIGATION_STATUS = {"extracted": "pending", "researching": "processing", "completed": "completed", "failed": "failed"}
+# A run fails when a provider does not answer, but what the others found is kept, so people see "partial".
+INVESTIGATION_STATUS = {"extracted": "pending", "researching": "processing", "completed": "completed", "failed": "partial"}
 
 
 def _now():

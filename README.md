@@ -8,7 +8,8 @@ The video check looks at single frames, and the audio check missed all 40 modern
 [evaluation summary](research/FINAL_EVALUATION_SUMMARY.md), [research report](research/FINAL_RESEARCH_REPORT.md),
 [final architecture](docs/FINAL_SYSTEM_ARCHITECTURE.md), [demo guide](docs/FINAL_DEMO_GUIDE.md),
 [submission readiness](docs/FINAL_SUBMISSION_READINESS_REPORT.md), [licence audit](research/MODEL_AND_DEPENDENCY_LICENSE_AUDIT.md),
-[reproducibility](research/REPRODUCIBILITY_AND_EVIDENCE_REPORT.md).
+[reproducibility](research/REPRODUCIBILITY_AND_EVIDENCE_REPORT.md), [completion report](docs/FINAL_COMPLETION_REPORT.md),
+[human review guide](research/HUMAN_REVIEW_GUIDE.md).
 
 Measured accuracy and limits: [research/README.md](research/README.md). Roadmap: [docs/plan.md](docs/plan.md).
 Architecture: [docs/architecture.md](docs/architecture.md). API: [docs/api.md](docs/api.md).
@@ -121,7 +122,7 @@ uses the internet.
 | Backend: port 8010 is already in use | Close the older backend window. To find the program: `Get-NetTCPConnection -LocalPort 8010 -State Listen \| Select-Object OwningProcess`, then `Get-Process -Id <number>`. Keep port 8010, because the frontend expects it |
 | Frontend: port 5173 is already in use | Close the older frontend window. The same command with 5173 finds the program |
 | A model is missing or its download stopped | Remove `HF_HUB_OFFLINE` as shown above, check the internet connection and free disk space, start the backend and run the example again |
-| A research provider is unavailable | Check the internet connection and the keys in `backend/.env`, start the backend again, then choose "Run again". A provider without a key is skipped and named in the claim report |
+| A research provider is unavailable | Check the internet connection and the keys in `backend/.env`, start the backend again, then choose "Run again". A provider without a key is skipped, and the report says so. After adding a key, start a **new** investigation, because "Run again" reuses finished research |
 | An investigation shows "Partial" | At least one step could not finish, often because a provider did not answer. The step list shows which one. The other findings are still valid. Choose "Run again" to retry |
 
 ## Test

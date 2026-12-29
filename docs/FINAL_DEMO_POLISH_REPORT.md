@@ -1,6 +1,6 @@
 # Final demo polish report
 
-29 December 2026. Changes on top of commit `1cda993`, not committed yet.
+29 December 2026. Changes made on top of commit `1cda993` and committed as `8ed846a`. Later changes: [FINAL_COMPLETION_REPORT.md](FINAL_COMPLETION_REPORT.md).
 
 **The project is ready to present on the laptop it was tested on.** The misleading "Completed" label is fixed, and the setup and demo instructions match what was measured. AI models, fusion rules and evaluation results are unchanged.
 

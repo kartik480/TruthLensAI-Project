@@ -8,6 +8,7 @@ from app.models.audio import speech
 from app.models.image import detector, understanding
 from app.models.text import nlp
 from app.models.video import frames
+from app.services.claims.reason import PROVIDER_NAMES
 
 AI_REASON = "the AI-generation score is {:.0%}, above the detector's cut-off."
 
@@ -55,6 +56,18 @@ def _sources(run: ClaimRun | None) -> list[dict]:
     return list(rows.values())
 
 
+def _unsearched(run: ClaimRun | None) -> list[str]:
+    """One sentence naming the research services that gave no answer for at least one claim."""
+    gaps = {}
+    for claim in run.claims if run else []:
+        for name, status in (claim.assessment.provider_status if claim.assessment else {}).items():
+            if status not in ("ok", "no_results"):
+                gaps[PROVIDER_NAMES[name]] = {"not_configured": "no API key", "disabled": "switched off"}.get(status, "did not answer")
+    if not gaps:
+        return []
+    return [f"Not every research service was searched: {', '.join(f'{n} ({why})' for n, why in gaps.items())}. The result reflects only the services that answered."]
+
+
 def graph(claims: list[dict], media: list[dict], links: list[dict], records: list[dict], sources: list[dict]) -> dict:
     nodes, edges = [], []
     for c in claims:
@@ -92,10 +105,12 @@ def build(investigation: Investigation, run: ClaimRun | None, outputs: dict) -> 
         if not known.issuperset(finding["urls"]):
             raise ValueError("A finding cites a source that is not stored")
     kinds = {m["kind"] for m in media}
+    assessment = fused["data"]["assessment"]
+    fusion = {**fused["data"], "assessment": {**assessment, "uncertainty": _unsearched(run) + assessment["uncertainty"]}}
     return {
         "schema_version": "investigation-report/1", "investigation_id": investigation.id,
         "generated_at": datetime.now(timezone.utc).isoformat(), "claim_text": investigation.claim, "claim_run_id": run.id if run else None,
-        "fusion": fused["data"], "claims": claims, "media": media, "links": links, "provenance": records, "sources": sources,
+        "fusion": fusion, "claims": claims, "media": media, "links": links, "provenance": records, "sources": sources,
         "steps": [{"agent": o["agent"], "status": o["status"], "summary": o["summary"], "attempt": o["attempt"]} for o in outputs.values()],
         "graph": graph(claims, media, links, records, sources),
         "models": ({"claims": nlp.CARD} if claims else {}) | ({"image": f"{detector.REPO}@{detector.REVISION[:8]}"} if kinds & {"image", "video"} else {})
