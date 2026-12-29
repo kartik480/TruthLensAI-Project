@@ -6,8 +6,8 @@ import { ErrorNote, Panel, primaryButton } from './ui'
 
 const steps = {
   running: [LoaderCircle, 'text-accent animate-spin', 'Working'],
-  completed: [CheckCircle2, 'text-ok', 'Done'],
-  partial: [AlertTriangle, 'text-pending', 'Partly done'],
+  completed: [CheckCircle2, 'text-ok', 'Completed'],
+  partial: [AlertTriangle, 'text-pending', 'Partial'],
   failed: [XCircle, 'text-danger', 'Failed'],
   skipped: [MinusCircle, 'text-muted', 'Skipped'],
 } as const

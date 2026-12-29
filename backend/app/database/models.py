@@ -1,8 +1,8 @@
 from datetime import datetime, timezone
 from uuid import uuid4
 
-from sqlalchemy import JSON, DateTime, ForeignKey, String, Text
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+from sqlalchemy import JSON, DateTime, ForeignKey, String, Text, case, select
+from sqlalchemy.orm import DeclarativeBase, Mapped, column_property, mapped_column, relationship
 
 
 class Base(DeclarativeBase):
@@ -166,3 +166,17 @@ class InvestigationRun(Base):
     report: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+# Investigation.status covers only the first processing of its files or claim. What people see follows the newest agent run.
+_newest_run = (
+    select(InvestigationRun.status)
+    .where(InvestigationRun.investigation_id == Investigation.id)
+    .order_by(InvestigationRun.created_at.desc())
+    .limit(1)
+    .correlate_except(InvestigationRun)
+    .scalar_subquery()
+)
+Investigation.overall_status = column_property(
+    case((_newest_run.is_(None), Investigation.status), (_newest_run == "running", "processing"), else_=_newest_run)
+)

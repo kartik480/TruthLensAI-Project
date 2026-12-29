@@ -5,16 +5,37 @@ About 6 minutes. Rehearsed in a browser on 29 December 2026, on a copy of the da
 ## Before the demo
 
 1. Connect to the internet, and check that `backend/.env` contains the Tavily and Google Fact Check keys. Never show this file on screen.
-2. Start both parts:
+2. Start both parts in two PowerShell windows:
 
    ```powershell
-   cd backend;  .venv\Scripts\python -m uvicorn app.main:app --port 8010
-   cd frontend; npm run dev
+   # Window 1
+   cd "D:\TruthLensAI(Project)\backend"
+   $env:HF_HUB_OFFLINE = "1"
+   .venv\Scripts\python -m uvicorn app.main:app --port 8010
    ```
 
-3. Open http://localhost:5173. The bottom left corner should say "API connected".
-4. **Run every example once beforehand.** This loads the models and leaves a finished run to show if the network fails. In rehearsal, the first run with a photo and two claims took 42 seconds, and a video or audio file with one claim about 16 seconds.
+   ```powershell
+   # Window 2
+   cd "D:\TruthLensAI(Project)\frontend"
+   npm run dev
+   ```
+
+   Leave out the `HF_HUB_OFFLINE` line until every example has run once on that computer. Otherwise missing models cannot download.
+
+3. Open **http://localhost:5173** (`127.0.0.1:5173` does not work). The bottom left corner should say "API connected".
+4. **Run every example once beforehand.** This loads the models and leaves a finished run to show if the network fails. **Allow about one minute per example.**
 5. After that, do not restart the backend. Models load again after a restart.
+
+Measured on 29 December 2026 on the RTX 3050 laptop, from "Start investigation" to the finished report:
+
+| Example | Time |
+|---|---|
+| Photo with two claims | 35, 43 and 58 seconds |
+| Video with one claim | 19 and 43 seconds |
+| Audio with one claim | 9 and 26 seconds |
+| Photo with one claim, no internet | 136 seconds, or 26 seconds with `HF_HUB_OFFLINE=1` |
+
+Times vary because each run searches live sources, and those answer at different speeds.
 
 Your real database holds no investigations yet. The app adds to it and never deletes from it. Backups are in `storage/`.
 
@@ -42,7 +63,7 @@ Try each claim beforehand. Some true claims end as "Not enough evidence to decid
 
 | Problem | Do |
 |---|---|
-| No internet | Open the finished example. New runs end as "partial" and say why |
+| No internet | Open the finished example. New runs end as "Partial", and the step list says why |
 | Research is slow | Continue with the finished example |
 | "Waiting to start" | Another investigation is still running. They run one at a time |
 | "Cannot reach the TruthLens API" | Start the backend again. Unfinished runs continue by themselves |

@@ -78,7 +78,7 @@ def get_evidence_frame(evidence_id: str, index: int, db: Session = Depends(get_d
 @router.get("/stats", response_model=StatsOut)
 def stats(db: Session = Depends(get_db)):
     by_status = dict(
-        db.execute(select(Investigation.status, func.count()).group_by(Investigation.status)).all()
+        db.execute(select(Investigation.overall_status, func.count()).group_by(Investigation.overall_status)).all()
     )
     by_kind = dict(db.execute(select(Evidence.kind, func.count()).group_by(Evidence.kind)).all())
     return StatsOut(
@@ -86,6 +86,7 @@ def stats(db: Session = Depends(get_db)):
         pending=by_status.get("pending", 0),
         processing=by_status.get("processing", 0),
         completed=by_status.get("completed", 0),
+        partial=by_status.get("partial", 0),
         failed=by_status.get("failed", 0),
         images_flagged=db.scalar(
             select(func.count()).where(

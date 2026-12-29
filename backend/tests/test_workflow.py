@@ -1,11 +1,13 @@
+from datetime import datetime
 from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import delete
 
 from app.agents import workflow
 from app.cef import fusion
-from app.database.models import InvestigationRun
+from app.database.models import Investigation, InvestigationRun
 from app.database.session import SessionLocal
 from app.main import app
 from app.models.audio import speech
@@ -38,6 +40,14 @@ def supported(script, stance):
         hit("https://reuters.com/tower", "The Eiffel Tower in Paris was finished in 1889 for the World Fair.", title="Tower opens at the fair"),
         hit("https://bbc.co.uk/tower", "Builders finished the Eiffel Tower, completed 1889 Paris, after joining 18,000 iron pieces over two years.", title="How it was built"),
     ]
+
+
+def shown(run):
+    """The status that people see for the investigation of this run, in its page and in the list."""
+    i = run["investigation_id"]
+    page = client.get(f"/api/investigations/{i}").json()["status"]
+    assert next(x for x in client.get("/api/investigations").json() if x["id"] == i)["status"] == page
+    return page
 
 
 def step(run, key):
@@ -186,7 +196,7 @@ def test_full_workflow(fake_media, fake_detector, providers, fake_nlp):  # noqa:
     fake_detector.update(verdict="likely_not_ai", probability=0.01)
     supported(providers, fake_nlp)
     run = investigate(("a.png", encode(photo())), ("b.wav", wav()), claim=TOWER)
-    assert run["status"] == "completed", run["trace"]
+    assert run["status"] == shown(run) == "completed", run["trace"]
     assert [s["key"] for s in run["trace"]] == list(workflow.FUNCTIONS)
     r = run["report"]
     assert r["claims"][0]["outcome"] == "supported"
@@ -214,7 +224,7 @@ def test_provider_failure_is_retried_then_reported(providers, monkeypatch):  # n
     calls = []
     monkeypatch.setitem(research.PROVIDERS, "web", lambda q: calls.append(q) or (_ for _ in ()).throw(TimeoutError()))
     run = investigate(claim=TOWER)
-    assert run["status"] == "partial"
+    assert run["status"] == shown(run) == "partial"
     assert (step(run, "source_research")["status"], step(run, "source_research")["attempt"]) == ("partial", 2)
     assert calls and run["report"]["fusion"]["assessment"]["label"] == "insufficient_evidence"
     assert run["report"]["sources"] == []
@@ -235,14 +245,14 @@ def test_failed_agent_is_retried_within_the_limit(fake_media, monkeypatch):
     monkeypatch.setitem(workflow.FUNCTIONS, "provenance", lambda *a: seen.append(1) or 1 / 0)
     seen.clear()
     run = investigate(("a.png", PNG))
-    assert run["status"] == "partial" and len(seen) == workflow.MAX_ATTEMPTS
+    assert run["status"] == shown(run) == "partial" and len(seen) == workflow.MAX_ATTEMPTS
     assert step(run, "provenance")["status"] == "failed" and run["report"]
 
 
 def test_failed_reasoning_gives_no_report(fake_media, monkeypatch):
     monkeypatch.setattr(fusion, "fuse", lambda *a: 1 / 0)
     run = investigate(("a.png", PNG))
-    assert run["status"] == "failed" and run["report"] is None
+    assert run["status"] == shown(run) == "failed" and run["report"] is None
     assert client.get(f"/api/runs/{run['id']}/report.html").status_code == 409
 
 
@@ -324,3 +334,22 @@ def wav_samples():
     import numpy as np
 
     return np.sin(np.arange(16000) / 9).astype(np.float32)
+
+
+def test_shown_status_follows_the_newest_run_without_changing_saved_data(fake_media):
+    before = client.get("/api/stats").json()
+    created = upload(("a.png", PNG)).json()
+    finish_analysis()
+    run = {"investigation_id": created["id"]}
+    assert shown(run) == "completed"  # saved before runs existed: the stored status still counts
+    for minute, status, expected in [(1, "partial", "partial"), (2, "failed", "failed"), (3, "completed", "completed"), (4, "running", "processing"), (0, "failed", "processing")]:
+        with SessionLocal() as db:
+            db.add(InvestigationRun(investigation_id=created["id"], status=status, created_at=datetime(2026, 12, 29, 10, minute)))
+            db.commit()
+        assert shown(run) == expected
+        after = client.get("/api/stats").json()
+        assert after[expected] == before[expected] + 1 and after["total"] == before["total"] + 1
+    with SessionLocal() as db:
+        assert db.get(Investigation, created["id"]).status == "completed"
+        db.execute(delete(InvestigationRun).where(InvestigationRun.investigation_id == created["id"]))
+        db.commit()

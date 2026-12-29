@@ -52,20 +52,27 @@ Milestone status and next steps: [execution tracker](docs/48-hour-execution-trac
 
 ## Setup
 
-Requires Python 3.11 to 3.13 and Node 22.22 or newer (react-router 8 needs 22.22).
-The system drive is nearly full, so temporary files and caches go to D:.
+**Python 3.11 (64-bit) on Windows is the version this project is developed and tested with** (3.11.15). The main packages also publish files for
+3.12 and 3.13, but the project has not been tested on them. Node must be 22.22 or newer (react-router 8 needs it); use a 22.x or 24.x release.
+
+These steps have not been tried on a fresh computer yet. Run them from the project folder. The first line sends temporary files to D:
+because the system drive of the development laptop is nearly full. Change it or leave it out on other computers.
 
 ```powershell
 $env:TMP = "D:\TruthLensAI\tmp"; $env:TEMP = $env:TMP; mkdir -Force $env:TMP
 cd backend
-py -3.13 -m venv .venv
+py -3.11 -m venv .venv
 .venv\Scripts\python -m pip install --no-cache-dir -r requirements.txt
 copy .env.example .env      # then add API keys if you have them
 cd ..\frontend
 npm install --cache .npm-cache
 ```
 
-Models download on first use into `storage/models` (inside the project, so on D:):
+### Models
+
+The app downloads its models from Hugging Face the first time each one is needed, into `storage/models` (inside the project). No account
+or key is needed. Allow about 3.3 GB and a stable connection, and run one image, one video or audio file and one claim to fetch them all.
+You can also copy `storage/models` from a computer that already has them.
 
 | Model | Size | Used for | Runs on |
 |---|---|---|---|
@@ -79,14 +86,43 @@ Models download on first use into `storage/models` (inside the project, so on D:
 
 ## Run
 
-In two terminals:
+Use two PowerShell windows, both opened in the project folder.
 
 ```powershell
-cd backend;  .venv\Scripts\python -m uvicorn app.main:app --port 8010 --reload --reload-dir app
-cd frontend; npm run dev
+# Window 1: backend
+cd backend
+.venv\Scripts\python -m uvicorn app.main:app --port 8010
 ```
 
-Open http://localhost:5173. API docs: http://127.0.0.1:8010/docs
+```powershell
+# Window 2: frontend
+cd frontend
+npm run dev
+```
+
+Open http://localhost:5173 (`127.0.0.1:5173` does not work). API docs: http://127.0.0.1:8010/docs.
+While changing backend code, add `--reload --reload-dir app` to the first command.
+
+### `HF_HUB_OFFLINE`
+
+Run `$env:HF_HUB_OFFLINE = "1"` in window 1 before the backend command to stop the app from contacting Hugging Face. Claim research still
+uses the internet.
+
+- **Use it** for demos and poor connections, once every model has been downloaded. Without it, a run with no internet took 136 seconds
+  instead of 26, because the app kept retrying Hugging Face.
+- **Do not use it** on a new computer, or after deleting `storage/models`: missing models cannot download.
+  To undo it, run `Remove-Item Env:HF_HUB_OFFLINE` and start the backend again.
+
+## Troubleshooting (Windows)
+
+| Problem | What to do |
+|---|---|
+| `py -3.11` finds no Python | Run `py -0` to list the installed versions. Install 64-bit Python 3.11 from python.org, then open a new PowerShell window |
+| Backend: port 8010 is already in use | Close the older backend window. To find the program: `Get-NetTCPConnection -LocalPort 8010 -State Listen \| Select-Object OwningProcess`, then `Get-Process -Id <number>`. Keep port 8010, because the frontend expects it |
+| Frontend: port 5173 is already in use | Close the older frontend window. The same command with 5173 finds the program |
+| A model is missing or its download stopped | Remove `HF_HUB_OFFLINE` as shown above, check the internet connection and free disk space, start the backend and run the example again |
+| A research provider is unavailable | Check the internet connection and the keys in `backend/.env`, start the backend again, then choose "Run again". A provider without a key is skipped and named in the claim report |
+| An investigation shows "Partial" | At least one step could not finish, often because a provider did not answer. The step list shows which one. The other findings are still valid. Choose "Run again" to retry |
 
 ## Test
 

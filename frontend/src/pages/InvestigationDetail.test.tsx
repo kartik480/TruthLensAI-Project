@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import type { InternalAxiosRequestConfig } from 'axios'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, expect, test } from 'vitest'
@@ -75,3 +75,15 @@ test('a dropped request during a running investigation recovers by itself', asyn
   await screen.findByText('Media may not belong with the claim', {}, { timeout: 8000 })
   expect(calls).toBe(3)
 }, 10_000)
+
+test.each([['completed', 'Completed'], ['partial', 'Partial'], ['failed', 'Failed'], ['running', 'Processing']])('a %s run is labelled %s, even if the files are done', async (status, label) => {
+  serve([{ id: 'r1' }])
+  const normal = http.defaults.adapter as (config: InternalAxiosRequestConfig) => Promise<{ data: unknown }>
+  http.defaults.adapter = (async (config: InternalAxiosRequestConfig) => {
+    const response = await normal(config)
+    return config.url === '/runs/r1' ? { ...response, data: { ...run, status } } : response
+  }) as typeof http.defaults.adapter
+  const header = (await screen.findByRole('heading', { name: 'Investigation' })).closest('header')!
+  await screen.findByText('Media may not belong with the claim')
+  await within(header).findByText(label)
+})

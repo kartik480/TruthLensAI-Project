@@ -43,6 +43,7 @@ export function StatusLabel({ status }: { status: Investigation['status'] }) {
     pending: [Clock, 'text-pending', 'Pending'] as const,
     processing: [LoaderCircle, 'text-accent animate-spin', 'Processing'] as const,
     completed: [CheckCircle2, 'text-ok', 'Completed'] as const,
+    partial: [AlertTriangle, 'text-pending', 'Partial'] as const,
     failed: [XCircle, 'text-danger', 'Failed'] as const,
   }[status]
   return (

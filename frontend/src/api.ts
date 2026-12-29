@@ -15,7 +15,7 @@ export interface Evidence {
 export interface Investigation {
   id: string
   claim: string | null
-  status: 'pending' | 'processing' | 'completed' | 'failed'
+  status: 'pending' | 'processing' | 'completed' | 'partial' | 'failed'
   created_at: string
   evidence: Evidence[]
 }
@@ -245,6 +245,7 @@ export interface Stats {
   pending: number
   processing: number
   completed: number
+  partial: number
   failed: number
   images_flagged: number
   evidence_by_kind: Record<Kind, number>

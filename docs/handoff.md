@@ -1,5 +1,7 @@
 # Handoff: continuing on the gaming laptop
 
+> **Historical notes from 2026-12-23.** Setup was corrected on 2026-12-29. For current setup, launch commands and troubleshooting, use the [README](../README.md).
+
 State on 2026-12-23: milestone 3 (claim engine) is committed on `main`; milestone 2 is tag `milestone-2`.
 Details: [milestone-3-notes.md](milestone-3-notes.md), [architecture.md](architecture.md), [api.md](api.md).
 
@@ -18,11 +20,11 @@ Not in git, so recreate or copy by hand: `backend/.env` (API keys), `storage/` (
 
 ## Setup
 
-Python 3.11 to 3.13, Node 22.22 or newer (react-router 8 needs it), an NVIDIA driver for CUDA 12.8.
+Python 3.11 (the tested version on Windows), Node 22.22 or newer (react-router 8 needs it), an NVIDIA driver for CUDA 12.8.
 
 ```powershell
 cd backend
-py -3.13 -m venv .venv
+py -3.11 -m venv .venv
 .venv\Scripts\python -m pip install --no-cache-dir -r requirements.txt
 copy .env.example .env      # add TRUTHLENS_TAVILY_API_KEY and TRUTHLENS_GOOGLE_FACTCHECK_API_KEY
 .venv\Scripts\python -c "import torch; print(torch.cuda.is_available())"   # expect True
@@ -31,7 +33,7 @@ npm install
 ```
 
 If the system drive is small, set `$env:TMP` and `$env:TEMP` to a folder on the larger drive before `pip install`.
-Models download on first use into `storage/models` (about 550 MB in total).
+Models download on first use into `storage/models` (about 3.3 GB in total).
 
 ## Check it works
 

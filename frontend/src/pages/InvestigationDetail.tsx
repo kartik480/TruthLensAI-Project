@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import {
   errorMessage, formatDate, formatSize, isActive, isRunning, startRun, useApi, type ImageModel, type InvestigationDetail as Detail,
@@ -9,8 +9,14 @@ import MediaReport from '../components/MediaReport'
 import RunReport, { Steps } from '../components/RunReport'
 import { ErrorNote, Loading, PageHeader, Panel, StatusLabel, primaryButton } from '../components/ui'
 
-function Run({ id, again }: { id: string; again: () => void }) {
+type OnStatus = (status: Detail['status']) => void
+
+function Run({ id, again, onStatus }: { id: string; again: () => void; onStatus: OnStatus }) {
   const { data, error } = useApi<InvestigationRun>(`/runs/${encodeURIComponent(id)}`, isActive)
+  const status = data?.status
+  useEffect(() => {
+    if (status) onStatus(status === 'running' ? 'processing' : status)
+  }, [status, onStatus])
   if (error) return <ErrorNote>{error}</ErrorNote>
   if (!data) return <Loading />
   return (
@@ -27,7 +33,7 @@ function Run({ id, again }: { id: string; again: () => void }) {
   )
 }
 
-function Runs({ investigationId }: { investigationId: string }) {
+function Runs({ investigationId, onStatus }: { investigationId: string; onStatus: OnStatus }) {
   const [params, setParams] = useSearchParams()
   const { data, error } = useApi<RunSummary[]>(`/runs?investigation_id=${encodeURIComponent(investigationId)}`)
   const [failure, setFailure] = useState<string>()
@@ -43,7 +49,7 @@ function Runs({ investigationId }: { investigationId: string }) {
   return (
     <>
       {failure && <ErrorNote>{failure}</ErrorNote>}
-      {error ? <ErrorNote>{error}</ErrorNote> : !data ? <Loading /> : id ? <Run key={id} id={id} again={start} /> : (
+      {error ? <ErrorNote>{error}</ErrorNote> : !data ? <Loading /> : id ? <Run key={id} id={id} again={start} onStatus={onStatus} /> : (
         <Panel title="Investigation">
           <p className="mb-3 text-sm text-muted">Not investigated yet. This checks the files, researches the claim and combines the findings.</p>
           <button className={primaryButton} onClick={start}>Start investigation</button>
@@ -57,11 +63,14 @@ export default function InvestigationDetail() {
   const { id } = useParams()
   const { data, error } = useApi<Detail>(`/investigations/${encodeURIComponent(id!)}`, isRunning)
   const model = useApi<ImageModel>('/models/image')
+  // The run on screen decides the label: it can be older than the newest one, or just restarted.
+  const [shown, setShown] = useState<Detail['status']>()
+  useEffect(() => setShown(undefined), [id])
   if (error) return <ErrorNote>{error}</ErrorNote>
   if (!data) return <Loading />
   return (
     <>
-      <PageHeader title="Investigation" action={<StatusLabel status={data.status} />}>
+      <PageHeader title="Investigation" action={<StatusLabel status={shown ?? data.status} />}>
         <span className="font-mono text-xs break-all">{data.id}</span>
         <span className="block">Opened {formatDate(data.created_at)}</span>
       </PageHeader>
@@ -71,7 +80,7 @@ export default function InvestigationDetail() {
             <p className="text-sm break-words whitespace-pre-wrap">{data.claim}</p>
           </Panel>
         )}
-        <Runs investigationId={data.id} />
+        <Runs investigationId={data.id} onStatus={setShown} />
         {data.evidence.length > 0 && (
           <Panel title="Files">
             <ul className="divide-y divide-line">

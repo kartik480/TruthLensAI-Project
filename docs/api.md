@@ -11,7 +11,7 @@ No authentication: keep the server bound to 127.0.0.1. POST bodies need a `Conte
 | `POST /investigations` | Multipart `claim` and `files`. 201. Images are queued for analysis. Claims are stored, not researched |
 | `GET /investigations`, `GET /investigations/{id}` | List (newest 200) and detail with image findings |
 | `GET /evidence/{id}/image` | The uploaded image |
-| `GET /stats` | Counts by status and media type |
+| `GET /stats` | Counts by status and media type. `partial` counts investigations whose newest run is partial |
 | `GET /models/image`, `GET /models/text` | Model cards |
 
 ## Claim Intelligence Engine (milestone 3)
@@ -62,3 +62,6 @@ Invoke-RestMethod "http://127.0.0.1:8010/api/claim-runs/$($run.id)/assessment"
 | `GET /models/image-claim`, `/models/video`, `/models/audio` | Model cards with limits |
 
 A run ends as `completed`, `partial` (one or more agents could not finish) or `failed`.
+
+The `status` of an investigation follows its newest run (`processing` while it runs). Without a run, it is the status of the file or
+claim processing.

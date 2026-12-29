@@ -74,7 +74,7 @@ and it cites evidence as `[E1]`, `[E2]`, which match the evidence positions in t
 A missing API key is not a failure: the provider is reported as `not_configured` and named in the limitations.
 A timeout or error is a failure: the run is `failed`, each affected assessment has `research_complete: false`,
 and what other providers found is kept. Investigations with files keep the media workflow's status;
-the claim status is on the run. Research interrupted by a restart is resumed and its partial evidence replaced.
+the claim status is on the run. This is the stored status: once an agent run exists, the API shows the status of the newest run instead. Research interrupted by a restart is resumed and its partial evidence replaced.
 
 ## Data
 
