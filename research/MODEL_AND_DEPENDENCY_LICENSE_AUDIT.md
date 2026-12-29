@@ -80,7 +80,7 @@ Read from `package-lock.json`. Nearly all are MIT, ISC, BSD or Apache-2.0. React
 | Service | Note |
 |---|---|
 | Wikipedia | Text is CC BY-SA. Reports show short excerpts with a link to the page |
-| Tavily, Google Fact Check | Each has its own terms, which were not reviewed. UNVERIFIED |
+| Tavily, Google Fact Check | Terms read on 29 December 2026. Open questions remain: [search service terms](../docs/ATTRIBUTION.md#search-service-terms) |
 | Source excerpts | They belong to their publishers. Reports show short passages with links |
 
 ## Model credits

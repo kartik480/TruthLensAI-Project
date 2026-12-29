@@ -50,6 +50,8 @@ In Chrome, with live sources and a temporary database. Times are from start to f
 
 **Compared with earlier runs:** the four demo files gave the same assessments and the same number of sources. Only the times changed.
 
+**Final rehearsal, later the same day:** `ai.jpg` was replaced by `ai_valley_hidream.webp`. All four examples completed with no provider error, and all four were still there after a backend restart. Camel 45 s, waterfall 20 s and speech 10 s gave the same results as above. The new image took under 1 s: "Media shows signs of being AI-generated", over 98%. It is an easy case and says nothing about accuracy.
+
 The "Failed" label was checked in the browser with a failed run written into the temporary database. A real failure is covered by automated tests.
 
 Backend logs showed no errors, and neither API key appeared in the logs or the downloaded report. The checksums of the real database and the demo files did not change.
@@ -88,9 +90,10 @@ No blocking software problem is known.
 - [x] Tests and build pass
 - [x] Four demo cases, outage and recovery checked in the browser
 - [x] Presentation guide, backup plan and model credits written
-- [x] Changes approved for commit and push
-- [ ] Copy the demo files and the research backup to a USB stick or external drive
-- [ ] Replace `waterfall.webm` and `ai.jpg` with your own media, and test them
+- [x] Code and tests committed and pushed (`1a3362d`)
+- [ ] Copy the demo files, the research backup and the saved report to a USB stick or external drive, and compare checksums
+- [x] Licence of `waterfall.webm` found: CC BY 4.0, credit required
+- [x] `ai.jpg`, which must not be shown in public, replaced in the demo by `ai_valley_hidream.webp` (CC0) and tested
 - [ ] Run every example on the presentation laptop and save one report to the USB stick
-- [ ] Put the model and media credits in the submission
+- [ ] Put the [credits](ATTRIBUTION.md) in the submission
 - [ ] Practise once on the projector

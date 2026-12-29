@@ -14,7 +14,7 @@ Misleading posts mix true and false parts. The photo may be real while the capti
 
 - An AI-image detector cannot tell whether a claim is true.
 - **AI-generated does not mean false, and a real photo does not make a claim true.**
-- Detectors make mistakes. Ours wrongly flags 10.9% of real Reddit images, so its score is a hint, not proof.
+- Detectors make mistakes. In our Reddit test ours wrongly flagged 10.9% of real images, so its score is a hint, not proof.
 - A single number hides disagreement between checks.
 
 ## 4. The solution
@@ -50,7 +50,7 @@ A claim counts as supported or contradicted only with one primary source, or wit
 
 | Check | Result | Trust |
 |---|---|---|
-| AI-image detector, 1,250 Reddit images | Flags 65.5% of AI images and 10.9% of real ones | Measured |
+| AI-image detector, 1,250 Reddit images | Flagged 65.5% of AI images and 10.9% of real ones | Measured on one sample. Not a rate for AI images in general |
 | Claims | 43 of 50 correct. On researched claims, 35 of 42 | **Provisional.** No person has checked the labels |
 | Image-claim match, 91 photos | 100% of own captions related, 94.6% of wrong captions unrelated | Small, easy development check |
 | Video, 2 test clips | 0 of 12 frames flagged in the real-image clip, 8 of 12 in the AI-image clip | Far too small for an accuracy figure |
@@ -67,7 +67,7 @@ Have finished runs open in other tabs. Commands and fallbacks: [FINAL_DEMO_BACKU
 3. Show the assessment, "Sources contradict the claim", and "Why this is uncertain".
 4. Open one contradicting source. It gives 1889.
 5. Click the Eiffel Tower claim in the evidence graph.
-6. Show the AI image result: "69% is below our 80% cut-off, so we say inconclusive." If you use your own AI image, use its real result.
+6. Show the AI image result (`ai_valley_hidream.webp`): "This picture is AI-generated and the app flags it. It's an easy case. In our test on one sample of Reddit images it flagged 65.5% of the AI ones, and other images may give other results. So we call this a sign, not proof."
 7. Download the report.
 
 Show video and audio only if asked.
@@ -92,7 +92,7 @@ Show video and audio only if asked.
 
 | Question | Answer |
 |---|---|
-| How accurate is it? | "It depends on the part. The image detector flags 65.5% of AI images from Reddit and wrongly flags 10.9% of real ones. Claims scored 43 of 50, but no person has checked those labels. We have no figure for the whole system." |
+| How accurate is it? | "It depends on the part. In one test on 1,250 Reddit images, the image detector flagged 65.5% of the AI images and wrongly flagged 10.9% of the real ones. Other images may give other results. Claims scored 43 of 50, but no person has checked those labels. We have no figure for the whole system." |
 | Does it detect deepfakes? | "It looks for signs of AI generation in single frames. It doesn't examine motion or lip sync, and we haven't tested face swaps." |
 | Can it catch cloned voices? | "Not reliably. It missed all 40 modern AI voices we tested, so it never calls a voice genuine." |
 | Why is an AI image "inconclusive"? | "We flag at 80% or more. In between, we say we are not sure, because accusing a real photo does harm." |
@@ -105,7 +105,7 @@ Show video and audio only if asked.
 | Where did the claim engine fail? | "Seven of 50. It called no false claim supported. It wrongly contradicted one claim, about a pumpkin in Kerala, because it read stories about other pumpkins." |
 | What if a search service is down? | "The run is marked Partial and the report names the service. We tested that with all three blocked." |
 | What about privacy? | "Files stay on the computer. The claim text goes to the search services." |
-| Can it be used commercially? | "Our code is Apache-2.0 and the models are MIT or Apache-2.0. Some training data has non-commercial terms, so we would get legal advice first." |
+| Can it be used commercially? | "Our code is Apache-2.0 and the models are MIT or Apache-2.0. Some training data has non-commercial terms, and the search services limit how results are stored and shown. We would settle both first." |
 | Can it scale? | "Not yet. It runs one investigation at a time and has no login. Those come first." |
 
 If you don't know: "We haven't measured that, so I won't guess."

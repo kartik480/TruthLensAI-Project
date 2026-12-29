@@ -7,7 +7,7 @@ each item, researches the claim in real sources, combines the findings and build
 The video check looks at single frames, and the audio check missed all 40 modern AI voices tested. What is tested and what is not:
 [evaluation summary](research/FINAL_EVALUATION_SUMMARY.md), [research report](research/FINAL_RESEARCH_REPORT.md),
 [final architecture](docs/FINAL_SYSTEM_ARCHITECTURE.md), [demo guide](docs/FINAL_DEMO_GUIDE.md),
-[submission readiness](docs/FINAL_SUBMISSION_READINESS_REPORT.md), [licence audit](research/MODEL_AND_DEPENDENCY_LICENSE_AUDIT.md),
+[submission readiness](docs/FINAL_SUBMISSION_READINESS_REPORT.md), [licence audit](research/MODEL_AND_DEPENDENCY_LICENSE_AUDIT.md), [credits](docs/ATTRIBUTION.md),
 [reproducibility](research/REPRODUCIBILITY_AND_EVIDENCE_REPORT.md), [completion report](docs/FINAL_COMPLETION_REPORT.md),
 [human review guide](research/HUMAN_REVIEW_GUIDE.md).
 
