@@ -55,21 +55,6 @@ Macro F1 over these four labels: 87.6%. No claim is labelled `mixed`, so every `
 | prediction | 3 of 3 |
 | unclear (a question) | 1 of 1 |
 
-## Providers
-
-"Qualifying" passages come from recognised sources and take a side, so they can affect the verdict. The last column replays
-the decision rules on the stored evidence with that provider's passages removed (43 of 50 with all three).
-
-| Provider | Searches that found something | Failures | Qualifying passages | Correct without it |
-|---|---:|---:|---:|---:|
-| Web (Tavily) | 42 of 42 | 0 | 203 | 14 of 50 |
-| Wikipedia | 41 of 42 | 0 | 86 | 42 of 50 |
-| Google Fact Check | 3 of 42 | 0 | 0 | 43 of 50 |
-
-- **The engine depends on web search.** Wikipedia alone never satisfies the rules, because a verdict needs a primary source or a strong one.
-- **Fact Check contributed nothing to any verdict here.** Its 7 passages were context only. These are textbook facts that
-  fact-checkers rarely review, so this says little about its value on viral claims.
-
 ## Processing time and hardware
 
 | | |
@@ -131,6 +116,7 @@ After any change, measure on new claims. Tuning on these 50 and then reporting o
 - **Some claims also appear in the backend tests,** so the set is not fully independent.
 - **Only wrong answers were traced.** Correct answers may include misread passages too.
 - **Search results change,** so a new run may differ.
+- **A comparison of the search providers was removed** on 29 December 2026, because a provider's terms may not allow publishing it. No score changed.
 
 ## Reproduce
 

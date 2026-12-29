@@ -77,13 +77,13 @@ Read on 29 December 2026. These are the clauses that affect this project, not a 
 **Still unresolved:**
 
 - **Google:** the app saves fact-check excerpts in its database and shows them in reports. Whether that is allowed was not settled. In the four demo examples, Google returned no results.
-- **Tavily:** the [evaluation report](../research/results/provisional_evaluation_report.md#providers) compares search results by provider. Ask Tavily whether that counts as performance information.
+- **Tavily:** a comparison of search providers was removed from the [evaluation report](../research/results/provisional_evaluation_report.md) on 29 December 2026. Older versions in the Git history still contain it. Ask Tavily whether that is a problem.
 - Settle both before offering the app to the public or selling it.
 
 ## Unresolved items
 
 1. `ai.jpg`: replaced in the demo. Do not show or share it.
 2. OpenFakeTiny and the LibriSpeech sample: no licence on their own pages.
-3. Google Fact Check: saving and showing its results. Tavily: the published provider comparison.
+3. Google Fact Check: saving and showing its results. Tavily: the provider comparison in the Git history.
 4. Windows voice: its terms do not mention recordings.
 5. Training data of several models, some of it non-commercial. Get advice before commercial use.
