@@ -38,19 +38,77 @@ Row numbers are lines in `claim_eval.csv`.
 
 Also look closely at row 5 ("Gustave Eiffel was born in Germany in 1832"): the year is right and the country is wrong.
 
-## Checklist for each claim
+## How to run the review
 
-1. Open `claim_review.html` in a browser.
-2. Read the claim **before** looking at the label or at what the app answered.
-3. Find a reliable source yourself, not one the app returned. Use a primary source if possible.
-4. Choose the label: supported, contradicted, inconclusive or not verifiable.
-5. Save the source address and the date you read it.
-6. Mark the row as checked only if you did steps 2 to 5.
-7. Leave it pending if you are unsure, and write down why.
+This part is for the organiser. **Do not send this guide to a reviewer**, because the table above shows the AI's labels. Send [REVIEWER_A.md](review/REVIEWER_A.md) or [REVIEWER_B.md](review/REVIEWER_B.md) instead.
 
-If possible, have a second person check the 11 uncertain rows without seeing the first answer. If any label changes, report the old and new results side by side.
+**Step 1. Agreement.** Send each person [review/RULES.md](review/RULES.md) and their own part of [review/REVIEWER_AGREEMENT.md](review/REVIEWER_AGREEMENT.md). Wait until both parts come back complete.
 
-**Time:** plan about two to three minutes a claim, so roughly two hours.
+**Step 2. Register.** Run these in PowerShell, in the project folder. Reviewer A is not blind. For Reviewer B, use `no` only if all four exposure answers are "no". Otherwise use `yes`. The flag is stored with every log entry and shown in the results.
+
+```powershell
+$py = "backend/.venv/Scripts/python"
+& $py research/review/review.py reviewer R1 --name "Name of reviewer A" --seen-ai-labels yes
+& $py research/review/review.py reviewer R2 --name "Name of reviewer B" --seen-ai-labels no
+```
+
+**Step 3. Practice.** Make one page for each person:
+
+```powershell
+"R1", "R2" | ForEach-Object { & $py research/review/review.py build practice $_ }
+```
+
+Import each `practice-independent-R1.json` and `practice-independent-R2.json` file as shown below. Practice answers go into their own log and never into the real results. Answer questions about the rules, but do not discuss the claims: some of them come back in the real review. This is the last moment to change a rule. If one changes, both people must confirm the agreement again.
+
+**Step 4. Real review.** Only when both have finished the practice:
+
+```powershell
+"R1", "R2" | ForEach-Object { & $py research/review/review.py build claims $_; & $py research/review/review.py build passages $_ }
+```
+
+The pages are in `research/datasets/review/pages/`. Give each person only their own pages and their own sheet. Reviewer B does not need the project.
+
+### Keeping the two reviews apart
+
+- Each person's answers come back in their own file. Keep both sets of files unchanged.
+- The import command adds them to one log for claims and one for passages. Every entry carries the reviewer's code. The logs can be read, so **neither reviewer may open them, and nobody may push the claims log to GitHub, until both have finished**.
+- If you are a reviewer as well as the organiser, finish your own review before you open or import Reviewer B's files.
+
+### Recording and preserving answers
+
+```powershell
+& $py research/review/review.py import "$HOME/Downloads/claims-independent-R1.json"
+& $py research/review/review.py status
+& $py research/review/review.py verify
+```
+
+Import each file you receive. Only new or changed answers are added, and the earlier version stays in the log. Changes made in the page before an import are not recorded.
+
+After each import, copy these to a USB drive or another computer: the downloaded files, `research/review/claims.log.jsonl` and the whole folder `research/datasets/review/`. Git ignores that folder, so it is the only copy of the names, passage answers and reports.
+
+### After both have finished
+
+```powershell
+& $py research/review/review.py agreement claims
+& $py research/review/review.py report claims
+& $py research/review/review.py discuss claims
+```
+
+1. `report` lists different labels, uncertain answers, missing evidence and disagreements about source quality. It does not choose an answer.
+2. Settle each item together on the page that `discuss` makes, then import the downloaded file. Unsettled items stay pending and block the release.
+3. Do the same for `passages`.
+4. Freeze both sets and score the app's saved answers:
+
+```powershell
+& $py research/review/review.py release claims 1.0.0
+& $py research/review/review.py release passages 1.0.0
+& $py research/experiments/eval_passages.py --release research/releases/claims-v1.0.0 --out research/results/claims_v1.json
+& $py research/experiments/eval_passages.py --release research/releases/passages-v1.0.0 --out research/results/passages_v1.json
+```
+
+The old results are not changed. These 50 claims were already used to study the app's errors, so **the new score is not an independent test**.
+
+With only one reviewer, add `--one-person` to `discuss`, `import` and `release`. The result is then marked "checked by one person, not validated".
 
 # Part 2: the 120 candidate images
 

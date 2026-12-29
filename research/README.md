@@ -114,3 +114,9 @@ Limits of the set itself:
 - The facts are famous and easy; there is no "mixed" row and no recent news. Good results would not carry over to real posts.
 - With 18 rows per main label, one error moves that label's accuracy by 5.6 points.
 - Report results for verifiable claims apart from opinions and predictions (`by_category`), which never reach research.
+
+## Human review of claims and passages
+
+`review/review.py` records what two people decide about the 50 claims and 389 saved evidence passages.
+`experiments/eval_passages.py` then scores the app's saved answers against those labels, offline. **No review has been
+done yet.** Steps: [HUMAN_REVIEW_GUIDE.md](HUMAN_REVIEW_GUIDE.md).

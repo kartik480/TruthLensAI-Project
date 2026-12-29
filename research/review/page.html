@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>TruthLens review</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { font: 17px/1.55 system-ui, sans-serif; color: #17202e; background: #f5f6f8; margin: 0; }
+  main { max-width: 46rem; margin: 0 auto; padding: 1rem 1rem 4rem; }
+  header { position: sticky; top: 0; z-index: 1; background: #fff; border-bottom: 1px solid #cfd5de; }
+  header div { max-width: 46rem; margin: 0 auto; padding: .6rem 1rem; display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
+  header strong { margin-right: auto; }
+  h1 { font-size: 1.35rem; line-height: 1.35; margin: 1rem 0; }
+  h2 { font-size: 1rem; margin: 1.5rem 0 .4rem; }
+  .box { background: #fff; border: 1px solid #cfd5de; border-radius: 6px; padding: 1rem; overflow-wrap: anywhere; }
+  .passage { white-space: pre-wrap; max-height: 55vh; overflow-y: auto; }
+  .small { font-size: .88rem; color: #4a5668; }
+  button, select, input, textarea { font: inherit; border: 1px solid #8b96a6; border-radius: 6px; padding: .45rem .7rem; background: #fff; color: inherit; max-width: 100%; }
+  button { cursor: pointer; } button:hover { background: #e9edf3; }
+  button.main { background: #17518c; border-color: #17518c; color: #fff; } button.main:hover { background: #0f3f70; }
+  :focus-visible { outline: 3px solid #d98200; outline-offset: 2px; }
+  textarea, .wide { width: 100%; }
+  fieldset { border: 0; padding: 0; margin: 0; } legend { font-weight: 600; margin: 1.4rem 0 .4rem; padding: 0; }
+  .choice { display: flex; gap: .6rem; align-items: baseline; padding: .35rem .5rem; border-radius: 6px; cursor: pointer; } .choice:hover { background: #e4e9f0; }
+  .source { margin-bottom: .8rem; display: grid; gap: .6rem; } .source label { display: grid; gap: .2rem; font-size: .92rem; }
+  .row { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; margin-top: 1rem; }
+  .problem { color: #a02314; font-weight: 600; min-height: 1.6em; }
+  mark { background: #ffe08a; }
+  details pre { white-space: pre-wrap; font: inherit; }
+</style>
+</head>
+<body>
+<header><div><strong id="where"></strong><button id="prev">Previous</button><button id="next">Next</button><button id="todo">Next unanswered</button></div></header>
+<main>
+  <details class="box" style="margin-top:1rem"><summary>Rules</summary><pre id="rules"></pre></details>
+  <div id="item"></div>
+  <h2>Save your work</h2>
+  <div class="box">
+    <p id="saved" class="small" role="status"></p>
+    <div id="people"></div>
+    <label class="choice"><input type="checkbox" id="mine"><span id="promise"></span></label>
+    <div class="row"><button id="download" class="main">Download answers</button><label class="small">Continue from a downloaded file: <input type="file" id="restore" accept=".json"></label></div>
+    <p class="small">Download after every session. Only finished answers are included. This page sends nothing anywhere.</p>
+  </div>
+</main>
+<script>
+const D = /*DATA*/null;
+const NAMES = {
+  supported: 'Supported', contradicted: 'Contradicted', mixed: 'Mixed: reliable sources disagree', inconclusive: 'Inconclusive: searched, not settled',
+  not_verifiable: 'Not verifiable: no evidence could settle it', cannot_decide: 'Cannot decide', exclude: 'Leave this item out',
+  direct_support: 'Direct support', indirect_support: 'Indirect support', direct_contradiction: 'Direct contradiction', indirect_contradiction: 'Indirect contradiction',
+  unrelated: 'Unrelated: another subject or event', insufficient: 'Insufficient: same subject, not settled',
+  heading_only: 'Heading only', joined_fragments: 'Joined fragments', quotes_claim: "Quotes someone's claim", outside_knowledge: 'I needed outside knowledge', opened_page: 'I opened the page',
+  official: 'Official', peer_reviewed: 'Peer-reviewed research', fact_checker: 'Fact-checker', established_news: 'Established news', reference: 'Reference work', preprint: 'Preprint', user_generated: 'User-generated', unknown: 'Other or unknown',
+  for: 'For the claim', against: 'Against the claim', looked: 'Only looked here',
+}
+const key = ['truthlens-review', D.dataset, D.reviewer, D.step, D.rules_sha256.slice(0, 12)].join(':')
+const isClaims = D.dataset === 'claims', isFinal = D.step === 'final'
+const $ = (id) => document.getElementById(id)
+let answers = {}, at = 0, storageWorks = true
+try { answers = JSON.parse(localStorage.getItem(key) || '{}') } catch { storageWorks = false }
+
+// Text is only ever set as text, never as HTML: titles and passages come from web pages.
+function el(tag, props = {}, ...children) {
+  const node = document.createElement(tag)
+  for (const [k, v] of Object.entries(props)) k.startsWith('on') ? node.addEventListener(k.slice(2), v) : k in node ? node[k] = v : node.setAttribute(k, v)
+  node.append(...children.filter((c) => c != null && c !== false))
+  return node
+}
+const flat = (t) => t.split(/\s+/).filter(Boolean).join(' ')
+const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10) }
+const blank = () => ({ decision: '', certainty: '', notes: '', sources: [], key_words: '', flags: [] })
+const answer = () => (answers[D.items[at].id] ??= blank())
+
+// The import command checks everything again; this only helps the reviewer notice gaps.
+function problem(a) {
+  if (!a?.decision) return 'Choose an answer.'
+  if (a.decision === 'exclude') return a.notes.trim() ? '' : 'Say why it is left out.'
+  if (isClaims) {
+    for (const s of a.sources) {
+      if (!s.stance || !s.type || !/^https?:\/\/[^\s/]+/.test(s.url.trim()) || !s.published.trim() || !s.read_on) return 'Finish every field of each source, or remove it.'
+      if (s.stance !== 'looked' && !s.quote.trim()) return 'Copy the exact words from each source.'
+    }
+    const need = { supported: ['for'], contradicted: ['against'], mixed: ['for', 'against'] }[a.decision] ?? []
+    for (const n of need) if (!a.sources.some((s) => s.stance === n)) return `Add a source ${n} the claim.`
+    if (a.decision === 'inconclusive' && !a.sources.length) return 'Add where you looked.'
+  } else if (D.polar.includes(a.decision) && !a.key_words) return 'Select the words that decided it.'
+  if (a.decision === 'not_verifiable' && !a.notes.trim()) return 'Explain in the notes why no reasonably available evidence could establish the claim or rule it out.'
+  if (!a.certainty) return 'Say whether you are sure.'
+  if (!a.notes.trim() && (isFinal || a.certainty === 'unsure' || ['cannot_decide', 'mixed'].includes(a.decision))) return 'Add a note.'
+  return ''
+}
+const finished = () => D.items.filter((i) => !problem(answers[i.id]))
+
+function changed() {
+  const a = answer()
+  a.decided_at = new Date().toISOString()
+  a.item_sha256 = D.items[at].sha256
+  try { localStorage.setItem(key, JSON.stringify(answers)); storageWorks = true } catch { storageWorks = false }
+  progress()
+}
+function progress() {
+  const done = finished().length
+  $('where').textContent = `${D.dataset[0].toUpperCase() + D.dataset.slice(1)}: ${at + 1} of ${D.items.length}`
+  $('saved').textContent = `${done} of ${D.items.length} finished. ` + (storageWorks ? 'Saved in this browser.' : 'This browser cannot save. Download your answers before closing the page.')
+  $('problem').textContent = answer().decision ? problem(answer()) || 'Finished.' : ''
+  $('prev').disabled = at === 0
+  $('next').disabled = at === D.items.length - 1
+}
+function choices(legend, name, options, value, set) {
+  return el('fieldset', {}, el('legend', {}, legend), ...options.map((o) => el('label', { className: 'choice' },
+    el('input', { type: 'radio', name, value: o, checked: value === o, onchange: () => { set(o); changed() } }), NAMES[o] ?? o)))
+}
+const field = (label, input) => el('label', {}, label, input)
+function picker(value, options, set) {
+  return el('select', { onchange: (e) => { set(e.target.value); changed() } }, el('option', { value: '' }, 'Choose'), ...options.map((o) => el('option', { value: o, selected: value === o }, NAMES[o])))
+}
+const typed = (tag, value, set, more = {}) => el(tag, { value, className: 'wide', oninput: (e) => { set(e.target.value); changed() }, ...more })
+
+function sourceForm(a) {
+  return el('div', {}, el('h2', {}, 'Sources you found'), ...a.sources.map((s, n) => el('div', { className: 'box source' },
+    field('This source is', picker(s.stance, ['for', 'against', 'looked'], (v) => { s.stance = v })),
+    field('Web address', typed('input', s.url, (v) => { s.url = v }, { type: 'url' })),
+    field('Exact words from the page', typed('textarea', s.quote, (v) => { s.quote = v }, { rows: 2 })),
+    field('Kind of source', picker(s.type, D.source_types, (v) => { s.type = v })),
+    field('Published (YYYY-MM-DD, YYYY-MM, YYYY or: none shown)', typed('input', s.published, (v) => { s.published = v })),
+    field('Date you read it', typed('input', s.read_on, (v) => { s.read_on = v }, { type: 'date' })),
+    field('How reliable is it, and why? (optional)', typed('input', s.reliability, (v) => { s.reliability = v })),
+    el('div', {}, el('button', { type: 'button', onclick: () => { a.sources.splice(n, 1); changed(); show() } }, `Remove source ${n + 1}`)))),
+  el('button', { type: 'button', onclick: () => {
+    a.sources.push({ stance: '', url: '', quote: '', type: '', published: '', read_on: today(), reliability: '' }); changed(); show()
+    const all = document.querySelectorAll('.source'); all[all.length - 1].querySelector('select').focus()
+  } }, 'Add a source'))
+}
+function passageView(item, a) {
+  const text = el('div', { className: 'box passage', id: 'passage', tabIndex: 0 })
+  const i = a.key_words ? item.passage.indexOf(a.key_words) : -1
+  i < 0 ? text.append(item.passage) : text.append(item.passage.slice(0, i), el('mark', {}, a.key_words), item.passage.slice(i + a.key_words.length))
+  const web = /^https?:\/\//i.test(item.url)
+  const words = el('input', { value: a.key_words, className: 'wide', id: 'words', oninput: (e) => {
+    a.key_words = flat(`${item.passage} ${item.rating ?? ''}`).includes(flat(e.target.value)) ? e.target.value : ''
+    e.target.setCustomValidity(a.key_words || !e.target.value ? '' : 'These words are not in the passage.'); changed()
+    $('wordnote').textContent = e.target.validationMessage
+  } })
+  return el('div', {}, el('h2', {}, 'Passage'), text,
+    item.rating && el('p', {}, el('strong', {}, "Fact-checker's rating: "), item.rating),
+    el('p', { className: 'small' }, `From "${item.title}", ${item.publisher}. ${item.published ? `${item.date_kind ?? 'dated'} ${item.published.slice(0, 10)}` : 'No date given'}. `,
+      web && el('a', { href: item.url, target: '_blank', rel: 'noreferrer noopener' }, 'Open the page')),
+    el('label', {}, 'Words that decided it (select them above and press the button, or type them)', words), el('p', { id: 'wordnote', className: 'problem', role: 'status' }),
+    el('button', { type: 'button', onclick: () => {
+      const s = getSelection(), chosen = s.toString().trim()
+      if (!chosen || !text.contains(s.anchorNode) || !text.contains(s.focusNode)) { $('wordnote').textContent = 'Select words inside the passage first.'; return }
+      a.key_words = chosen; changed(); show()
+    } }, 'Use selected words'),
+    el('fieldset', {}, el('legend', {}, 'Tick any that apply'), ...D.flags.map((f) => el('label', { className: 'choice' },
+      el('input', { type: 'checkbox', checked: a.flags.includes(f), onchange: (e) => { a.flags = e.target.checked ? [...a.flags, f] : a.flags.filter((x) => x !== f); changed() } }), NAMES[f]))))
+}
+function firstAnswers(item) {
+  return el('div', {}, el('h2', {}, 'First answers'), ...Object.entries(item.answers).map(([who, a]) => el('div', { className: 'box', style: 'margin-bottom:.6rem' },
+    el('strong', {}, `${who}: ${NAMES[a.decision]}`), ` (${a.certainty})`, a.notes && el('p', {}, a.notes), a.key_words && el('p', {}, `Deciding words: "${a.key_words}"`),
+    ...a.sources.map((s) => el('p', { className: 'small' }, `${NAMES[s.stance]}, ${NAMES[s.type]}, ${s.published}: "${s.quote}" `, el('a', { href: s.url, target: '_blank', rel: 'noreferrer noopener' }, s.url))),
+    el('button', { type: 'button', onclick: () => { const { notes, ...rest } = structuredClone(a); Object.assign(answer(), rest); changed(); show() } }, `Start from ${who}'s answer`))))
+}
+function show(move) {
+  const item = D.items[at], a = answer()
+  $('item').replaceChildren(...[
+    el('h1', { id: 'claim', tabIndex: -1 }, item.claim), isFinal && firstAnswers(item), !isClaims && passageView(item, a),
+    choices(isClaims ? 'Is the claim true?' : 'What does the passage say about this claim?', 'decision', D.decisions, a.decision, (v) => { a.decision = v }),
+    isClaims && sourceForm(a),
+    choices('How sure are you?', 'certainty', ['sure', 'unsure'], a.certainty, (v) => { a.certainty = v }),
+    el('h2', {}, el('label', { htmlFor: 'notes' }, 'Notes')), typed('textarea', a.notes, (v) => { a.notes = v }, { id: 'notes', rows: 3 }),
+    el('p', { id: 'problem', className: 'problem', role: 'status' }),
+  ].filter(Boolean)) // a skipped part is false, which would be shown as a word
+  progress()
+  if (move) { scrollTo(0, 0); $('claim').focus({ preventScroll: true }) }
+}
+const go = (n) => { at = Math.max(0, Math.min(D.items.length - 1, n)); show(true) }
+$('prev').onclick = () => go(at - 1)
+$('next').onclick = () => go(at + 1)
+$('todo').onclick = () => {
+  const order = D.items.map((_, i) => (at + 1 + i) % D.items.length), n = order.find((i) => problem(answers[D.items[i].id]))
+  n === undefined ? $('saved').textContent = 'Every item is finished. Download your answers.' : go(n)
+}
+$('rules').textContent = D.rules
+$('promise').textContent = isFinal ? 'We settled these together. No AI chose the answers.' : 'I checked these myself. No AI chose the answers.'
+if (isFinal) $('people').append(el('fieldset', {}, el('legend', {}, 'Who took part?'), ...D.people.map((p) => el('label', { className: 'choice' }, el('input', { type: 'checkbox', name: 'person', value: p }), p))))
+$('download').onclick = () => {
+  const list = finished(), people = [...document.querySelectorAll('[name=person]:checked')].map((x) => x.value)
+  const stop = !$('mine').checked ? 'Tick the confirmation first.' : !list.length ? 'No item is finished yet.' : isFinal && !people.length ? 'Tick who took part.' : ''
+  if (stop) { $('saved').textContent = stop; return }
+  const data = { dataset: D.dataset, reviewer: D.reviewer, step: D.step, rules_sha256: D.rules_sha256, attested: true, participants: isFinal ? people : [D.reviewer],
+    answers: list.map((i) => ({ item_id: i.id, ...answers[i.id] })) }
+  const link = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })), download: `${D.dataset}-${D.step}-${D.reviewer}.json` })
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+  $('saved').textContent = `${list.length} finished answers downloaded.`
+}
+$('restore').onchange = async (e) => {
+  try {
+    const data = JSON.parse(await e.target.files[0].text())
+    if (data.dataset !== D.dataset || data.reviewer !== D.reviewer || data.step !== D.step || data.rules_sha256 !== D.rules_sha256) throw new Error('It belongs to another page.')
+    const known = new Map(D.items.map((i) => [i.id, i.sha256]))
+    for (const { item_id, ...a } of data.answers) if (known.get(item_id) === a.item_sha256 && !(answers[item_id]?.decided_at > a.decided_at)) answers[item_id] = { ...blank(), ...a }
+    localStorage.setItem(key, JSON.stringify(answers))
+    show()
+  } catch (error) { $('saved').textContent = `That file was not used. ${error.message}` }
+  e.target.value = ''
+}
+show()
+</script>
+</body>
+</html>
