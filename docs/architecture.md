@@ -1,5 +1,7 @@
 # Architecture
 
+This page covers milestones 1 to 3. Agents, fusion, video, audio and reports: [FINAL_SYSTEM_ARCHITECTURE.md](FINAL_SYSTEM_ARCHITECTURE.md).
+
 ## Layout
 
 ```
@@ -9,9 +11,10 @@ backend/app/
   database/models.py      SQLAlchemy tables (SQLite by default)
   api/                    health, investigations (milestones 1-2), claims (milestone 3)
   schemas/                Pydantic response models
-  models/image/           AI image detector and forensics (milestone 2)
+  models/image/           AI image detector and forensics (milestone 2), image-claim match
+  models/video/, audio/   Frame checks with face boxes, synthetic-voice check
   models/text/nlp.py      spaCy, MiniLM embeddings, DeBERTa NLI (milestone 3)
-  services/analysis.py    Image analysis worker (one thread, GPU)
+  services/analysis.py    Media analysis worker for images, video and audio (one thread, GPU)
   services/claims/        Claim Intelligence Engine (one thread, CPU)
 frontend/src/
   pages/ClaimAnalysis.tsx Claim verification page (/claims)
@@ -20,8 +23,15 @@ frontend/src/
 
 ## Workflows
 
-Image and claim work run on separate single-thread workers, so the 4 GB GPU only ever holds the image
-detector and the CPU text models never wait for it.
+Media and claim work run on separate single-thread workers, so only one media job uses the 4 GB GPU at a time and the
+CPU text models never wait for it.
+
+| Runs on | Models |
+|---|---|
+| GPU, or CPU if there is none or it fails | Image detector (also used for video frames), SigLIP 2 image-claim match, wav2vec 2.0 voice check |
+| CPU | YuNet face finder, spaCy, MiniLM, DeBERTa NLI |
+
+Each GPU model loads on first use and stays loaded, so all three can be in GPU memory together.
 
 ### Image analysis (milestone 2)
 
@@ -52,7 +62,7 @@ and it cites evidence as `[E1]`, `[E2]`, which match the evidence positions in t
 
 ### Status rules
 
-| Claim run | Investigation (only when it has no images) |
+| Claim run | Investigation (only when it has no files) |
 |---|---|
 | `extracted` | `pending` |
 | `researching` | `processing` |
@@ -63,7 +73,7 @@ and it cites evidence as `[E1]`, `[E2]`, which match the evidence positions in t
 
 A missing API key is not a failure: the provider is reported as `not_configured` and named in the limitations.
 A timeout or error is a failure: the run is `failed`, each affected assessment has `research_complete: false`,
-and what other providers found is kept. Investigations with images keep the image workflow's status;
+and what other providers found is kept. Investigations with files keep the media workflow's status;
 the claim status is on the run. Research interrupted by a restart is resumed and its partial evidence replaced.
 
 ## Data

@@ -63,8 +63,154 @@ export interface ImageFindings {
       }
 }
 
-export interface EvidenceDetail extends Evidence {
-  analysis: { findings: ImageFindings | null; error: string | null; created_at: string } | null
+export interface AudioFindings {
+  detector: {
+    verdict: 'likely_synthetic' | 'inconclusive' | 'not_scored'
+    score: number | null
+    reason: string
+    windows: { start: number; score: number }[]
+  }
+  features: {
+    duration_seconds: number
+    sample_rate: number
+    level_rms: number
+    peak: number
+    clipped_share: number
+    silent_share: number
+    spectral_centroid_hz: number | null
+    rolloff_85_hz: number | null
+    zero_crossing_rate: number
+    waveform: number[]
+  }
+  card: { model: string; revision: string; limitations: string[] }
+}
+
+export interface VideoFrame {
+  index: number
+  seconds: number
+  verdict: 'likely_ai' | 'inconclusive' | 'likely_not_ai' | 'not_scored'
+  probability: number | null
+  faces: { box: number[]; score: number }[]
+}
+
+export interface VideoFindings {
+  duration_seconds: number
+  frame_size: [number, number]
+  summary: {
+    verdict: VideoFrame['verdict']
+    reason: string
+    suspicious_frames: number[]
+    frames_scored: number
+    median_probability: number | null
+    highest_probability: number | null
+  }
+  frames: VideoFrame[]
+  audio_track: AudioFindings | null
+  audio_error?: string
+  card: { method: string; detector: string; faces: string; limitations: string[] }
+}
+
+interface Analysis<T> {
+  findings: T | null
+  error: string | null
+  created_at: string
+}
+
+export type ImageEvidence = Evidence & { kind: 'image'; analysis: Analysis<ImageFindings> | null }
+export type AudioEvidence = Evidence & { kind: 'audio'; analysis: Analysis<AudioFindings> | null }
+export type VideoEvidence = Evidence & { kind: 'video'; analysis: Analysis<VideoFindings> | null }
+export type EvidenceDetail = ImageEvidence | AudioEvidence | VideoEvidence
+
+export interface Step {
+  key: string
+  agent: string
+  status: 'running' | 'completed' | 'partial' | 'failed' | 'skipped'
+  summary: string
+  attempt: number
+  seconds: number
+}
+
+export interface Finding {
+  id: string
+  modality: string
+  component: string
+  finding: string
+  signal: 'supports' | 'against' | 'authenticity_concern' | 'context_concern' | 'conflict' | 'neutral' | 'missing'
+  strength: string
+  score: number | null
+}
+
+export interface GraphNode {
+  id: string
+  type: 'claim' | 'image' | 'video' | 'audio' | 'source' | 'provenance'
+  label: string
+  status: string | null
+  url?: string
+}
+
+export interface GraphEdge {
+  from: string
+  to: string
+  relation: string
+  score?: number
+}
+
+export interface InvestigationReport {
+  claim_run_id: string | null
+  fusion: {
+    version: string
+    assessment: { label: string; title: string; explanation: string; support_level: string; basis: string[]; uncertainty: string[] }
+    findings: Finding[]
+    contradictions: { from: string; to: string; explanation: string }[]
+    missing_evidence: string[]
+  }
+  claims: { id: string; text: string }[]
+  media: { evidence_id: string; filename: string }[]
+  links: { evidence_id: string; claim_id: string; similarity: number; relation: 'related' | 'unrelated' | 'unclear' }[]
+  provenance: {
+    evidence_id: string
+    filename: string
+    seen_in: { investigation_id: string; created_at: string }[]
+    claim_checks: { claim_id: string; date: Check; place: Check }[]
+  }[]
+  sources: {
+    id: string
+    url: string
+    title: string
+    publisher: string
+    published_at: string | null
+    relations: { claim_id: string; relation: 'supports' | 'contradicts' | 'context'; excerpt: string }[]
+  }[]
+  graph: { nodes: GraphNode[]; edges: GraphEdge[] }
+  limitations: string[]
+}
+
+export interface Check {
+  status: 'consistent' | 'possible_mismatch' | 'unclear' | 'not_checkable' | 'not_applicable'
+  reason: string
+}
+
+export interface RunSummary {
+  id: string
+  investigation_id: string
+  status: 'running' | 'completed' | 'partial' | 'failed'
+  title: string
+  assessment: string | null
+  created_at: string
+}
+
+export interface InvestigationRun extends Omit<RunSummary, 'title' | 'assessment'> {
+  finished_at: string | null
+  trace: Step[]
+  report: InvestigationReport | null
+}
+
+export interface ImageClaimResult {
+  similarity: number
+  relation: 'related' | 'unrelated' | 'unclear'
+  date: Check
+  place: Check
+  limitations: string[]
 }
 
 export interface InvestigationDetail extends Investigation {
@@ -227,15 +373,20 @@ export function useApi<T>(path: string, keepPolling?: (data: T) => boolean) {
   useEffect(() => {
     const controller = new AbortController()
     let timer: number | undefined
+    let polling = false
     const load = () =>
       http
         .get<T>(path, { signal: controller.signal })
         .then((r) => {
           setState({ data: r.data })
-          if (keepPolling?.(r.data)) timer = window.setTimeout(load, 1500)
+          polling = !!keepPolling?.(r.data)
+          if (polling) timer = window.setTimeout(load, 1500)
         })
         .catch((e) => {
-          if (!axios.isCancel(e)) setState({ error: errorMessage(e) })
+          if (axios.isCancel(e)) return
+          setState({ error: errorMessage(e) })
+          // One dropped request must not freeze a page that follows a running investigation.
+          if (polling) timer = window.setTimeout(load, 3000)
         })
     setState({})
     load()
@@ -258,10 +409,10 @@ export async function createInvestigation(claim: string, files: File[], onProgre
   return data
 }
 
-export const hasImage = (i: Investigation) => i.evidence.some((e) => e.kind === 'image')
+export const hasKind = (i: Investigation, kind: Kind) => i.evidence.some((e) => e.kind === kind)
 
 export const isRunning = (i: Investigation) =>
-  i.status === 'processing' || (i.status === 'pending' && hasImage(i))
+  i.status === 'processing' || (i.status === 'pending' && i.evidence.length > 0)
 
 export const formatSize = (bytes: number) =>
   bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`
@@ -294,5 +445,21 @@ export async function investigate(run: ClaimRun): Promise<string | undefined> {
 export async function retryResearch(runId: string) {
   return (await http.post<ClaimRun>(`/claim-runs/${encodeURIComponent(runId)}/retry`)).data
 }
+
+export async function startRun(investigationId: string) {
+  return (await http.post<InvestigationRun>(`/investigations/${encodeURIComponent(investigationId)}/runs`)).data
+}
+
+export async function compareImage(file: File, claim: string) {
+  const form = new FormData()
+  form.append('file', file)
+  form.append('claim', claim)
+  return (await http.post<ImageClaimResult>('/image-claim', form)).data
+}
+
+export const isActive = (r: { status: RunSummary['status'] }) => r.status === 'running'
+
+/** Provider results are untrusted: only web addresses may become links. */
+export const webUrl = (url: string) => (/^https?:\/\//i.test(url) ? url : undefined)
 
 export const isResearching = (r: { status: RunStatus }) => r.status === 'researching'

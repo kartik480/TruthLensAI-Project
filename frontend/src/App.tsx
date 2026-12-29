@@ -3,10 +3,11 @@ import Layout from './components/Layout'
 import ClaimAnalysis from './pages/ClaimAnalysis'
 import Dashboard from './pages/Dashboard'
 import History from './pages/History'
-import ImageAnalysis from './pages/ImageAnalysis'
 import InvestigationDetail from './pages/InvestigationDetail'
+import MediaAnalysis from './pages/MediaAnalysis'
 import NewInvestigation from './pages/NewInvestigation'
 import Planned from './pages/Planned'
+import { Graph, Reports } from './pages/Reports'
 
 export default function App() {
   return (
@@ -17,14 +18,14 @@ export default function App() {
           <Route path="new" element={<NewInvestigation />} />
           <Route path="history" element={<History />} />
           <Route path="investigations/:id" element={<InvestigationDetail />} />
-          <Route path="image" element={<ImageAnalysis />} />
-          <Route path="video" element={<Planned title="Video analysis" milestone={3} what="Frame-level facial manipulation findings and temporal consistency checks" />} />
+          <Route path="image" element={<MediaAnalysis key="image" kind="image" />} />
+          <Route path="video" element={<MediaAnalysis key="video" kind="video" />} />
           <Route path="claims" element={<ClaimAnalysis />} />
-          <Route path="audio" element={<Planned title="Audio analysis" milestone={4} what="Synthetic speech indicators and extracted audio features" />} />
-          <Route path="research" element={<Planned title="Research lab" milestone={5} what="Cross-modal Evidence Fusion experiments, baselines and ablation results" />} />
-          <Route path="graph" element={<Planned title="Evidence graph" milestone={6} what="Relationships between media, claims, sources and findings" />} />
-          <Route path="reports" element={<Planned title="Reports" milestone={7} what="Structured investigation reports with assessments and verification steps" />} />
-          <Route path="settings" element={<Planned title="Settings" milestone={7} what="Processing limits and model options" />} />
+          <Route path="audio" element={<MediaAnalysis key="audio" kind="audio" />} />
+          <Route path="research" element={<Planned title="Research lab" what="Cross-modal Evidence Fusion experiments, baselines and ablation results" />} />
+          <Route path="graph" element={<Graph />} />
+          <Route path="reports" element={<Reports />} />
+          <Route path="settings" element={<Planned title="Settings" what="Processing limits and model options" />} />
           <Route path="*" element={<p>Page not found.</p>} />
         </Route>
       </Routes>

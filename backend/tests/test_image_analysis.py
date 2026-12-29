@@ -14,7 +14,7 @@ from app.main import app
 from app.models.image import detector, forensics
 from app.services import analysis
 from app.services.uploads import evidence_path
-from tests.helpers import PNG, encode, finish_analysis, photo
+from tests.helpers import PNG, encode, finish_analysis, photo, wav
 
 client = TestClient(app)
 
@@ -124,8 +124,9 @@ def test_file_changed_on_disk_is_reported(fake_detector):
         assert analysis.analyze_image(evidence)["integrity"]["hash_matches"] is False
 
 
-def test_image_endpoint_only_serves_images():
-    created = upload(("a.wav", b"RIFF\0\0\0\0WAVEdata")).json()
+def test_image_endpoint_only_serves_images(fake_media):
+    created = upload(("a.wav", wav())).json()
+    finish_analysis()
     assert client.get(f"/api/evidence/{created['evidence'][0]['id']}/image").status_code == 404
     assert client.get("/api/evidence/nope/image").status_code == 404
 

@@ -1,51 +1,55 @@
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useParams, useSearchParams } from 'react-router'
 import {
-  errorMessage, extractClaims, formatDate, formatSize, investigate, isResearching, isRunning, useApi, type ClaimRunSummary,
-  type ImageModel, type InvestigationDetail as Detail,
+  errorMessage, formatDate, formatSize, isActive, isRunning, startRun, useApi, type ImageModel, type InvestigationDetail as Detail,
+  type InvestigationRun, type RunSummary,
 } from '../api'
-import { outcomes } from '../components/ClaimReport'
-import ImageReport, { Limitations } from '../components/ImageReport'
+import { Limitations } from '../components/ImageReport'
+import MediaReport from '../components/MediaReport'
+import RunReport, { Steps } from '../components/RunReport'
 import { ErrorNote, Loading, PageHeader, Panel, StatusLabel, primaryButton } from '../components/ui'
 
-const anyResearching = (runs: ClaimRunSummary[]) => runs.some(isResearching)
+function Run({ id, again }: { id: string; again: () => void }) {
+  const { data, error } = useApi<InvestigationRun>(`/runs/${encodeURIComponent(id)}`, isActive)
+  if (error) return <ErrorNote>{error}</ErrorNote>
+  if (!data) return <Loading />
+  return (
+    <>
+      <Panel title={isActive(data) ? 'Investigation in progress' : 'Investigation steps'}>
+        <div aria-live="polite">{data.trace.length ? <Steps trace={data.trace} /> : <p className="text-sm text-muted">Waiting to start. Investigations run one at a time.</p>}</div>
+        <div className="mt-4 flex flex-wrap items-center gap-4 text-sm">
+          {!isActive(data) && <button className="text-accent hover:underline" onClick={again}>Run again</button>}
+          {data.report?.claim_run_id && <Link to={`/claims?run=${data.report.claim_run_id}`} className="text-accent hover:underline">Open the full claim report</Link>}
+        </div>
+      </Panel>
+      <RunReport run={data} />
+    </>
+  )
+}
 
-function ClaimRuns({ investigationId }: { investigationId: string }) {
-  const navigate = useNavigate()
-  const { data, error } = useApi<ClaimRunSummary[]>(`/claim-runs?investigation_id=${encodeURIComponent(investigationId)}`, anyResearching)
-  const [busy, setBusy] = useState(false)
+function Runs({ investigationId }: { investigationId: string }) {
+  const [params, setParams] = useSearchParams()
+  const { data, error } = useApi<RunSummary[]>(`/runs?investigation_id=${encodeURIComponent(investigationId)}`)
   const [failure, setFailure] = useState<string>()
   async function start() {
-    setBusy(true)
+    setFailure(undefined)
     try {
-      const run = await extractClaims(investigationId)
-      await investigate(run)
-      navigate(`/claims?run=${run.id}`)
+      setParams({ run: (await startRun(investigationId)).id }, { replace: true })
     } catch (e) {
       setFailure(errorMessage(e))
-      setBusy(false)
     }
   }
-  const latest = data?.[0]
+  const id = params.get('run') ?? data?.[0]?.id
   return (
-    <Panel title="Claim verification">
-      {error ? <ErrorNote>{error}</ErrorNote> : !data ? <Loading /> : latest ? (
-        <div className="grid gap-2 text-sm">
-          <p>
-            {latest.claims} statement(s), {latest.verifiable} verifiable. {latest.status === 'researching' ? 'Research is running.' : ''}
-            {Object.entries(latest.outcomes).filter(([o]) => o !== 'not_verifiable').map(([o, n]) => ` ${outcomes[o as keyof typeof outcomes].label}: ${n}.`)}
-            {latest.incomplete > 0 && ` Research incomplete: ${latest.incomplete}.`}
-          </p>
-          <Link to={`/claims?run=${latest.id}`} className="text-accent hover:underline">Open the claim report</Link>
-        </div>
-      ) : (
-        <div className="grid gap-3 justify-items-start">
-          <p className="text-sm text-muted">The claim has not been checked yet.</p>
-          <button className={primaryButton} disabled={busy} onClick={start}>{busy ? 'Extracting…' : 'Extract and research claims'}</button>
-        </div>
+    <>
+      {failure && <ErrorNote>{failure}</ErrorNote>}
+      {error ? <ErrorNote>{error}</ErrorNote> : !data ? <Loading /> : id ? <Run key={id} id={id} again={start} /> : (
+        <Panel title="Investigation">
+          <p className="mb-3 text-sm text-muted">Not investigated yet. This checks the files, researches the claim and combines the findings.</p>
+          <button className={primaryButton} onClick={start}>Start investigation</button>
+        </Panel>
       )}
-      {failure && <div className="mt-3"><ErrorNote>{failure}</ErrorNote></div>}
-    </Panel>
+    </>
   )
 }
 
@@ -67,7 +71,7 @@ export default function InvestigationDetail() {
             <p className="text-sm break-words whitespace-pre-wrap">{data.claim}</p>
           </Panel>
         )}
-        {data.claim && <ClaimRuns investigationId={data.id} />}
+        <Runs investigationId={data.id} />
         {data.evidence.length > 0 && (
           <Panel title="Files">
             <ul className="divide-y divide-line">
@@ -81,17 +85,8 @@ export default function InvestigationDetail() {
             </ul>
           </Panel>
         )}
-        {data.evidence.filter((e) => e.kind === 'image').map((e) => (
-          <ImageReport key={e.id} evidence={e} model={model.data} />
-        ))}
+        {data.evidence.map((e) => <MediaReport key={e.id} evidence={e} model={model.data} />)}
         {model.data && data.evidence.some((e) => e.kind === 'image') && <Limitations model={model.data} />}
-        {data.evidence.some((e) => e.kind !== 'image') && (
-          <Panel title="Not analyzed">
-            <p className="text-sm text-muted">
-              Video and audio are not analyzed yet. They are stored but have no findings.
-            </p>
-          </Panel>
-        )}
       </div>
     </>
   )

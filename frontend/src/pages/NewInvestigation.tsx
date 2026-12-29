@@ -1,7 +1,7 @@
 import { Upload, X } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
-import { createInvestigation, errorMessage, formatSize, useApi, type Health, type Kind } from '../api'
+import { createInvestigation, errorMessage, startRun, formatSize, useApi, type Health, type Kind } from '../api'
 import { ErrorNote, PageHeader, primaryButton } from '../components/ui'
 
 const accept = '.jpg,.jpeg,.png,.webp,.mp4,.mov,.avi,.webm,.mkv,.wav,.mp3,.m4a,.flac,.ogg'
@@ -32,6 +32,8 @@ export default function NewInvestigation() {
     setProgress(0)
     try {
       const created = await createInvestigation(claim, files, setProgress)
+      // The investigation exists either way; its page offers the start button if this fails.
+      await startRun(created.id).catch(() => undefined)
       navigate(`/investigations/${created.id}`)
     } catch (e) {
       setError(errorMessage(e))
@@ -42,7 +44,7 @@ export default function NewInvestigation() {
   return (
     <>
       <PageHeader title="New investigation">
-        Add media, a claim, or both. Images are analyzed on this computer. Claims can be researched from the investigation page. Video and audio are stored for now.
+        Add media, a claim, or both. Files are analyzed on this computer. Researching a claim sends its text, never your files, to the configured search services.
       </PageHeader>
       <form onSubmit={submit} className="grid max-w-3xl gap-6">
         <div>
@@ -112,7 +114,7 @@ export default function NewInvestigation() {
           </label>
         )}
         <button className={`${primaryButton} justify-self-start`} disabled={busy || (!files.length && !claim.trim())}>
-          Create investigation
+          Start investigation
         </button>
       </form>
     </>

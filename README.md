@@ -2,13 +2,29 @@
 
 Multimodal misinformation and deepfake investigation platform.
 
-**Status: milestone 3 of 8 done, plus the 3.5 research fixes.** Uploaded images are analyzed with a real AI-generation detector plus
-metadata, integrity and forensic checks. Text claims are extracted, classified, researched against real
-sources and assessed by transparent rules, with every source linked. Video and audio are stored but not analyzed yet.
+**Status: working prototype of the full investigation workflow.** Upload images, video or audio, add a claim, and the app checks
+each item, researches the claim in real sources, combines the findings and builds a downloadable report.
+The video check looks at single frames, and the audio check missed all 40 modern AI voices tested. What is tested and what is not:
+[evaluation summary](research/FINAL_EVALUATION_SUMMARY.md), [research report](research/FINAL_RESEARCH_REPORT.md),
+[final architecture](docs/FINAL_SYSTEM_ARCHITECTURE.md), [demo guide](docs/FINAL_DEMO_GUIDE.md),
+[submission readiness](docs/FINAL_SUBMISSION_READINESS_REPORT.md), [licence audit](research/MODEL_AND_DEPENDENCY_LICENSE_AUDIT.md),
+[reproducibility](research/REPRODUCIBILITY_AND_EVIDENCE_REPORT.md).
 
 Measured accuracy and limits: [research/README.md](research/README.md). Roadmap: [docs/plan.md](docs/plan.md).
 Architecture: [docs/architecture.md](docs/architecture.md). API: [docs/api.md](docs/api.md).
 Milestone 3 notes: [docs/milestone-3-notes.md](docs/milestone-3-notes.md). Progress log up to 2026-12-23: [PROGRESS.md](PROGRESS.md).
+
+## Provisional claim evaluation (2026-12-28)
+
+**AI-checked, not human-validated.** No person has approved the 50 expected labels yet, so these are not final accuracy figures.
+
+| | Correct |
+|---|---|
+| All claims | 43 of 50 (86%) |
+| Claims the engine researched | 35 of 42 (83.3%) |
+
+The other 8 claims are opinions, predictions and a question, which are not researched. The set is small and mostly famous facts,
+so expect lower accuracy on real posts. Errors and limits: [evaluation report](research/results/provisional_evaluation_report.md).
 
 ## Latest changes (2026-12-24, milestone 3.5)
 
@@ -25,26 +41,14 @@ Milestone 3 notes: [docs/milestone-3-notes.md](docs/milestone-3-notes.md). Progr
 - **Security:** API clients no longer follow redirects, which could have sent a key to another host.
 - **Live checks:** Tavily and Google Fact Check both return real results with working keys.
 - **GPU:** the image detector was checked on an RTX 3050 Laptop (about 45 ms per image), with a working CPU fallback.
-- **Design only, not built:** [milestone 4 proposal](docs/milestone-4-proposal.md) and
-  [image understanding](docs/image-understanding-design.md).
 
 ## What is left
 
-Before milestone 4:
+1. **Human approval (pending):** have a person check the 50 labels by opening `research/claim_review.html` in a browser. An automated
+   review with suggestions is in `research/claim_eval_review.csv`; none are human-checked yet.
+2. Run the claim evaluation again on the approved labels (about 84 Tavily searches). **Human-validated accuracy has not been measured yet.**
 
-1. Have a person check the 50 labels: open `research/claim_review.html` in a browser. An automated review with suggestions is in
-   `research/claim_eval_review.csv`; none are human-checked yet.
-2. Run the real claim evaluation (about 84 Tavily searches). **Claim accuracy has not been measured yet.**
-
-Then the remaining milestones:
-
-| # | Milestone | Status |
-|---|---|---|
-| 4 | Cross-modal Evidence Fusion | Proposal written, not built |
-| 5 | Video and audio analysis | Not started |
-| 6 | Evidence graph and LangGraph agents | Not started |
-| 7 | Full dashboard and reports | Not started |
-| 8 | Testing, research evaluation, deployment | Not started |
+Milestone status and next steps: [execution tracker](docs/48-hour-execution-tracker.md).
 
 ## Setup
 
@@ -66,6 +70,9 @@ Models download on first use into `storage/models` (inside the project, so on D:
 | Model | Size | Used for | Runs on |
 |---|---|---|---|
 | Community Forensics ViT-S/16 | 87 MB | AI image detection | NVIDIA GPU, else CPU |
+| SigLIP 2 base | 1.5 GB | Does the image match the claim | NVIDIA GPU, else CPU |
+| wav2vec 2.0 XLS-R (Gustking) | 1.2 GB | Synthetic-voice check | NVIDIA GPU, else CPU |
+| YuNet | under 1 MB | Faces in video frames | CPU |
 | spaCy `en_core_web_sm` | 12 MB (pip package) | Sentences, entities | CPU |
 | `sentence-transformers/all-MiniLM-L6-v2` | 91 MB | Passage relevance, duplicate detection | CPU |
 | `MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli` | 369 MB | Does a passage support or contradict a claim | CPU |
@@ -113,3 +120,11 @@ still runs on Wikipedia, but Wikipedia is a single publisher, so the rules canno
 - Google Fact Check Tools: create an API key in the Google Cloud console and enable "Fact Check Tools API".
 
 The API has no authentication. Keep it bound to 127.0.0.1.
+
+## Licence
+
+The code in this repository is licensed under the [Apache License 2.0](LICENSE).
+
+Third-party models, datasets, libraries, quoted sources and other outside material are not covered by it and keep their own licences.
+Models are downloaded from their publishers and are not in this repository. Some published scores and cut-offs were derived from
+OpenFakeTiny, whose parent dataset is CC BY-NC 4.0. Details: [licence audit](research/MODEL_AND_DEPENDENCY_LICENSE_AUDIT.md).

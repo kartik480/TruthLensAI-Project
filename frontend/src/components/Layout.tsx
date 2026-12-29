@@ -1,6 +1,6 @@
 import {
-  AudioLines, FilePlus, FileText, FlaskConical, History, Image, LayoutDashboard, Menu, MessageSquare,
-  ScanSearch, Settings, Share2, Video,
+  AudioLines, FilePlus, FileText, History, Image, LayoutDashboard, Menu, MessageSquare,
+  ScanSearch, Share2, Video,
 } from 'lucide-react'
 import { useState } from 'react'
 import { NavLink, Outlet } from 'react-router'
@@ -16,8 +16,6 @@ const nav = [
   ['/graph', 'Evidence graph', Share2],
   ['/history', 'History', History],
   ['/reports', 'Reports', FileText],
-  ['/research', 'Research lab', FlaskConical],
-  ['/settings', 'Settings', Settings],
 ] as const
 
 export default function Layout() {

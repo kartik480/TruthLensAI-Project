@@ -4,7 +4,8 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from app.api import claims, health, investigations
+from app.agents import workflow
+from app.api import claims, health, investigations, runs
 from app.core.config import settings
 from app.database.models import Base
 from app.database.session import engine
@@ -26,12 +27,15 @@ Base.metadata.create_all(engine)
 async def lifespan(_: FastAPI):
     analysis.resume_unfinished()
     claim_pipeline.resume_unfinished()
+    workflow.resume_unfinished()
     yield
+    workflow.request_stop()
     claim_pipeline.shutdown()
     analysis.shutdown()
+    workflow.shutdown()
 
 
-app = FastAPI(title="TruthLens AI", version="0.3.0", lifespan=lifespan)
+app = FastAPI(title="TruthLens AI", version="0.4.0", lifespan=lifespan)
 
 
 @app.middleware("http")
@@ -49,6 +53,7 @@ async def limit_request_size(request: Request, call_next):
 app.include_router(health.router)
 app.include_router(investigations.router)
 app.include_router(claims.router)
+app.include_router(runs.router)
 
 
 @app.get("/api/models/image", tags=["models"])

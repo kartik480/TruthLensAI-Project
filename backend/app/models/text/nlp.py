@@ -50,10 +50,12 @@ def embed(texts: list[str]):
 
 
 def _nli():
+    import torch
     from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
     tokenizer = AutoTokenizer.from_pretrained(NLI["model"], revision=NLI["revision"])
-    model = AutoModelForSequenceClassification.from_pretrained(NLI["model"], revision=NLI["revision"]).eval()
+    # The published weights are 16-bit, which a CPU runs about 18 times slower than 32-bit.
+    model = AutoModelForSequenceClassification.from_pretrained(NLI["model"], revision=NLI["revision"], dtype=torch.float32).eval()
     return tokenizer, model
 
 

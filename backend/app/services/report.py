@@ -1,0 +1,140 @@
+"""Builds the investigation report, its evidence graph and the downloadable page, only from stored results."""
+
+from datetime import datetime, timezone
+from html import escape
+
+from app.database.models import Claim, ClaimRun, Evidence, Investigation
+from app.models.audio import speech
+from app.models.image import detector, understanding
+from app.models.text import nlp
+from app.models.video import frames
+
+AI_REASON = "the AI-generation score is {:.0%}, above the detector's cut-off."
+
+
+def claim_input(claim: Claim) -> dict:
+    a = claim.assessment
+    return {
+        "id": claim.id, "category": claim.category, "outcome": a.outcome if a else None,
+        "complete": bool(a and a.research_complete), "explanation": a.explanation if a else "",
+        "strength": (a.indicators or {}).get("evidence_strength") if a else None,
+        "urls": sorted({e.source.url for e in claim.evidence if a and e.id in a.evidence_ids}),
+    }
+
+
+def media_input(evidence: Evidence) -> dict:
+    found = evidence.analysis.findings if evidence.analysis else None
+    out = {"evidence_id": evidence.id, "kind": evidence.kind, "filename": evidence.filename, "error": not found, "verdict": None, "score": None, "reason": ""}
+    if not found:
+        return out
+    if evidence.kind == "video":
+        summary = found["summary"]
+        sound = (found.get("audio_track") or {}).get("detector", {})
+        if sound.get("verdict") == "likely_synthetic":
+            verdict = summary["verdict"] if summary["verdict"] == "likely_ai" else "likely_synthetic"
+            return out | {"verdict": verdict, "score": summary["median_probability"], "reason": f"{summary['reason']} The voice was flagged as synthetic."}
+        return out | {"verdict": summary["verdict"], "score": summary["median_probability"], "reason": summary["reason"]}
+    result = found["detector"]
+    score = result.get("probability") if evidence.kind == "image" else result["score"]
+    reason = AI_REASON.format(score) if evidence.kind == "image" and score is not None else result.get("reason", "")
+    return out | {"verdict": result["verdict"], "score": score, "reason": reason}
+
+
+def _sources(run: ClaimRun | None) -> list[dict]:
+    rows = {}
+    for claim in run.claims if run else []:
+        for e in claim.evidence:
+            if e.relation == "unrelated":
+                continue
+            s = e.source
+            row = rows.setdefault(s.id, {
+                "id": s.id, "url": s.url, "title": s.title, "publisher": s.publisher, "published_at": s.published_at,
+                "source_type": s.source_type, "tier": s.quality.get("tier"), "retrieved_at": s.retrieved_at.replace(tzinfo=timezone.utc).isoformat(), "relations": [],
+            })
+            row["relations"].append({"claim_id": claim.id, "relation": e.relation, "excerpt": e.excerpt[:600], "rating": e.rating})
+    return list(rows.values())
+
+
+def graph(claims: list[dict], media: list[dict], links: list[dict], records: list[dict], sources: list[dict]) -> dict:
+    nodes, edges = [], []
+    for c in claims:
+        nodes.append({"id": c["id"], "type": "claim", "label": c["text"], "status": c["outcome"] or c["category"]})
+    for m in media:
+        nodes.append({"id": m["evidence_id"], "type": m["kind"], "label": m["filename"], "status": m["verdict"] or "not analyzed"})
+    for s in sources:
+        nodes.append({"id": s["id"], "type": "source", "label": s["title"] or s["url"], "status": s["tier"], "url": s["url"]})
+        # One edge per claim; a source with several passages keeps its strongest stance.
+        order = {"contradicts": 0, "supports": 1, "context": 2}
+        for claim_id in dict.fromkeys(r["claim_id"] for r in s["relations"]):
+            relation = min((r["relation"] for r in s["relations"] if r["claim_id"] == claim_id), key=order.get)
+            edges.append({"from": s["id"], "to": claim_id, "relation": relation})
+    for link in links:
+        edges.append({"from": link["evidence_id"], "to": link["claim_id"], "relation": link["relation"], "score": link["similarity"]})
+    for r in records:
+        node = f"provenance-{r['evidence_id']}"
+        described = ", ".join(f"{k}: {v}" for k, v in r["metadata"].items()) or "No origin metadata"
+        nodes.append({"id": node, "type": "provenance", "label": described, "status": f"SHA-256 {r['sha256'][:12]}"})
+        edges.append({"from": node, "to": r["evidence_id"], "relation": "origin of"})
+    return {"nodes": nodes, "edges": edges}
+
+
+def build(investigation: Investigation, run: ClaimRun | None, outputs: dict) -> dict:
+    fused = outputs.get("evidence_reasoning", {})
+    if fused.get("status") != "completed":
+        raise ValueError("The evidence reasoning step did not finish")
+    links = outputs.get("image_analysis", {}).get("data", {}).get("links", [])
+    records = outputs.get("provenance", {}).get("data", {}).get("records", [])
+    claims = [{**claim_input(c), "text": c.text} for c in (run.claims if run else [])]
+    media = [media_input(e) | {"sha256": e.sha256} for e in investigation.evidence]
+    sources = _sources(run)
+    known = {s["url"] for s in sources}
+    for finding in fused["data"]["findings"]:
+        if not known.issuperset(finding["urls"]):
+            raise ValueError("A finding cites a source that is not stored")
+    kinds = {m["kind"] for m in media}
+    return {
+        "schema_version": "investigation-report/1", "investigation_id": investigation.id,
+        "generated_at": datetime.now(timezone.utc).isoformat(), "claim_text": investigation.claim, "claim_run_id": run.id if run else None,
+        "fusion": fused["data"], "claims": claims, "media": media, "links": links, "provenance": records, "sources": sources,
+        "steps": [{"agent": o["agent"], "status": o["status"], "summary": o["summary"], "attempt": o["attempt"]} for o in outputs.values()],
+        "graph": graph(claims, media, links, records, sources),
+        "models": ({"claims": nlp.CARD} if claims else {}) | ({"image": f"{detector.REPO}@{detector.REVISION[:8]}"} if kinds & {"image", "video"} else {})
+        | ({"image-claim": f"{understanding.REPO}@{understanding.REVISION[:8]}"} if links else {})
+        | ({"audio": f"{speech.REPO}@{speech.REVISION[:8]}"} if kinds & {"audio", "video"} else {}),
+        "limitations": fused["data"]["limitations"]
+        + (detector.CARD["limitations"][:1] if "image" in kinds else []) + (understanding.CARD["limitations"][:2] if links else [])
+        + (frames.CARD["limitations"][:1] if "video" in kinds else []) + (speech.CARD["limitations"][:2] if kinds & {"audio", "video"} else []),
+    }
+
+
+def _link(url: str) -> str:
+    # Provider results are untrusted: only web addresses become links.
+    return f'<a href="{escape(url)}" rel="noreferrer">{escape(url)}</a>' if url.startswith(("https://", "http://")) else escape(url)
+
+
+def to_html(r: dict) -> str:
+    e = lambda v: escape(str(v))  # noqa: E731
+    items = lambda rows: "<ul>" + "".join(f"<li>{x}</li>" for x in rows) + "</ul>" if rows else "<p>None.</p>"  # noqa: E731
+    fused, a = r["fusion"], r["fusion"]["assessment"]
+    texts = {c["id"]: c["text"] for c in r["claims"]}
+    stance = lambda which: items(  # noqa: E731
+        f"{e(s['title'])} ({e(s['publisher'])}, {e(s['published_at'] or 'no date')})<br>{_link(s['url'])}"
+        + "".join(f"<br><q>{e(x['excerpt'])}</q>" for x in s["relations"] if x["relation"] == which)
+        for s in r["sources"] if any(x["relation"] == which for x in s["relations"]))
+    parts = [
+        f"<h1>TruthLens AI investigation report</h1><p>{e(r['investigation_id'])}<br>Generated {e(r['generated_at'][:19].replace('T', ' '))} UTC</p>",
+        f"<h2>{e(a['title'])}</h2><p>{e(a['explanation'])}</p><p>Support for this assessment: <b>{e(a['support_level'])}</b>. This is a rule-based level, not a probability.</p>",
+        "<h3>Uncertainty</h3>" + items(map(e, a["uncertainty"])),
+        "<h2>Claims</h2>" + items(f"{e(c['text'])}<br><b>{e((c['outcome'] or c['category']).replace('_', ' '))}</b>. {e(c['explanation'])}" for c in r["claims"]),
+        "<h2>Files</h2>" + items(f"{e(m['filename'])} ({e(m['kind'])})<br><b>{e((m['verdict'] or 'not analyzed').replace('_', ' '))}</b>. {e(m['reason'])}<br><small>SHA-256 {e(m['sha256'])}</small>" for m in r["media"]),
+        "<h2>Image and claim</h2>" + items(f"{e(texts.get(x['claim_id'], ''))}<br><b>{e(x['relation'])}</b> (similarity {x['similarity']:.3f}, not a probability)" for x in r["links"]),
+        "<h2>All findings</h2>" + items(f"{e(f['id'])}: {e(f['finding'])} <small>({e(f['component'])}, {e(f['signal'].replace('_', ' '))})</small>" for f in fused["findings"]),
+        "<h2>Conflicts between findings</h2>" + items(f"{e(x['from'])} and {e(x['to'])}: {e(x['explanation'])}" for x in fused["contradictions"]),
+        "<h2>Missing evidence</h2>" + items(map(e, fused["missing_evidence"])),
+        "<h2>Supporting sources</h2>" + stance("supports"), "<h2>Contradicting sources</h2>" + stance("contradicts"), "<h2>Background sources</h2>" + stance("context"),
+        "<h2>Steps taken</h2>" + items(f"{e(s['agent'])}: {e(s['status'])}. {e(s['summary'])}" for s in r["steps"]),
+        "<h2>Limitations</h2>" + items(map(e, r["limitations"])),
+        "<h2>Models</h2>" + items(f"{e(k)}: {e(', '.join(v.values()) if isinstance(v, dict) else v)}" for k, v in r["models"].items()),
+    ]
+    style = "body{font:16px/1.5 system-ui,sans-serif;max-width:50rem;margin:2rem auto;padding:0 1rem;color:#14213a}li{margin:.5rem 0;overflow-wrap:anywhere}h2{margin-top:2rem}small,q{color:#475569}"
+    return f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>TruthLens AI report</title><style>{style}</style></head><body>{"".join(parts)}</body></html>'

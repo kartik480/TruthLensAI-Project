@@ -1,5 +1,5 @@
 import { CircleHelp, Info, ShieldAlert, ShieldCheck, TriangleAlert } from 'lucide-react'
-import { formatDate, type EvidenceDetail, type ImageFindings, type ImageModel, type Note, type RegionMap } from '../api'
+import { formatDate, type ImageEvidence, type ImageFindings, type ImageModel, type Note, type RegionMap } from '../api'
 import { ErrorNote, Panel } from './ui'
 
 const verdicts = {
@@ -27,7 +27,7 @@ function Notes({ notes }: { notes: Note[] }) {
   )
 }
 
-function Facts({ rows }: { rows: [string, string | number][] }) {
+export function Facts({ rows }: { rows: [string, string | number][] }) {
   return (
     <dl className="mb-4 grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-1.5 text-sm">
       {rows.map(([k, v]) => (
@@ -106,7 +106,7 @@ export function Limitations({ model }: { model: ImageModel }) {
   )
 }
 
-export default function ImageReport({ evidence, model }: { evidence: EvidenceDetail; model?: ImageModel }) {
+export default function ImageReport({ evidence, model }: { evidence: ImageEvidence; model?: ImageModel }) {
   const src = `/api/evidence/${evidence.id}/image`
   const { findings, error } = evidence.analysis ?? {}
   return (

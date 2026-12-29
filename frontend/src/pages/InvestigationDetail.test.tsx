@@ -1,0 +1,77 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import type { InternalAxiosRequestConfig } from 'axios'
+import { MemoryRouter, Route, Routes } from 'react-router'
+import { afterEach, expect, test } from 'vitest'
+import { http } from '../api'
+import InvestigationDetail from './InvestigationDetail'
+
+const report = {
+  claim_run_id: 'cr1',
+  fusion: {
+    version: 'cef-baseline/1', contradictions: [{ from: 'F1', to: 'F2', explanation: 'They disagree.' }], missing_evidence: ['No capture date.'],
+    assessment: { label: 'x', title: 'Media may not belong with the claim', explanation: 'Why.', support_level: 'weak', basis: ['F1'], uncertainty: ['Only weak findings.'] },
+    findings: [{ id: 'F1', modality: 'text', component: 'source research', finding: 'Two sources.', signal: 'supports', strength: 'weak', score: null }],
+  },
+  claims: [{ id: 'c1', text: 'A tower.' }], media: [{ evidence_id: 'e1', filename: 'a.wav' }], links: [], provenance: [],
+  sources: [{ id: 's1', url: 'javascript:alert(1)', title: 'Bad link', publisher: 'p', published_at: null, relations: [{ claim_id: 'c1', relation: 'supports', excerpt: 'Text.' }] }],
+  graph: { nodes: [{ id: 'c1', type: 'claim', label: 'A tower.', status: 'supported' }, { id: 's1', type: 'source', label: 'Bad link', status: 'news', url: 'javascript:alert(1)' }], edges: [{ from: 's1', to: 'c1', relation: 'supports' }] },
+  limitations: ['A guide.'],
+}
+const run = { id: 'r1', investigation_id: 'i1', status: 'partial', created_at: '2026-12-28T10:00:00Z', finished_at: null, report,
+  trace: [{ key: 'source_research', agent: 'Source Research Agent', status: 'partial', summary: 'One provider failed.', attempt: 2, seconds: 1 }] }
+const audio = { detector: { verdict: 'inconclusive', score: 0.2, reason: 'This does not show that the voice is genuine.', windows: [{ start: 0, score: 0.2 }] },
+  features: { duration_seconds: 3, sample_rate: 16000, level_rms: 0.1, peak: 0.3, clipped_share: 0, silent_share: 0, spectral_centroid_hz: null, rolloff_85_hz: null, zero_crossing_rate: 0, waveform: [0.1] },
+  card: { model: 'm', revision: 'r', limitations: ['Prototype.'] } }
+const investigation = { id: 'i1', claim: 'A tower.', status: 'completed', created_at: '2026-12-28T10:00:00Z',
+  evidence: [{ id: 'e1', kind: 'audio', format: 'wav', filename: 'a.wav', size: 10, sha256: 'ab', analysis: { findings: audio, error: null, created_at: '2026-12-28T10:00:00Z' } }] }
+
+let started = 0
+function serve(runs: unknown[]) {
+  started = 0
+  http.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
+    const url = config.url!
+    if (config.method === 'post') started++
+    const data = config.method === 'post' ? run : url.startsWith('/runs?') ? runs : url.startsWith('/runs/') ? run : url === '/models/image' ? undefined : investigation
+    return { data, status: 200, statusText: '', headers: {}, config }
+  }
+  render(<MemoryRouter initialEntries={['/investigations/i1']}><Routes><Route path="investigations/:id" element={<InvestigationDetail />} /></Routes></MemoryRouter>)
+}
+afterEach(cleanup)
+
+test('shows the assessment, its uncertainty, retries and gaps, and never links unsafe addresses', async () => {
+  serve([{ id: 'r1' }])
+  await screen.findByText('Media may not belong with the claim')
+  for (const text of ['Only weak findings.', '(attempt 2)', 'No capture date.', 'F1 and F2: They disagree.']) expect(screen.getByText(text)).toBeTruthy()
+  expect(screen.getByText('This does not show that the voice is genuine.')).toBeTruthy()
+  expect(document.querySelector('a[href^="javascript"]')).toBeNull()
+  expect(screen.getByText('Download report').getAttribute('href')).toBe('/api/runs/r1/report.html')
+})
+
+test('selecting a graph node lists its connections', async () => {
+  serve([{ id: 'r1' }])
+  fireEvent.click(await screen.findByRole('button', { name: 'claim: A tower.' }))
+  expect(screen.getByText('Supports: Bad link')).toBeTruthy()
+})
+
+test('an investigation without a run can be started', async () => {
+  serve([])
+  fireEvent.click(await screen.findByRole('button', { name: 'Start investigation' }))
+  await screen.findByText('Media may not belong with the claim')
+  expect(started).toBe(1)
+})
+
+test('a dropped request during a running investigation recovers by itself', async () => {
+  serve([{ id: 'r1' }])
+  let calls = 0
+  const normal = http.defaults.adapter as (config: InternalAxiosRequestConfig) => Promise<{ data: unknown }>
+  http.defaults.adapter = (async (config: InternalAxiosRequestConfig) => {
+    const response = await normal(config)
+    if (config.url === '/runs/r1' && ++calls === 1) return { ...response, data: { ...run, status: 'running', report: null } }
+    if (config.url === '/runs/r1' && calls === 2) throw new Error('dropped')
+    return response
+  }) as typeof http.defaults.adapter
+  await screen.findByText('Investigation in progress')
+  await screen.findByText('Media may not belong with the claim', {}, { timeout: 8000 })
+  expect(calls).toBe(3)
+}, 10_000)

@@ -49,3 +49,16 @@ $run = Invoke-RestMethod -Method Post http://127.0.0.1:8010/api/claims -ContentT
 Invoke-RestMethod -Method Post "http://127.0.0.1:8010/api/claim-runs/$($run.id)/research" -ContentType application/json -Body '{}'
 Invoke-RestMethod "http://127.0.0.1:8010/api/claim-runs/$($run.id)/assessment"
 ```
+
+## Investigation runs (milestones 4-10)
+
+| Method and path | Result |
+|---|---|
+| `POST /investigations/{id}/runs` | 202, starts the agent workflow. Send an empty body with `Content-Length: 0`, otherwise 411 |
+| `GET /runs`, `GET /runs/{id}` | List (newest 200, optional `?investigation_id=`), and one run with its steps and report |
+| `GET /runs/{id}/report.html` | Downloadable report |
+| `POST /image-claim` | Compares one image with one claim. Multipart upload |
+| `GET /evidence/{id}/frames/{index}` | One sampled video frame |
+| `GET /models/image-claim`, `/models/video`, `/models/audio` | Model cards with limits |
+
+A run ends as `completed`, `partial` (one or more agents could not finish) or `failed`.

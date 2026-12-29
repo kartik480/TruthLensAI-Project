@@ -52,3 +52,19 @@ def fake_nlp(monkeypatch):
     monkeypatch.setattr(nlp, "embed", embed)
     monkeypatch.setattr(nlp, "nli", nli)
     return stance
+
+
+@pytest.fixture
+def fake_media(monkeypatch, fake_detector):
+    """Replaces every media network. Set similarity or voice in the returned dict to script them."""
+    import numpy as np
+
+    from app.models.audio import speech
+    from app.models.image import understanding
+    from app.models.video import frames
+
+    script = {"similarity": 0.2, "voice": 0.2}
+    monkeypatch.setattr(understanding, "similarities", lambda images, texts: np.full((len(images), len(texts)), script["similarity"]))
+    monkeypatch.setattr(speech, "score", lambda window: script["voice"])
+    monkeypatch.setattr(frames, "_count_faces", lambda frame: [])
+    return script

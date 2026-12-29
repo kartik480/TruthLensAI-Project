@@ -1,0 +1,33 @@
+{
+  "related_from": 0.074,
+  "unrelated_below": 0.031,
+  "development_check": {
+    "dataset": "OpenFakeTiny real photos with captions (not human-reviewed)",
+    "fitted_half": {
+      "photos": 92,
+      "own_caption": {
+        "related": 1.0,
+        "unclear": 0.0,
+        "unrelated": 0.0
+      },
+      "other_photo_caption": {
+        "related": 0.0051,
+        "unclear": 0.0443,
+        "unrelated": 0.9505
+      }
+    },
+    "checked_half": {
+      "photos": 91,
+      "own_caption": {
+        "related": 1.0,
+        "unclear": 0.0,
+        "unrelated": 0.0
+      },
+      "other_photo_caption": {
+        "related": 0.0078,
+        "unclear": 0.0464,
+        "unrelated": 0.9458
+      }
+    }
+  }
+}

@@ -7,6 +7,8 @@ from PIL import Image
 
 from app.core.config import settings
 from app.database.models import Evidence
+from app.models.audio import speech
+from app.models.video import frames
 
 
 def sniff(head: bytes) -> tuple[str, str] | None:
@@ -54,6 +56,13 @@ def check_image(path: Path, name: str):
         raise HTTPException(413, f"{name}: images are limited to {settings.max_image_megapixels} megapixels")
 
 
+def check_playable(path: Path, name: str, kind: str):
+    try:
+        (frames if kind == "video" else speech).check(path)
+    except Exception as exc:  # decoders raise many types on malformed data
+        raise HTTPException(422, f"{name}: the {kind} is damaged or uses an unsupported codec") from exc
+
+
 def save_upload(file: UploadFile, folder: Path) -> Evidence:
     name = Path((file.filename or "unnamed").replace("\\", "/")).name[-255:]
     detected = sniff(file.file.read(16))
@@ -73,6 +82,8 @@ def save_upload(file: UploadFile, folder: Path) -> Evidence:
             out.write(chunk)
     if kind == "image":
         check_image(path, name)
+    else:
+        check_playable(path, name, kind)
     return Evidence(
         id=evidence_id, kind=kind, format=fmt, filename=name, size=file.size, sha256=digest.hexdigest()
     )

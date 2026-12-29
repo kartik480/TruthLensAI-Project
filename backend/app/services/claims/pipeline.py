@@ -44,8 +44,8 @@ def _now():
 
 
 def _sync_status(investigation: Investigation, run: ClaimRun):
-    # Image investigations keep the image workflow's status; claim progress is shown on the run.
-    if not any(e.kind == "image" for e in investigation.evidence):
+    # Investigations with files keep the media workflow's status; claim progress is shown on the run.
+    if not investigation.evidence:
         investigation.status = INVESTIGATION_STATUS[run.status]
 
 
@@ -133,6 +133,11 @@ def resume_unfinished():
         ids = db.scalars(select(ClaimRun.id).where(ClaimRun.status == "researching").order_by(ClaimRun.created_at)).all()
     for run_id in ids:
         enqueue(run_id)
+
+
+def wait(timeout: float):
+    """Block until everything queued so far has finished; the worker is single-threaded."""
+    _worker.submit(lambda: None).result(timeout)
 
 
 def shutdown():

@@ -38,7 +38,7 @@ def create_investigation(
     except Exception:
         shutil.rmtree(folder, ignore_errors=True)
         raise
-    if any(e.kind == "image" for e in investigation.evidence):
+    if investigation.evidence:
         analysis.enqueue(investigation.id)
     return investigation
 
@@ -64,6 +64,15 @@ def get_evidence_image(evidence_id: str, db: Session = Depends(get_db)):
         raise HTTPException(404, "Image not found")
     media_type = {"jpg": "image/jpeg", "png": "image/png", "webp": "image/webp"}[evidence.format]
     return FileResponse(evidence_path(evidence), media_type=media_type, headers={"X-Content-Type-Options": "nosniff"})
+
+
+@router.get("/evidence/{evidence_id}/frames/{index}")
+def get_evidence_frame(evidence_id: str, index: int, db: Session = Depends(get_db)):
+    evidence = db.get(Evidence, evidence_id)
+    path = analysis.frames_dir(evidence) / f"{index}.jpg" if evidence and evidence.kind == "video" else None
+    if not path or not path.is_file():
+        raise HTTPException(404, "Frame not found")
+    return FileResponse(path, media_type="image/jpeg", headers={"X-Content-Type-Options": "nosniff"})
 
 
 @router.get("/stats", response_model=StatsOut)

@@ -152,3 +152,17 @@ class ImageAnalysis(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
     )
+
+
+class InvestigationRun(Base):
+    """One pass of the agent workflow. trace is updated after every step; report is written at the end."""
+
+    __tablename__ = "investigation_runs"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=lambda: uuid4().hex)
+    investigation_id: Mapped[str] = mapped_column(ForeignKey("investigations.id"), index=True)
+    status: Mapped[str] = mapped_column(String(16), default="running", index=True)  # running / completed / partial / failed
+    trace: Mapped[list] = mapped_column(JSON, default=list)
+    report: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

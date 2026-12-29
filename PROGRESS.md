@@ -1,5 +1,8 @@
 # Progress
 
+> **Historical log. Note added 2026-12-29:** the entries below describe the project on 2026-12-23 and are unchanged. Milestones 4 to 10 have
+> working prototypes since then. Current status: [execution tracker](docs/48-hour-execution-tracker.md).
+
 Last update: 2026-12-23. Roadmap: [docs/plan.md](docs/plan.md). Next-machine setup: [docs/handoff.md](docs/handoff.md).
 
 | # | Milestone | Status |
