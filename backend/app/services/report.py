@@ -127,29 +127,69 @@ def _link(url: str) -> str:
     return f'<a href="{escape(url)}" rel="noreferrer">{escape(url)}</a>' if url.startswith(("https://", "http://")) else escape(url)
 
 
+NO_CLAIM = "No claim available"
+CUT_OFF = {"likely_not_ai": "at or below the detector's lower cut-off", "inconclusive": "between the detector's two cut-offs"}
+
+
+def _reason(m: dict) -> str:
+    """Saved reports say "above the detector's cut-off" for every scored image, so the page corrects it from the saved verdict."""
+    if m["kind"] != "image" or m["verdict"] not in CUT_OFF:
+        return m["reason"]
+    return m["reason"].replace("above the detector's cut-off", CUT_OFF[m["verdict"]])
+
+
 def to_html(r: dict) -> str:
     e = lambda v: escape(str(v))  # noqa: E731
-    items = lambda rows: "<ul>" + "".join(f"<li>{x}</li>" for x in rows) + "</ul>" if rows else "<p>None.</p>"  # noqa: E731
+    items = lambda rows: "<ul>" + "".join(f"<li>{x}</li>" for x in rows) + "</ul>" if (rows := list(rows)) else "<p>None.</p>"  # noqa: E731
     fused, a = r["fusion"], r["fusion"]["assessment"]
-    texts = {c["id"]: c["text"] for c in r["claims"]}
-    stance = lambda which: items(  # noqa: E731
-        f"{e(s['title'])} ({e(s['publisher'])}, {e(s['published_at'] or 'no date')})<br>{_link(s['url'])}"
-        + "".join(f"<br><q>{e(x['excerpt'])}</q>" for x in s["relations"] if x["relation"] == which)
-        for s in r["sources"] if any(x["relation"] == which for x in s["relations"]))
+    claims = {c["id"]: c for c in r["claims"]}
+    names = {c["id"]: f"Claim {n}: {e(c['text'])}" for n, c in enumerate(r["claims"], 1)}
+    findings = {f["id"]: f for f in fused["findings"]}
+    # Anything without a known claim is listed apart and never given to another claim.
+    belongs = lambda x, claim_id: x.get("claim_id") == claim_id if claim_id else x.get("claim_id") not in names  # noqa: E731
+
+    def outcome(c: dict) -> str:
+        return f"<b>{e((c['outcome'] or 'no outcome saved').replace('_', ' '))}</b>" + ("" if c.get("complete", True) else " (research incomplete)")
+
+    def about(rows, show_outcome=False) -> str:
+        """The claims that these findings are saved with."""
+        return "".join(f"<br>{names[i]}" + (f" {outcome(claims[i])}" if show_outcome else "") for i in names if any(belongs(f, i) for f in rows))
+
+    def section(claim_id: str | None) -> str:
+        rows = [f for f in fused["findings"] if belongs(f, claim_id)]
+        if not claim_id and not rows:
+            return ""
+        c = claims.get(claim_id)
+        head = f"{outcome(c)}. {e(c['explanation'])}" if c else "The saved report links these findings to no claim. Most describe a file."
+        listed = items(f"{e(f['id'])}: {e(f['finding'])} <small>({e(f['component'])}, {e(f['signal'].replace('_', ' '))})</small>" for f in rows)
+        return f"<section><h3>{names.get(claim_id, NO_CLAIM)}</h3><p>{head}</p>{listed}</section>"
+
+    def stance(which: str) -> str:
+        out = ""
+        for claim_id in [*names, None]:
+            found = [(s, quotes) for s in r["sources"] if (quotes := [x for x in s["relations"] if x["relation"] == which and belongs(x, claim_id)])]
+            if found:
+                out += f"<section><h3>{names.get(claim_id, NO_CLAIM)}</h3>" + items(
+                    f"{e(s['title'])} ({e(s['publisher'])}, {e(s['published_at'] or 'no date')})<br>{_link(s['url'])}"
+                    + "".join(f"<br><q>{e(x['excerpt'])}</q>" for x in quotes) for s, quotes in found) + "</section>"
+        return out or "<p>None.</p>"
+
+    basis = about([findings[i] for i in a["basis"] if i in findings], show_outcome=True)
     parts = [
         f"<h1>TruthLens AI investigation report</h1><p>{e(r['investigation_id'])}<br>Generated {e(r['generated_at'][:19].replace('T', ' '))} UTC</p>",
-        f"<h2>{e(a['title'])}</h2><p>{e(a['explanation'])}</p><p>Support for this assessment: <b>{e(a['support_level'])}</b>. This is a rule-based level, not a probability.</p>",
+        f"<h2>{e(a['title'])}</h2><p>{e(a['explanation'])}</p>{f'<p><b>Claims behind this assessment</b>{basis}</p>' if basis else ''}<p>Support for this assessment: <b>{e(a['support_level'])}</b>. This is a rule-based level, not a probability.</p>",
         "<h3>Uncertainty</h3>" + items(map(e, a["uncertainty"])),
-        "<h2>Claims</h2>" + items(f"{e(c['text'])}<br><b>{e((c['outcome'] or c['category']).replace('_', ' '))}</b>. {e(c['explanation'])}" for c in r["claims"]),
-        "<h2>Files</h2>" + items(f"{e(m['filename'])} ({e(m['kind'])})<br><b>{e((m['verdict'] or 'not analyzed').replace('_', ' '))}</b>. {e(m['reason'])}<br><small>SHA-256 {e(m['sha256'])}</small>" for m in r["media"]),
-        "<h2>Image and claim</h2>" + items(f"{e(texts.get(x['claim_id'], ''))}<br><b>{e(x['relation'])}</b> (similarity {x['similarity']:.3f}, not a probability)" for x in r["links"]),
-        "<h2>All findings</h2>" + items(f"{e(f['id'])}: {e(f['finding'])} <small>({e(f['component'])}, {e(f['signal'].replace('_', ' '))})</small>" for f in fused["findings"]),
-        "<h2>Conflicts between findings</h2>" + items(f"{e(x['from'])} and {e(x['to'])}: {e(x['explanation'])}" for x in fused["contradictions"]),
-        "<h2>Missing evidence</h2>" + items(map(e, fused["missing_evidence"])),
+        "<h2>Claims and findings</h2>" + ("".join(map(section, [*names, None])) or "<p>None.</p>"),
+        "<h2>Files</h2>" + items(f"{e(m['filename'])} ({e(m['kind'])})<br><b>{e((m['verdict'] or 'not analyzed').replace('_', ' '))}</b>. {e(_reason(m))}<br><small>SHA-256 {e(m['sha256'])}</small>" for m in r["media"]),
+        "<h2>Image and claim</h2>" + items(f"{names.get(x['claim_id'], NO_CLAIM)}<br><b>{e(x['relation'])}</b> (similarity {x['similarity']:.3f}, not a probability)" for x in r["links"]),
+        "<h2>Conflicts between findings</h2>" + items(f"{e(x['from'])} and {e(x['to'])}: {e(x['explanation'])}"
+              + (about([findings[i] for i in (x["from"], x["to"]) if i in findings]) or f"<br>{NO_CLAIM}") for x in fused["contradictions"]),
+        "<h2>Missing evidence</h2>" + items(
+            e(m) + about([f for f in fused["findings"] if f["signal"] == "missing" and f["finding"] == m]) for m in fused["missing_evidence"]),
         "<h2>Supporting sources</h2>" + stance("supports"), "<h2>Contradicting sources</h2>" + stance("contradicts"), "<h2>Background sources</h2>" + stance("context"),
         "<h2>Steps taken</h2>" + items(f"{e(s['agent'])}: {e(s['status'])}. {e(s['summary'])}" for s in r["steps"]),
         "<h2>Limitations</h2>" + items(map(e, r["limitations"])),
         "<h2>Models</h2>" + items(f"{e(k)}: {e(', '.join(v.values()) if isinstance(v, dict) else v)}" for k, v in r["models"].items()),
     ]
-    style = "body{font:16px/1.5 system-ui,sans-serif;max-width:50rem;margin:2rem auto;padding:0 1rem;color:#14213a}li{margin:.5rem 0;overflow-wrap:anywhere}h2{margin-top:2rem}small,q{color:#475569}"
+    style = "body{font:16px/1.5 system-ui,sans-serif;max-width:50rem;margin:2rem auto;padding:0 1rem;color:#14213a}li{margin:.5rem 0;overflow-wrap:anywhere}h2{margin-top:2rem}h3{font-size:1rem;margin-top:0}p,h3{overflow-wrap:anywhere}section{border:1px solid #cbd5e1;border-radius:6px;padding:1rem;margin:1rem 0}small,q{color:#475569}"
     return f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>TruthLens AI report</title><style>{style}</style></head><body>{"".join(parts)}</body></html>'

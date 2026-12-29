@@ -138,6 +138,7 @@ export interface Finding {
   signal: 'supports' | 'against' | 'authenticity_concern' | 'context_concern' | 'conflict' | 'neutral' | 'missing'
   strength: string
   score: number | null
+  claim_id: string | null
 }
 
 export interface GraphNode {
@@ -164,7 +165,7 @@ export interface InvestigationReport {
     contradictions: { from: string; to: string; explanation: string }[]
     missing_evidence: string[]
   }
-  claims: { id: string; text: string }[]
+  claims: { id: string; text: string; outcome: Outcome | null; complete: boolean }[]
   media: { evidence_id: string; filename: string }[]
   links: { evidence_id: string; claim_id: string; similarity: number; relation: 'related' | 'unrelated' | 'unclear' }[]
   provenance: {

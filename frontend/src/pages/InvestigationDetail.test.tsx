@@ -11,9 +11,9 @@ const report = {
   fusion: {
     version: 'cef-baseline/1', contradictions: [{ from: 'F1', to: 'F2', explanation: 'They disagree.' }], missing_evidence: ['No capture date.'],
     assessment: { label: 'x', title: 'Media may not belong with the claim', explanation: 'Why.', support_level: 'weak', basis: ['F1'], uncertainty: ['Only weak findings.'] },
-    findings: [{ id: 'F1', modality: 'text', component: 'source research', finding: 'Two sources.', signal: 'supports', strength: 'weak', score: null }],
+    findings: [{ id: 'F1', modality: 'text', component: 'source research', finding: 'Two sources.', signal: 'supports', strength: 'weak', score: null, claim_id: 'c1' }],
   },
-  claims: [{ id: 'c1', text: 'A tower.' }], media: [{ evidence_id: 'e1', filename: 'a.wav' }], links: [], provenance: [],
+  claims: [{ id: 'c1', text: 'A tower.', outcome: 'supported', complete: true }], media: [{ evidence_id: 'e1', filename: 'a.wav' }], links: [], provenance: [],
   sources: [{ id: 's1', url: 'javascript:alert(1)', title: 'Bad link', publisher: 'p', published_at: null, relations: [{ claim_id: 'c1', relation: 'supports', excerpt: 'Text.' }] }],
   graph: { nodes: [{ id: 'c1', type: 'claim', label: 'A tower.', status: 'supported' }, { id: 's1', type: 'source', label: 'Bad link', status: 'news', url: 'javascript:alert(1)' }], edges: [{ from: 's1', to: 'c1', relation: 'supports' }] },
   limitations: ['A guide.'],
@@ -27,12 +27,12 @@ const investigation = { id: 'i1', claim: 'A tower.', status: 'completed', create
   evidence: [{ id: 'e1', kind: 'audio', format: 'wav', filename: 'a.wav', size: 10, sha256: 'ab', analysis: { findings: audio, error: null, created_at: '2026-12-28T10:00:00Z' } }] }
 
 let started = 0
-function serve(runs: unknown[]) {
+function serve(runs: unknown[], shown: unknown = report) {
   started = 0
   http.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
     const url = config.url!
     if (config.method === 'post') started++
-    const data = config.method === 'post' ? run : url.startsWith('/runs?') ? runs : url.startsWith('/runs/') ? run : url === '/models/image' ? undefined : investigation
+    const data = config.method === 'post' ? run : url.startsWith('/runs/') ? { ...run, report: shown } : url.startsWith('/runs?') ? runs : url === '/models/image' ? undefined : investigation
     return { data, status: 200, statusText: '', headers: {}, config }
   }
   render(<MemoryRouter initialEntries={['/investigations/i1']}><Routes><Route path="investigations/:id" element={<InvestigationDetail />} /></Routes></MemoryRouter>)
@@ -46,6 +46,61 @@ test('shows the assessment, its uncertainty, retries and gaps, and never links u
   expect(screen.getByText('This does not show that the voice is genuine.')).toBeTruthy()
   expect(document.querySelector('a[href^="javascript"]')).toBeNull()
   expect(screen.getByText('Download report').getAttribute('href')).toBe('/api/runs/r1/report.html')
+})
+
+const LONG = `A very long claim ${'without any end '.repeat(60)}${'x'.repeat(300)}`
+const finding = (id: string, claim_id: string | null, signal: string, text: string) => ({ id, claim_id, signal, finding: text, modality: 'text', component: 'source research', strength: 'weak', score: null })
+const several = {
+  ...report,
+  claims: [
+    { id: 'a', text: 'The dam is open.', outcome: 'supported', complete: true }, { id: 'b', text: 'The dam is closed.', outcome: 'contradicted', complete: true },
+    { id: 'c', text: 'The dam is old.', outcome: 'mixed', complete: true }, { id: 'd', text: LONG, outcome: 'inconclusive', complete: true }, { id: 'e', text: 'The dam is blue.', outcome: null, complete: false },
+  ],
+  fusion: {
+    ...report.fusion, contradictions: [{ from: 'F1', to: 'F6', explanation: 'They disagree.' }, { from: 'F5', to: 'F6', explanation: 'Checks differ.' }], missing_evidence: ['Nothing found.', 'No media was given.'],
+    assessment: { ...report.fusion.assessment, basis: ['F1', 'F2', 'F3'] },
+    // Not in claim order, so the page has to group them.
+    findings: [
+      finding('F3', 'c', 'conflict', 'Sources differ on age.'), finding('F2', 'b', 'against', 'One source says open.'), finding('F1', 'a', 'supports', 'Two sources say open.'),
+      finding('F4', 'd', 'missing', 'Nothing found.'), finding('F5', null, 'authenticity_concern', 'a.jpg looks generated.'), finding('F6', 'gone', 'against', 'Orphan.'),
+    ],
+  },
+  sources: [{ id: 's1', url: 'https://x.org/a', title: 'Dam news', publisher: 'p', published_at: '2026-01-02', relations: [
+    { claim_id: 'a', relation: 'supports', excerpt: 'It is open.' }, { claim_id: 'b', relation: 'contradicts', excerpt: 'It is not closed.' }, { claim_id: 'gone', relation: 'contradicts', excerpt: 'Lost.' }] }],
+}
+
+test('every finding, conflict and source is shown under the claim it is saved with', async () => {
+  serve([{ id: 'r1' }], several)
+  const claims = await screen.findAllByRole('region', { name: /^Claim \d$/ })
+  const expected = [
+    ['The dam is open.', 'Supported by available evidence', 'Supports this claim', 'Two sources say open.'],
+    ['The dam is closed.', 'Contradicted by available evidence', 'Contradicts this claim', 'One source says open.'],
+    ['The dam is old.', 'Mixed or conflicting evidence', 'Sources disagree about this claim', 'Sources differ on age.'],
+    [LONG.trim(), 'Inconclusive: insufficient evidence', 'No usable finding', 'Nothing found.'],
+    ['The dam is blue.', 'No outcome saved', 'No findings for this claim.'],
+  ]
+  expect(claims.length).toBe(expected.length)
+  claims.forEach((c, i) => {
+    for (const text of expected[i]) expect(c.textContent).toContain(text)
+    for (const other of expected.filter((_, j) => j !== i)) expect(c.textContent).not.toContain(other.at(-1))
+  })
+  const unlinked = screen.getByRole('region', { name: 'No claim available' })
+  for (const text of ['a.jpg looks generated.', 'Contradicts an unknown claim', 'Orphan.']) expect(unlinked.textContent).toContain(text)
+  expect(document.body.textContent).not.toMatch(/(Supports|Contradicts) the claim/)
+
+  const box = (title: string | RegExp) => screen.getByRole('heading', { name: title }).parentElement!
+  const behind = box('Claims behind this assessment').textContent!
+  for (const text of ['Claim 1: “The dam is open.”Supported', 'Claim 2: “The dam is closed.”Contradicted', 'Claim 3: “The dam is old.”Mixed']) expect(behind).toContain(text)
+  expect(behind).not.toContain('Claim 4')
+  const [first, second] = within(box('Conflicts between findings')).getAllByRole('listitem')
+  expect(first.textContent).toBe('F1 and F6: They disagree.Claim 1: “The dam is open.”')
+  expect(second.textContent).toBe('F5 and F6: Checks differ.No claim available')
+  const missing = within(box('Missing evidence')).getAllByRole('listitem')
+  expect(missing[0].textContent).toContain('Claim 4:')
+  expect(missing[1].textContent).toBe('No media was given.')
+  const against = [...box(/^Contradicting sources/).querySelectorAll('details')].map((d) => d.textContent)
+  expect(against[0]).toMatch(/^Claim 2: “The dam is closed.” \(1\).*It is not closed\./)
+  expect(against[1]).toMatch(/^No claim available \(1\).*Lost\./)
 })
 
 test('selecting a graph node lists its connections', async () => {

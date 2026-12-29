@@ -1,3 +1,4 @@
+import json
 from datetime import datetime
 from types import SimpleNamespace
 
@@ -308,6 +309,43 @@ def test_report_page_escapes_untrusted_text(fake_media, providers, fake_nlp):  #
     assert "<script" not in page and "<img" not in page and 'href="javascript' not in page
 
 
+def test_report_page_groups_findings_by_claim():
+    long = "Long claim " + "x" * 400
+    claims = [{"id": i, "text": text, "category": "verifiable", "outcome": o, "complete": o is not None, "explanation": f"Why {i}."}
+              for i, text, o in (("a", "Open <dam>.", "supported"), ("b", "Closed dam.", "contradicted"), ("c", "Old dam.", "mixed"), ("d", long, "inconclusive"), ("e", "Blue dam.", None))]
+    rows = [("F3", "c", "conflict", "Age differs."), ("F2", "b", "against", "Says open."), ("F1", "a", "supports", "Two say open."),
+            ("F4", "d", "missing", "Nothing found."), ("F5", None, "authenticity_concern", "a.jpg looks generated."), ("F6", "gone", "against", "Orphan.")]
+    findings = [{"id": i, "claim_id": c, "signal": s, "finding": f, "component": "check"} for i, c, s, f in rows]
+    quotes = [{"claim_id": c, "relation": r, "excerpt": x, "rating": None} for c, r, x in (("a", "supports", "It is open."), ("b", "contradicts", "Not closed."), ("gone", "contradicts", "Lost."))]
+    r = {
+        "investigation_id": "i", "generated_at": "2026-12-29T10:00:00", "claims": claims, "media": [], "steps": [], "limitations": [], "models": {},
+        "links": [{"claim_id": "a", "evidence_id": "m", "relation": "related", "similarity": 0.1}, {"claim_id": "gone", "evidence_id": "m", "relation": "unclear", "similarity": 0.05}],
+        "sources": [{"id": "s", "url": "https://x.org/a", "title": "Dam news", "publisher": "p", "published_at": None, "relations": quotes}],
+        "fusion": {"assessment": {"title": "T", "explanation": "Why.", "support_level": "none", "basis": ["F1", "F2"], "uncertainty": []}, "findings": findings,
+                   "contradictions": [{"from": "F2", "to": "F5", "explanation": "They differ."}, {"from": "F5", "to": "F6", "explanation": "Unclear."}], "missing_evidence": ["Nothing found.", "No media."]},
+    }
+    before = json.dumps(r)
+    page = report.to_html(r)
+    assert json.dumps(r) == before  # the saved report is only read
+    part = lambda title: page.split(f"<h2>{title}</h2>")[1].split("<h2>")[0]  # noqa: E731
+    sections = part("Claims and findings").split("<section>")[1:]
+    wanted = [("Claim 1: Open &lt;dam&gt;.", "<b>supported</b>", "F1: Two say open."), ("Claim 2: Closed dam.", "<b>contradicted</b>", "F2: Says open."), ("Claim 3: Old dam.", "<b>mixed</b>", "F3: Age differs."),
+              (f"Claim 4: {long}", "<b>inconclusive</b>", "F4: Nothing found."), ("Claim 5: Blue dam.", "<b>no outcome saved</b> (research incomplete)", "None."), ("No claim available", "F5: a.jpg looks generated.", "F6: Orphan.")]
+    assert len(sections) == len(wanted)
+    for n, texts in enumerate(wanted):
+        assert all(t in sections[n] for t in texts), sections[n]
+        assert not any(f"{i}: " in sections[n] for i, *_ in rows if not any(t.startswith(i) for t in texts))
+    against = part("Contradicting sources").split("<section>")[1:]
+    assert "Claim 2: Closed dam." in against[0] and "Not closed." in against[0] and "Lost." not in against[0]
+    assert "No claim available" in against[1] and "Lost." in against[1]
+    assert "Claim 1:" in part("Supporting sources") and part("Background sources") == "<p>None.</p>"
+    assert "Claims behind this assessment</b><br>Claim 1: Open &lt;dam&gt;. <b>supported</b><br>Claim 2: Closed dam. <b>contradicted</b></p>" in page
+    assert "They differ.<br>Claim 2: Closed dam.</li>" in page and "Unclear.<br>No claim available</li>" in page
+    assert f"Nothing found.<br>Claim 4: {long}</li><li>No media.</li>" in page
+    assert "Claim 1: Open &lt;dam&gt;.<br><b>related</b>" in page and "No claim available<br><b>unclear</b>" in page
+    assert "p,h3{overflow-wrap:anywhere}" in page
+
+
 def test_repeated_file_is_noticed(fake_media):
     data = encode(photo(seed=77))
     first = upload(("a.png", data), ("same.png", data)).json()
@@ -367,3 +405,13 @@ def test_shown_status_follows_the_newest_run_without_changing_saved_data(fake_me
         assert db.get(Investigation, created["id"]).status == "completed"
         db.execute(delete(InvestigationRun).where(InvestigationRun.investigation_id == created["id"]))
         db.commit()
+
+
+@pytest.mark.parametrize("verdict, expected", [
+    ("likely_ai", "above the detector's cut-off."), ("likely_not_ai", "at or below the detector's lower cut-off."),
+    ("inconclusive", "between the detector's two cut-offs."),
+])
+def test_report_page_states_the_cut_off_that_the_verdict_met(verdict, expected):
+    saved = media(verdict, reason=report.AI_REASON.format(0.5))
+    assert report._reason(saved) == f"the AI-generation score is 50%, {expected}"
+    assert saved["reason"] == report.AI_REASON.format(0.5)
