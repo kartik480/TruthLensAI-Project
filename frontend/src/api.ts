@@ -179,6 +179,51 @@ export interface GraphEdge {
   to: string
   relation: string
   score?: number
+  /** Set for edges drawn from a cross-modal relation. */
+  relation_id?: string
+}
+
+/** One observation. Fields without a saved value are null or empty. */
+export interface EvidenceRecord {
+  id: string
+  investigation_id: string
+  claim_id: string | null
+  evidence_id: string | null
+  source_id: string | null
+  modality: string
+  nature: 'quote' | 'file_data' | 'measurement' | 'model'
+  summary: string
+  reference: { table: string; id: string; part?: string }
+  time_range: [number, number] | null
+  provider: string | null
+  version: string | null
+  raw_scores: Record<string, number | null>
+  classification: string | null
+  status: 'ok' | 'not_scored' | 'failed' | 'unavailable'
+  provenance: { url?: string; title?: string; filename?: string; sha256?: string }
+  limitations: string[]
+}
+
+export interface Relation {
+  id: string
+  type: string
+  stance: 'supporting' | 'contradicting' | 'contextual' | 'unrelated' | 'insufficient' | 'disagreement' | 'missing_modality' | 'unavailable'
+  explanation: string
+  /** IDs of the records behind it. */
+  evidence: string[]
+  from: string | null
+  to: string | null
+  claim_id: string | null
+  evidence_id: string | null
+  findings: string[]
+}
+
+export interface CrossModal {
+  version: string
+  records: EvidenceRecord[]
+  relations: Relation[]
+  shared_origin: { kind: 'publisher' | 'model' | 'file'; claim_id: string | null; explanation: string; evidence: string[] }[]
+  limitations: string[]
 }
 
 export interface ReportSource {
@@ -218,6 +263,8 @@ export interface InvestigationReport {
   }[]
   sources: ReportSource[]
   graph: { nodes: GraphNode[]; edges: GraphEdge[] }
+  /** Missing in reports made before M16; null if connecting the evidence failed. */
+  cross_modal?: CrossModal | null
   limitations: string[]
 }
 

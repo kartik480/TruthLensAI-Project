@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import { formatDate, formatSize, type EvidenceDetail, type InvestigationReport } from '../api'
 import { byClaim } from './evidence'
 import { Facts } from './ImageReport'
+import { FileRelations } from './Relations'
 import { Panel } from './ui'
 
 const match = { related: 'Related', unrelated: 'Unrelated', unclear: 'Unclear' }
@@ -55,6 +56,7 @@ export default function FileContext({ evidence, report }: { evidence: EvidenceDe
           </>
         )}
       </Panel>
+      {report && <div className="lg:col-span-2"><FileRelations report={report} evidenceId={evidence.id} /></div>}
     </div>
   )
 }

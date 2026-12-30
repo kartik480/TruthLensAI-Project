@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { type GraphEdge, type GraphNode, type InvestigationReport } from '../api'
 import { usePassages, type Passage } from './evidence'
 import { Quote, SourceLink, dated } from './EvidenceViews'
+import { RelationList, listed, relationTypes, stances } from './Relations'
 import { count, relations } from './ui'
 
 type Node = Omit<GraphNode, 'type'> & { type: GraphNode['type'] | 'passage'; passage?: Passage }
@@ -21,6 +22,12 @@ const styles: Record<string, { line: string; dash?: string; label: string }> = {
   'picture unrelated': { line: 'var(--color-pending)', dash: '8 4', label: 'Picture looks unrelated' },
   unclear: { line: 'var(--color-muted)', dash: '2 4', label: 'Picture match unclear' },
   'origin of': { line: 'var(--color-muted)', label: 'Origin of file' },
+}
+/** Edges from cross-modal relations are named "type: stance". */
+function style(relation: string): { line: string; dash?: string; label: string } {
+  const [type, stance] = relation.split(': ')
+  const known = stances[stance as keyof typeof stances]
+  return styles[relation] ?? (known ? { ...known, label: `${relationTypes[type] ?? type}: ${known.label.toLowerCase()}` } : { line: 'var(--color-muted)', label: relation })
 }
 const bar = (n: Node) => n.passage ? relations[n.passage.relation].line
   : n.type === 'source' ? 'var(--color-source)' : n.type === 'claim' ? 'var(--color-accent)' : n.type === 'provenance' ? 'var(--color-muted)' : 'var(--color-media)'
@@ -49,7 +56,9 @@ export function build(report: InvestigationReport, rows: Passage[]) {
   }
 }
 
-function Details({ node, edges, name, select }: { node: Node; edges: GraphEdge[]; name: (id: string) => string; select: (id: string) => void }) {
+function Details({ node, report, edges, name, select }: { node: Node; report: InvestigationReport; edges: GraphEdge[]; name: (id: string) => string; select: (id: string) => void }) {
+  const data = report.cross_modal
+  const why = data?.relations.filter((r) => listed(r) && [r.from, r.to, r.claim_id, r.evidence_id].includes(node.id)) ?? []
   return (
     <>
       <p className="text-xs text-muted">{typeName(node.type)}{node.status && `, ${words(node.status)}`}</p>
@@ -68,7 +77,7 @@ function Details({ node, edges, name, select }: { node: Node; edges: GraphEdge[]
           return (
             <li key={i}>
               <button className="text-left wrap-anywhere hover:text-ink hover:underline" onClick={() => select(other)}>
-                {styles[e.relation]?.label ?? e.relation}: {name(other)}{e.score !== undefined && ` (similarity ${e.score.toFixed(3)}, not a probability)`}
+                {style(e.relation).label}: {name(other)}{e.score !== undefined && ` (similarity ${e.score.toFixed(3)}, not a probability)`}
               </button>
             </li>
           )
@@ -76,6 +85,7 @@ function Details({ node, edges, name, select }: { node: Node; edges: GraphEdge[]
         {node.passage && !edges.some((e) => e.relation !== 'quoted') && <li>Claim association unavailable</li>}
         {edges.length === 0 && <li>No saved connection{node.type === 'claim' && ' among the passages shown'}</li>}
       </ul>
+      {data && why.length > 0 && <><p className="mt-4 mb-2 font-medium">Why, and what is missing</p><RelationList rows={why} data={data} /></>}
     </>
   )
 }
@@ -130,8 +140,8 @@ export default function EvidenceGraph({ report }: { report: InvestigationReport 
       <ul aria-label="Line types" className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted">
         {[...new Set(edges.map((e) => e.relation))].map((r) => (
           <li key={r} className="flex items-center gap-2">
-            <svg width="28" height="6" aria-hidden><line x1="0" y1="3" x2="28" y2="3" stroke={styles[r]?.line} strokeWidth="2.5" strokeDasharray={styles[r]?.dash} /></svg>
-            {styles[r]?.label ?? r}
+            <svg width="28" height="6" aria-hidden><line x1="0" y1="3" x2="28" y2="3" stroke={style(r).line} strokeWidth="2.5" strokeDasharray={style(r).dash} /></svg>
+            {style(r).label}
           </li>
         ))}
       </ul>
@@ -142,15 +152,16 @@ export default function EvidenceGraph({ report }: { report: InvestigationReport 
             {edges.map((e, i) => {
               const [a, b] = [at.get(e.from)!, at.get(e.to)!]
               const [left, right] = a[0] < b[0] ? [a, b] : [b, a]
-              const [x1, y1, x2, y2] = [left[0] + W, left[1] + H / 2, right[0], right[1] + H / 2]
-              const middle = (x1 + x2) / 2
+              const same = left[0] === right[0] // two files stand in one column, so the line bows out at its right side
+              const [x1, y1, x2, y2] = [left[0] + W, left[1] + H / 2, right[0] + (same ? W : 0), right[1] + H / 2]
+              const middle = same ? x1 + GAP_X * 0.8 : (x1 + x2) / 2
               return (
                 <path
                   key={i}
                   d={`M${x1} ${y1} C${middle} ${y1} ${middle} ${y2} ${x2} ${y2}`}
                   fill="none"
-                  stroke={styles[e.relation]?.line ?? 'var(--color-muted)'}
-                  strokeDasharray={styles[e.relation]?.dash}
+                  stroke={style(e.relation).line}
+                  strokeDasharray={style(e.relation).dash}
                   strokeWidth={touching(e) ? 3.5 : 2}
                   opacity={!node || touching(e) ? 1 : 0.15}
                 />
@@ -186,7 +197,7 @@ export default function EvidenceGraph({ report }: { report: InvestigationReport 
           </svg>
         </div>
         <div aria-live="polite" className="max-h-[75vh] overflow-auto rounded-md bg-raised p-4 text-sm xl:sticky xl:top-4">
-          {node ? <Details node={node} edges={edges.filter(touching)} name={name} select={setSelected} /> : <p className="text-muted">Select a box to see its details and connections.</p>}
+          {node ? <Details node={node} report={report} edges={edges.filter(touching)} name={name} select={setSelected} /> : <p className="text-muted">Select a box to see its details and connections.</p>}
         </div>
       </div>
     </div>

@@ -2,6 +2,7 @@ import { AlertTriangle, CheckCircle2, CircleHelp, LoaderCircle, MinusCircle, XCi
 import { formatDate, type Finding, type InvestigationReport, type InvestigationRun, type Step } from '../api'
 import { ClaimOutcome } from './ClaimReport'
 import { NO_CLAIM, byClaim } from './evidence'
+import { ClaimRelations, ConflictEvidence, Connections } from './Relations'
 import { ErrorNote, Panel } from './ui'
 
 const steps = {
@@ -49,6 +50,7 @@ function Findings({ report }: { report: InvestigationReport }) {
               ))}
               {rows.length === 0 && <li className="text-sm text-muted">No findings for this claim.</li>}
             </ul>
+            {claim && <ClaimRelations report={report} claimId={claim.id} />}
           </section>
         ))}
       </div>
@@ -108,6 +110,7 @@ export default function RunReport({ run }: { run: InvestigationRun }) {
         <p className="mt-4 text-xs text-muted">Generated {formatDate(run.finished_at ?? run.created_at)} by fixed rules ({report.fusion.version}). A person should review it.</p>
       </Panel>
       <Findings report={report} />
+      <Connections report={report} />
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <Panel title="Conflicts between findings">
           {contradictions.length === 0 ? <p className="text-sm text-muted">None.</p> : (
@@ -115,6 +118,7 @@ export default function RunReport({ run }: { run: InvestigationRun }) {
               <li key={c.from + c.to}>
                 <p>{c.from} and {c.to}: {c.explanation}</p>
                 {named(having([c.from, c.to])) ? <ClaimNames report={report} findings={having([c.from, c.to])} /> : <span className="text-muted">{NO_CLAIM}</span>}
+                <ConflictEvidence report={report} findings={[c.from, c.to]} />
               </li>
             ))}</ul>
           )}

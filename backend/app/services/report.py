@@ -1,14 +1,18 @@
 """Builds the investigation report, its evidence graph and the downloadable page, only from stored results."""
 
+import logging
 from datetime import datetime, timezone
 from html import escape
 
+from app.cef import cross_modal
 from app.database.models import Claim, ClaimRun, Evidence, Investigation
 from app.models.audio import speech
 from app.models.image import detector, understanding
 from app.models.text import nlp
 from app.models.video import frames
 from app.services.claims.reason import PROVIDER_NAMES
+
+log = logging.getLogger("uvicorn.error")
 
 AI_REASON = "the AI-generation score is {:.0%}, above the detector's cut-off."
 
@@ -96,6 +100,22 @@ def graph(claims: list[dict], media: list[dict], links: list[dict], records: lis
     return {"nodes": nodes, "edges": edges}
 
 
+def _connect(investigation: Investigation, run: ClaimRun | None, links: list[dict], records: list[dict], fused: dict) -> dict | None:
+    try:
+        return cross_modal.connect(investigation, run, links, records, fused)
+    except Exception:  # it only explains the report, so the report is still useful without it
+        log.exception("Connecting the evidence failed for investigation %s", investigation.id)
+        return None
+
+
+def _add_relations(drawn: dict, connected: dict | None):
+    """Relations that join two boxes and are not drawn yet. Passages and picture matches already are."""
+    nodes = {n["id"] for n in drawn["nodes"]}
+    for r in (connected or {}).get("relations", []):
+        if r["type"] not in ("passage", "picture") and r["from"] in nodes and r["to"] in nodes:
+            drawn["edges"].append({"from": r["from"], "to": r["to"], "relation": f"{r['type']}: {r['stance']}", "relation_id": r["id"]})
+
+
 def build(investigation: Investigation, run: ClaimRun | None, outputs: dict) -> dict:
     fused = outputs.get("evidence_reasoning", {})
     if fused.get("status") != "completed":
@@ -112,12 +132,15 @@ def build(investigation: Investigation, run: ClaimRun | None, outputs: dict) -> 
     kinds = {m["kind"] for m in media}
     assessment = fused["data"]["assessment"]
     fusion = {**fused["data"], "assessment": {**assessment, "uncertainty": _unsearched(run) + _unfinished(outputs) + assessment["uncertainty"]}}
+    connected = _connect(investigation, run, links, records, fused["data"])
+    drawn = graph(claims, media, links, records, sources)
+    _add_relations(drawn, connected)
     return {
         "schema_version": "investigation-report/1", "investigation_id": investigation.id,
         "generated_at": datetime.now(timezone.utc).isoformat(), "claim_text": investigation.claim, "claim_run_id": run.id if run else None,
         "fusion": fusion, "claims": claims, "media": media, "links": links, "provenance": records, "sources": sources,
         "steps": [{"agent": o["agent"], "status": o["status"], "summary": o["summary"], "attempt": o["attempt"]} for o in outputs.values()],
-        "graph": graph(claims, media, links, records, sources),
+        "graph": drawn, "cross_modal": connected,
         "models": ({"claims": nlp.CARD} if claims else {}) | ({"image": f"{detector.REPO}@{detector.REVISION[:8]}"} if kinds & {"image", "video"} else {})
         | ({"image-claim": f"{understanding.REPO}@{understanding.REVISION[:8]}"} if links else {})
         | ({"audio": f"{speech.REPO}@{speech.REVISION[:8]}"} if kinds & {"audio", "video"} else {}),
@@ -155,6 +178,12 @@ STATUS = {
 # source_type is saved in every report, provider only in newer ones. Each service has its own type.
 SERVICES = {"encyclopedia": "Wikipedia", "web": "Web search (Tavily)", "fact_check": "Fact-check search (Google)"}
 NOT_GIVEN = "not available"
+# The same words as on the investigation page (Relations.tsx).
+STANCES = {
+    "supporting": "Supporting", "contradicting": "Contradicting", "contextual": "Background", "unrelated": "Unrelated", "insufficient": "Uncertain",
+    "disagreement": "Disagreement", "missing_modality": "Nothing to compare", "unavailable": "Not available",
+}
+NATURES = {"quote": "Quoted text", "file_data": "Read from the file", "measurement": "Measured", "model": "Result of an AI model"}
 CREDENTIALS = {"valid": "signed by a recognised signer", "invalid": "signature does not match the file", "missing": "none in this file",
                "unsupported": "not readable for this file type", "unverifiable": "cannot be verified"}
 
@@ -218,6 +247,27 @@ def to_html(r: dict, record: dict | None = None) -> str:
                     + "".join(map(passage, quotes)) for s, quotes in found) + "</section>"
         return out or "<p>None.</p>"
 
+    def connections() -> str:
+        found = r.get("cross_modal")
+        if not found:  # reports made before M16
+            return "<p>Not saved in this report.</p>"
+        records = {x["id"]: x for x in found["records"]}
+
+        def record(i: str) -> str:
+            x = records[i]
+            maker = f" ({e(x['provider'])}{' ' + e(x['version']) if x['version'] else ''})" if x["provider"] else ""
+            return f"<br><small>{e(NATURES[x['nature']])}{maker}: {e(x['summary'])}</small>"
+
+        out = ""
+        for claim_id in [*names, None]:
+            rows = [x for x in found["relations"] if x["type"] != "passage" and belongs(x, claim_id)]
+            if rows:
+                out += f"<section><h3>{names.get(claim_id, 'Files and missing parts')}</h3>" + items(
+                    f"{e(x['id'])}: <b>{STANCES[x['stance']]}</b>. " + (f"{e(files[x['evidence_id']])}: " if x["evidence_id"] in files else "") + e(x["explanation"]) + "".join(map(record, x["evidence"])) for x in rows) + "</section>"
+        shared = items(e(g["explanation"]) + "".join(map(record, g["evidence"])) for g in found["shared_origin"])
+        return (out or "<p>None.</p>") + "<h3>Not independent of each other</h3>" + shared + items(map(e, found["limitations"]))
+
+    files = {m["evidence_id"]: m["filename"] for m in r["media"]}
     basis = about([findings[i] for i in a["basis"] if i in findings], show_outcome=True)
     facts = [("Investigation", r["investigation_id"])]
     if record:
@@ -242,6 +292,7 @@ def to_html(r: dict, record: dict | None = None) -> str:
         "<h2>Image and claim</h2>" + items(f"{names.get(x['claim_id'], NO_CLAIM)}<br><b>{e(x['relation'])}</b> (similarity {x['similarity']:.3f}, not a probability)" for x in r["links"]),
         "<h2>Conflicts between findings</h2>" + items(f"{e(x['from'])} and {e(x['to'])}: {e(x['explanation'])}"
               + (about([findings[i] for i in (x["from"], x["to"]) if i in findings]) or f"<br>{NO_CLAIM}") for x in fused["contradictions"]),
+        "<h2>How the evidence connects</h2><p><small>This explains the stored results. It does not change the assessment.</small></p>" + connections(),
         "<h2>Missing evidence</h2>" + items(
             e(m) + about([f for f in fused["findings"] if f["signal"] == "missing" and f["finding"] == m]) for m in fused["missing_evidence"]),
         "<h2>Quoted passages</h2><p><small>Text in quotation marks was copied from the source. A model sorted it as supporting, contradicting or background, and sorts some passages wrongly.</small></p>",

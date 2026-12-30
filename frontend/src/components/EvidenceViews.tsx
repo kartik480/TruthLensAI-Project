@@ -4,6 +4,7 @@ import { formatDate, webUrl, type InvestigationReport } from '../api'
 import { ClaimOutcome, tiers } from './ClaimReport'
 import { byClaim, usePassages, type Passage } from './evidence'
 import { Facts } from './ImageReport'
+import { SharedSource } from './Relations'
 import { Panel, count, relations } from './ui'
 
 const services: Record<string, string> = { encyclopedia: 'Wikipedia', web: 'Web search (Tavily)', fact_check: 'Fact-check search (Google)' }
@@ -116,6 +117,7 @@ export function Sources({ report }: { report: InvestigationReport }) {
           return (
             <li key={s.id} className="min-w-0 rounded-lg border border-line bg-surface p-4">
               <h3 className="mb-3 text-sm font-semibold"><SourceLink source={s} /></h3>
+              <SharedSource report={report} sourceId={s.id} />
               <Facts
                 rows={[
                   ['Address', s.url],
