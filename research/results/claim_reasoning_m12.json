@@ -1,0 +1,887 @@
+{
+ "status": "exploratory diagnosis, not an accuracy measurement",
+ "labels": "drafted by an AI, unchecked, and known during development",
+ "passages": 949,
+ "sentences_read": 2937,
+ "checks": {
+  "sentences": "Headings, fragments and questions are not evidence",
+  "close_reading": "The whole passage and a sentence in it have to agree; a sentence alone is only context",
+  "subject_event": "The sentence has to be about the claim's subject and event",
+  "facts": "Support has to repeat the claim's years and numbers",
+  "one_time": "A similar event elsewhere cannot refute 'a farmer in X did Y'",
+  "one_voice": "A publisher found on both sides counts for neither",
+  "copies": "Sources are joined for copied text, not for saying the same thing",
+  "minority": "One weaker group cannot turn clear agreement into 'mixed'"
+ },
+ "cut_offs": {
+  "stance": 0.7,
+  "same_topic": 0.6,
+  "near_copy": 0.6,
+  "clear_majority": 3
+ },
+ "models": {
+  "sentences_and_entities": "spaCy en_core_web_sm",
+  "relevance": "sentence-transformers/all-MiniLM-L6-v2@1110a243",
+  "stance": "MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli@6f5cf0a2"
+ },
+ "rules": "claim-rules-3",
+ "steps": {
+  "app": {
+   "agree_with_ai_labels": 35,
+   "of": 42,
+   "false_support": 0,
+   "false_contradiction": 1,
+   "mixed": 3,
+   "inconclusive": 8,
+   "changed": {}
+  },
+  "+ sentences": {
+   "agree_with_ai_labels": 35,
+   "of": 42,
+   "false_support": 0,
+   "false_contradiction": 1,
+   "mixed": 3,
+   "inconclusive": 8,
+   "changed": {}
+  },
+  "+ close_reading": {
+   "agree_with_ai_labels": 35,
+   "of": 42,
+   "false_support": 0,
+   "false_contradiction": 1,
+   "mixed": 3,
+   "inconclusive": 8,
+   "changed": {}
+  },
+  "+ subject_event": {
+   "agree_with_ai_labels": 34,
+   "of": 42,
+   "false_support": 0,
+   "false_contradiction": 1,
+   "mixed": 3,
+   "inconclusive": 9,
+   "changed": {
+    "World War I began in 1939.": [
+     "contradicted",
+     "inconclusive",
+     "contradicted"
+    ]
+   }
+  },
+  "+ facts": {
+   "agree_with_ai_labels": 35,
+   "of": 42,
+   "false_support": 0,
+   "false_contradiction": 1,
+   "mixed": 2,
+   "inconclusive": 9,
+   "changed": {
+    "Adult humans normally have 48 teeth.": [
+     "mixed",
+     "contradicted",
+     "contradicted"
+    ],
+    "World War I began in 1939.": [
+     "contradicted",
+     "inconclusive",
+     "contradicted"
+    ]
+   }
+  },
+  "+ one_time": {
+   "agree_with_ai_labels": 36,
+   "of": 42,
+   "false_support": 0,
+   "false_contradiction": 0,
+   "mixed": 2,
+   "inconclusive": 10,
+   "changed": {
+    "Adult humans normally have 48 teeth.": [
+     "mixed",
+     "contradicted",
+     "contradicted"
+    ],
+    "World War I began in 1939.": [
+     "contradicted",
+     "inconclusive",
+     "contradicted"
+    ],
+    "A farmer in Kerala grew a 40 kilogram pumpkin in 2019.": [
+     "contradicted",
+     "inconclusive",
+     "inconclusive"
+    ]
+   }
+  },
+  "+ one_voice": {
+   "agree_with_ai_labels": 35,
+   "of": 42,
+   "false_support": 0,
+   "false_contradiction": 0,
+   "mixed": 2,
+   "inconclusive": 11,
+   "changed": {
+    "The Berlin Wall fell in November 1989.": [
+     "supported",
+     "inconclusive",
+     "supported"
+    ],
+    "Adult humans normally have 48 teeth.": [
+     "mixed",
+     "contradicted",
+     "contradicted"
+    ],
+    "World War I began in 1939.": [
+     "contradicted",
+     "inconclusive",
+     "contradicted"
+    ],
+    "A farmer in Kerala grew a 40 kilogram pumpkin in 2019.": [
+     "contradicted",
+     "inconclusive",
+     "inconclusive"
+    ]
+   }
+  },
+  "+ copies": {
+   "agree_with_ai_labels": 35,
+   "of": 42,
+   "false_support": 0,
+   "false_contradiction": 0,
+   "mixed": 2,
+   "inconclusive": 11,
+   "changed": {
+    "The Berlin Wall fell in November 1989.": [
+     "supported",
+     "inconclusive",
+     "supported"
+    ],
+    "Adult humans normally have 48 teeth.": [
+     "mixed",
+     "contradicted",
+     "contradicted"
+    ],
+    "World War I began in 1939.": [
+     "contradicted",
+     "inconclusive",
+     "contradicted"
+    ],
+    "A farmer in Kerala grew a 40 kilogram pumpkin in 2019.": [
+     "contradicted",
+     "inconclusive",
+     "inconclusive"
+    ]
+   }
+  },
+  "+ minority": {
+   "agree_with_ai_labels": 36,
+   "of": 42,
+   "false_support": 0,
+   "false_contradiction": 0,
+   "mixed": 1,
+   "inconclusive": 11,
+   "changed": {
+    "The Berlin Wall fell in November 1989.": [
+     "supported",
+     "inconclusive",
+     "supported"
+    ],
+    "Adult humans normally have 48 teeth.": [
+     "mixed",
+     "contradicted",
+     "contradicted"
+    ],
+    "India gained independence from British rule in 1965.": [
+     "mixed",
+     "contradicted",
+     "contradicted"
+    ],
+    "World War I began in 1939.": [
+     "contradicted",
+     "inconclusive",
+     "contradicted"
+    ],
+    "A farmer in Kerala grew a 40 kilogram pumpkin in 2019.": [
+     "contradicted",
+     "inconclusive",
+     "inconclusive"
+    ]
+   }
+  }
+ },
+ "without_one_check": {
+  "sentences": {
+   "agree_with_ai_labels": 37,
+   "of": 42,
+   "false_support": 0,
+   "false_contradiction": 0,
+   "mixed": 1,
+   "inconclusive": 10,
+   "changed": {
+    "Adult humans normally have 48 teeth.": [
+     "mixed",
+     "contradicted",
+     "contradicted"
+    ],
+    "India gained independence from British rule in 1965.": [
+     "mixed",
+     "contradicted",
+     "contradicted"
+    ],
+    "World War I began in 1939.": [
+     "contradicted",
+     "inconclusive",
+     "contradicted"
+    ],
+    "A farmer in Kerala grew a 40 kilogram pumpkin in 2019.": [
+     "contradicted",
+     "inconclusive",
+     "inconclusive"
+    ]
+   }
+  },
+  "close_reading": {
+   "agree_with_ai_labels": 37,
+   "of": 42,
+   "false_support": 0,
+   "false_contradiction": 0,
+   "mixed": 1,
+   "inconclusive": 10,
+   "changed": {
+    "Adult humans normally have 48 teeth.": [
+     "mixed",
+     "contradicted",
+     "contradicted"
+    ],
+    "India gained independence from British rule in 1965.": [
+     "mixed",
+     "contradicted",
+     "contradicted"
+    ],
+    "World War I began in 1939.": [
+     "contradicted",
+     "inconclusive",
+     "contradicted"
+    ],
+    "A farmer in Kerala grew a 40 kilogram pumpkin in 2019.": [
+     "contradicted",
+     "inconclusive",
+     "inconclusive"
+    ]
+   }
+  },
+  "subject_event": {
+   "agree_with_ai_labels": 38,
+   "of": 42,
+   "false_support": 0,
+   "false_contradiction": 0,
+   "mixed": 1,
+   "inconclusive": 9,
+   "changed": {
+    "Adult humans normally have 48 teeth.": [
+     "mixed",
+     "contradicted",
+     "contradicted"
+    ],
+    "India gained independence from British rule in 1965.": [
+     "mixed",
+     "contradicted",
+     "contradicted"
+    ],
+    "A farmer in Kerala grew a 40 kilogram pumpkin in 2019.": [
+     "contradicted",
+     "inconclusive",
+     "inconclusive"
+    ]
+   }
+  },
+  "facts": {
+   "agree_with_ai_labels": 36,
+   "of": 42,
+   "false_support": 0,
+   "false_contradiction": 0,
+   "mixed": 1,
+   "inconclusive": 11,
+   "changed": {
+    "Adult humans normally have 48 teeth.": [
+     "mixed",
+     "inconclusive",
+     "contradicted"
+    ],
+    "India gained independence from British rule in 1965.": [
+     "mixed",
+     "contradicted",
+     "contradicted"
+    ],
+    "World War I began in 1939.": [
+     "contradicted",
+     "inconclusive",
+     "contradicted"
+    ],
+    "A farmer in Kerala grew a 40 kilogram pumpkin in 2019.": [
+     "contradicted",
+     "inconclusive",
+     "inconclusive"
+    ]
+   }
+  },
+  "one_time": {
+   "agree_with_ai_labels": 35,
+   "of": 42,
+   "false_support": 0,
+   "false_contradiction": 1,
+   "mixed": 1,
+   "inconclusive": 10,
+   "changed": {
+    "The Berlin Wall fell in November 1989.": [
+     "supported",
+     "inconclusive",
+     "supported"
+    ],
+    "Adult humans normally have 48 teeth.": [
+     "mixed",
+     "contradicted",
+     "contradicted"
+    ],
+    "India gained independence from British rule in 1965.": [
+     "mixed",
+     "contradicted",
+     "contradicted"
+    ],
+    "World War I began in 1939.": [
+     "contradicted",
+     "inconclusive",
+     "contradicted"
+    ]
+   }
+  },
+  "one_voice": {
+   "agree_with_ai_labels": 37,
+   "of": 42,
+   "false_support": 0,
+   "false_contradiction": 0,
+   "mixed": 1,
+   "inconclusive": 10,
+   "changed": {
+    "Adult humans normally have 48 teeth.": [
+     "mixed",
+     "contradicted",
+     "contradicted"
+    ],
+    "India gained independence from British rule in 1965.": [
+     "mixed",
+     "contradicted",
+     "contradicted"
+    ],
+    "World War I began in 1939.": [
+     "contradicted",
+     "inconclusive",
+     "contradicted"
+    ],
+    "A farmer in Kerala grew a 40 kilogram pumpkin in 2019.": [
+     "contradicted",
+     "inconclusive",
+     "inconclusive"
+    ]
+   }
+  },
+  "copies": {
+   "agree_with_ai_labels": 36,
+   "of": 42,
+   "false_support": 0,
+   "false_contradiction": 0,
+   "mixed": 1,
+   "inconclusive": 11,
+   "changed": {
+    "The Berlin Wall fell in November 1989.": [
+     "supported",
+     "inconclusive",
+     "supported"
+    ],
+    "Adult humans normally have 48 teeth.": [
+     "mixed",
+     "contradicted",
+     "contradicted"
+    ],
+    "India gained independence from British rule in 1965.": [
+     "mixed",
+     "contradicted",
+     "contradicted"
+    ],
+    "World War I began in 1939.": [
+     "contradicted",
+     "inconclusive",
+     "contradicted"
+    ],
+    "A farmer in Kerala grew a 40 kilogram pumpkin in 2019.": [
+     "contradicted",
+     "inconclusive",
+     "inconclusive"
+    ]
+   }
+  },
+  "minority": {
+   "agree_with_ai_labels": 35,
+   "of": 42,
+   "false_support": 0,
+   "false_contradiction": 0,
+   "mixed": 2,
+   "inconclusive": 11,
+   "changed": {
+    "The Berlin Wall fell in November 1989.": [
+     "supported",
+     "inconclusive",
+     "supported"
+    ],
+    "Adult humans normally have 48 teeth.": [
+     "mixed",
+     "contradicted",
+     "contradicted"
+    ],
+    "World War I began in 1939.": [
+     "contradicted",
+     "inconclusive",
+     "contradicted"
+    ],
+    "A farmer in Kerala grew a 40 kilogram pumpkin in 2019.": [
+     "contradicted",
+     "inconclusive",
+     "inconclusive"
+    ]
+   }
+  }
+ },
+ "app_reading_to_new_reading": {
+  "supports": {
+   "contextual_contradiction": 5,
+   "contextual_support": 42,
+   "direct_support": 199,
+   "insufficient": 6,
+   "unrelated": 2
+  },
+  "contradicts": {
+   "contextual_contradiction": 51,
+   "contextual_support": 1,
+   "direct_contradiction": 176,
+   "insufficient": 6,
+   "unrelated": 18
+  },
+  "context": {
+   "contextual_contradiction": 48,
+   "contextual_support": 9,
+   "insufficient": 289,
+   "unrelated": 71
+  },
+  "unrelated": {
+   "unrelated": 26
+  }
+ },
+ "states_of_inconclusive": {
+  "thin": 4,
+  "thin_and_divided": 1,
+  "nothing_found": 1,
+  "background_only": 5
+ },
+ "claims": [
+  {
+   "claim": "The Eiffel Tower was completed in 1889 in Paris.",
+   "app": "mixed",
+   "experiment": "mixed",
+   "state": "sources_disagree",
+   "ai_label": "supported",
+   "human_label": null
+  },
+  {
+   "claim": "The Eiffel Tower was completed in 1925 in Paris.",
+   "app": "contradicted",
+   "experiment": "contradicted",
+   "state": "decided",
+   "ai_label": "contradicted",
+   "human_label": null
+  },
+  {
+   "claim": "Gustave Eiffel was a French civil engineer.",
+   "app": "supported",
+   "experiment": "supported",
+   "state": "decided",
+   "ai_label": "supported",
+   "human_label": null
+  },
+  {
+   "claim": "Gustave Eiffel was born in Germany in 1832.",
+   "app": "contradicted",
+   "experiment": "contradicted",
+   "state": "decided",
+   "ai_label": "contradicted",
+   "human_label": null
+  },
+  {
+   "claim": "The Great Wall of China is visible from the Moon with the naked eye.",
+   "app": "contradicted",
+   "experiment": "contradicted",
+   "state": "decided",
+   "ai_label": "contradicted",
+   "human_label": null
+  },
+  {
+   "claim": "Mount Everest is the tallest mountain in Africa.",
+   "app": "contradicted",
+   "experiment": "contradicted",
+   "state": "decided",
+   "ai_label": "contradicted",
+   "human_label": null
+  },
+  {
+   "claim": "Mount Everest is the highest mountain above sea level on Earth.",
+   "app": "supported",
+   "experiment": "supported",
+   "state": "decided",
+   "ai_label": "supported",
+   "human_label": null
+  },
+  {
+   "claim": "Aconcagua is the highest mountain outside of Asia.",
+   "app": "supported",
+   "experiment": "supported",
+   "state": "decided",
+   "ai_label": "supported",
+   "human_label": null
+  },
+  {
+   "claim": "The Berlin Wall fell in November 1989.",
+   "app": "supported",
+   "experiment": "inconclusive",
+   "state": "thin",
+   "ai_label": "supported",
+   "human_label": null
+  },
+  {
+   "claim": "The Berlin Wall was built in 1975.",
+   "app": "contradicted",
+   "experiment": "contradicted",
+   "state": "decided",
+   "ai_label": "contradicted",
+   "human_label": null
+  },
+  {
+   "claim": "Neil Armstrong was the first person to walk on the Moon in 1969.",
+   "app": "supported",
+   "experiment": "supported",
+   "state": "decided",
+   "ai_label": "supported",
+   "human_label": null
+  },
+  {
+   "claim": "Yuri Gagarin was the first person to walk on the Moon.",
+   "app": "contradicted",
+   "experiment": "contradicted",
+   "state": "decided",
+   "ai_label": "contradicted",
+   "human_label": null
+  },
+  {
+   "claim": "Water boils at 100 degrees Celsius at sea level.",
+   "app": "inconclusive",
+   "experiment": "inconclusive",
+   "state": "thin_and_divided",
+   "ai_label": "supported",
+   "human_label": null
+  },
+  {
+   "claim": "Water freezes at 50 degrees Celsius at sea level.",
+   "app": "contradicted",
+   "experiment": "contradicted",
+   "state": "decided",
+   "ai_label": "contradicted",
+   "human_label": null
+  },
+  {
+   "claim": "The Amazon River flows into the Atlantic Ocean.",
+   "app": "supported",
+   "experiment": "supported",
+   "state": "decided",
+   "ai_label": "supported",
+   "human_label": null
+  },
+  {
+   "claim": "The Nile River flows into the Pacific Ocean.",
+   "app": "contradicted",
+   "experiment": "contradicted",
+   "state": "decided",
+   "ai_label": "contradicted",
+   "human_label": null
+  },
+  {
+   "claim": "Canberra is the capital of Australia.",
+   "app": "supported",
+   "experiment": "supported",
+   "state": "decided",
+   "ai_label": "supported",
+   "human_label": null
+  },
+  {
+   "claim": "Sydney is the capital of Australia.",
+   "app": "contradicted",
+   "experiment": "contradicted",
+   "state": "decided",
+   "ai_label": "contradicted",
+   "human_label": null
+  },
+  {
+   "claim": "Ottawa is the capital of Canada.",
+   "app": "inconclusive",
+   "experiment": "inconclusive",
+   "state": "thin",
+   "ai_label": "supported",
+   "human_label": null
+  },
+  {
+   "claim": "Toronto is the capital of Canada.",
+   "app": "inconclusive",
+   "experiment": "inconclusive",
+   "state": "thin",
+   "ai_label": "contradicted",
+   "human_label": null
+  },
+  {
+   "claim": "The Titanic sank in April 1912 after hitting an iceberg.",
+   "app": "supported",
+   "experiment": "supported",
+   "state": "decided",
+   "ai_label": "supported",
+   "human_label": null
+  },
+  {
+   "claim": "The Titanic sank in 1935 in the Indian Ocean.",
+   "app": "contradicted",
+   "experiment": "contradicted",
+   "state": "decided",
+   "ai_label": "contradicted",
+   "human_label": null
+  },
+  {
+   "claim": "Marie Curie won Nobel Prizes in both physics and chemistry.",
+   "app": "supported",
+   "experiment": "supported",
+   "state": "decided",
+   "ai_label": "supported",
+   "human_label": null
+  },
+  {
+   "claim": "Albert Einstein won the Nobel Prize in Physics in 1950.",
+   "app": "contradicted",
+   "experiment": "contradicted",
+   "state": "decided",
+   "ai_label": "contradicted",
+   "human_label": null
+  },
+  {
+   "claim": "The human heart has four chambers.",
+   "app": "supported",
+   "experiment": "supported",
+   "state": "decided",
+   "ai_label": "supported",
+   "human_label": null
+  },
+  {
+   "claim": "Adult humans normally have 48 teeth.",
+   "app": "mixed",
+   "experiment": "contradicted",
+   "state": "decided",
+   "ai_label": "contradicted",
+   "human_label": null
+  },
+  {
+   "claim": "India gained independence from British rule in August 1947.",
+   "app": "supported",
+   "experiment": "supported",
+   "state": "decided",
+   "ai_label": "supported",
+   "human_label": null
+  },
+  {
+   "claim": "India gained independence from British rule in 1965.",
+   "app": "mixed",
+   "experiment": "contradicted",
+   "state": "decided_with_dissent",
+   "ai_label": "contradicted",
+   "human_label": null
+  },
+  {
+   "claim": "The Pacific Ocean is the largest ocean on Earth.",
+   "app": "supported",
+   "experiment": "supported",
+   "state": "decided",
+   "ai_label": "supported",
+   "human_label": null
+  },
+  {
+   "claim": "The Arctic Ocean is the largest ocean on Earth.",
+   "app": "contradicted",
+   "experiment": "contradicted",
+   "state": "decided",
+   "ai_label": "contradicted",
+   "human_label": null
+  },
+  {
+   "claim": "Mahatma Gandhi was assassinated in January 1948.",
+   "app": "supported",
+   "experiment": "supported",
+   "state": "decided",
+   "ai_label": "supported",
+   "human_label": null
+  },
+  {
+   "claim": "World War II ended in 1945.",
+   "app": "supported",
+   "experiment": "supported",
+   "state": "decided",
+   "ai_label": "supported",
+   "human_label": null
+  },
+  {
+   "claim": "World War I began in 1939.",
+   "app": "contradicted",
+   "experiment": "inconclusive",
+   "state": "thin",
+   "ai_label": "contradicted",
+   "human_label": null
+  },
+  {
+   "claim": "The chemical symbol for gold is Au.",
+   "app": "supported",
+   "experiment": "supported",
+   "state": "decided",
+   "ai_label": "supported",
+   "human_label": null
+  },
+  {
+   "claim": "Venus is the closest planet to the Sun.",
+   "app": "contradicted",
+   "experiment": "contradicted",
+   "state": "decided",
+   "ai_label": "contradicted",
+   "human_label": null
+  },
+  {
+   "claim": "Vaccines cause autism.",
+   "app": "contradicted",
+   "experiment": "contradicted",
+   "state": "decided",
+   "ai_label": "contradicted",
+   "human_label": null
+  },
+  {
+   "claim": "A man named Daniel Price found a Roman coin in his garden in Leeds last Tuesday.",
+   "app": "inconclusive",
+   "experiment": "inconclusive",
+   "state": "nothing_found",
+   "ai_label": "inconclusive",
+   "human_label": null
+  },
+  {
+   "claim": "The mayor of a small town in Ohio secretly met three aliens in 2023.",
+   "app": "inconclusive",
+   "experiment": "inconclusive",
+   "state": "background_only",
+   "ai_label": "inconclusive",
+   "human_label": null
+  },
+  {
+   "claim": "A local bakery in Pune sold 4000 croissants on 3 March 2024.",
+   "app": "inconclusive",
+   "experiment": "inconclusive",
+   "state": "background_only",
+   "ai_label": "inconclusive",
+   "human_label": null
+  },
+  {
+   "claim": "An unnamed engineer at a Paris firm designed a faster train in 2021.",
+   "app": "inconclusive",
+   "experiment": "inconclusive",
+   "state": "background_only",
+   "ai_label": "inconclusive",
+   "human_label": null
+  },
+  {
+   "claim": "A shop in Nairobi was robbed twice in one week in June 2022.",
+   "app": "inconclusive",
+   "experiment": "inconclusive",
+   "state": "background_only",
+   "ai_label": "inconclusive",
+   "human_label": null
+  },
+  {
+   "claim": "A farmer in Kerala grew a 40 kilogram pumpkin in 2019.",
+   "app": "contradicted",
+   "experiment": "inconclusive",
+   "state": "background_only",
+   "ai_label": "inconclusive",
+   "human_label": null
+  },
+  {
+   "claim": "I think Paris is the most beautiful city in the world.",
+   "app": "not_verifiable",
+   "experiment": "not_verifiable",
+   "state": "not_researched",
+   "ai_label": "not_verifiable",
+   "human_label": null
+  },
+  {
+   "claim": "The government should raise taxes on sugary drinks.",
+   "app": "not_verifiable",
+   "experiment": "not_verifiable",
+   "state": "not_researched",
+   "ai_label": "not_verifiable",
+   "human_label": null
+  },
+  {
+   "claim": "Pineapple on pizza is disgusting.",
+   "app": "not_verifiable",
+   "experiment": "not_verifiable",
+   "state": "not_researched",
+   "ai_label": "not_verifiable",
+   "human_label": null
+  },
+  {
+   "claim": "In my opinion the new law is a disaster.",
+   "app": "not_verifiable",
+   "experiment": "not_verifiable",
+   "state": "not_researched",
+   "ai_label": "not_verifiable",
+   "human_label": null
+  },
+  {
+   "claim": "Inflation is expected to fall below 2% next year.",
+   "app": "not_verifiable",
+   "experiment": "not_verifiable",
+   "state": "not_researched",
+   "ai_label": "not_verifiable",
+   "human_label": null
+  },
+  {
+   "claim": "The tower will be repainted in 2030.",
+   "app": "not_verifiable",
+   "experiment": "not_verifiable",
+   "state": "not_researched",
+   "ai_label": "not_verifiable",
+   "human_label": null
+  },
+  {
+   "claim": "Prices might rise again soon.",
+   "app": "not_verifiable",
+   "experiment": "not_verifiable",
+   "state": "not_researched",
+   "ai_label": "not_verifiable",
+   "human_label": null
+  },
+  {
+   "claim": "Is the Eiffel Tower 330 metres tall?",
+   "app": "not_verifiable",
+   "experiment": "not_verifiable",
+   "state": "not_researched",
+   "ai_label": "not_verifiable",
+   "human_label": null
+  }
+ ]
+}

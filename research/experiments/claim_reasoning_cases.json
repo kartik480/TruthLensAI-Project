@@ -1,0 +1,155 @@
+{
+ "about": "Invented for M12. Every name is fictional and no passage comes from the saved evaluation or the M11 review. The relation is known because the author wrote the passage to have it. Fixed before the first run.",
+ "cases": [
+  {
+   "kind": "direct support",
+   "claim": "The Varnholt Bridge was completed in 1931.",
+   "passage": "The Varnholt Bridge was completed in 1931 after four years of work.",
+   "relation": "direct_support"
+  },
+  {
+   "kind": "direct support",
+   "claim": "Lake Orvane is the deepest lake in Tessaly.",
+   "passage": "Surveyors confirmed that Lake Orvane is the deepest lake in Tessaly, at 412 metres.",
+   "relation": "direct_support"
+  },
+  {
+   "kind": "direct support, other words",
+   "claim": "The Varnholt Bridge was completed in 1931.",
+   "passage": "Workers finished the Varnholt Bridge in 1931.",
+   "relation": "direct_support"
+  },
+  {
+   "kind": "direct contradiction",
+   "claim": "Lake Orvane is the deepest lake in Tessaly.",
+   "passage": "Lake Orvane is not the deepest lake in Tessaly. It is only the fourth deepest.",
+   "relation": "direct_contradiction"
+  },
+  {
+   "kind": "wrong date",
+   "claim": "The Varnholt Bridge was completed in 1931.",
+   "passage": "The Varnholt Bridge was completed in 1958.",
+   "relation": "direct_contradiction"
+  },
+  {
+   "kind": "wrong date",
+   "claim": "Mira Dolenz was born in 1902.",
+   "passage": "Mira Dolenz was born in 1911 in the village of Harsk.",
+   "relation": "direct_contradiction"
+  },
+  {
+   "kind": "wrong number",
+   "claim": "The Harsk lighthouse is 48 metres tall.",
+   "passage": "The Harsk lighthouse is 31 metres tall.",
+   "relation": "direct_contradiction"
+  },
+  {
+   "kind": "other holder of a sole title",
+   "claim": "Harsk is the capital of Tessaly.",
+   "passage": "The capital of Tessaly is Velmora, home of its parliament.",
+   "relation": "direct_contradiction"
+  },
+  {
+   "kind": "wrong subject",
+   "claim": "The Varnholt Bridge was completed in 1931.",
+   "passage": "The Kellmar Bridge, further north, was completed in 1931.",
+   "relation": "unrelated"
+  },
+  {
+   "kind": "wrong subject",
+   "claim": "Tessaly gained independence in 1965.",
+   "passage": "The island republic of Norvane gained independence in 1965.",
+   "relation": "unrelated"
+  },
+  {
+   "kind": "wrong subject, page on topic",
+   "claim": "Tessaly gained independence in 1965.",
+   "passage": "Norvane gained independence in 1965. Its neighbour Tessaly sent a delegation.",
+   "relation": "contextual_support"
+  },
+  {
+   "kind": "wrong event",
+   "claim": "The Varnholt Bridge was completed in 1931.",
+   "passage": "The Varnholt Bridge was repainted in 1931.",
+   "relation": "insufficient"
+  },
+  {
+   "kind": "wrong event",
+   "claim": "Mira Dolenz won the Harsk Prize in 1950.",
+   "passage": "Mira Dolenz moved to Velmora in 1950 and taught music there.",
+   "relation": "insufficient"
+  },
+  {
+   "kind": "heading",
+   "claim": "The Varnholt Bridge was completed in 1931.",
+   "passage": "Varnholt Bridge Completed 1931 - History, Photos and Facts",
+   "relation": "insufficient"
+  },
+  {
+   "kind": "heading",
+   "claim": "Mira Dolenz won the Harsk Prize in 1950.",
+   "passage": "Harsk Prize 1950: Mira Dolenz\nShare\nPrint",
+   "relation": "insufficient"
+  },
+  {
+   "kind": "question",
+   "claim": "The Varnholt Bridge was completed in 1931.",
+   "passage": "Was the Varnholt Bridge completed in 1931?",
+   "relation": "insufficient"
+  },
+  {
+   "kind": "date not stated",
+   "claim": "The Varnholt Bridge was completed in 1931.",
+   "passage": "The Varnholt Bridge was completed on schedule and opened to trains.",
+   "relation": "contextual_support"
+  },
+  {
+   "kind": "weak context",
+   "claim": "The Harsk lighthouse is 48 metres tall.",
+   "passage": "The Harsk lighthouse attracts many visitors every summer.",
+   "relation": "insufficient"
+  },
+  {
+   "kind": "similar event elsewhere",
+   "claim": "A baker in Harsk baked a 3 metre loaf in 2018.",
+   "passage": "A baker in Velmora baked a 5 metre loaf in 2016, the longest in the country.",
+   "relation": "insufficient"
+  },
+  {
+   "kind": "similar event elsewhere",
+   "claim": "A teacher in Velmora found a silver ring in 2020.",
+   "passage": "In 2020 a diver found a gold ring near Harsk.",
+   "relation": "insufficient"
+  },
+  {
+   "kind": "similar words, other facts",
+   "claim": "Tessaly exports more timber than Norvane.",
+   "passage": "Norvane exports more timber than Tessaly.",
+   "relation": "direct_contradiction"
+  },
+  {
+   "kind": "similar words, other facts",
+   "claim": "Mira Dolenz taught Ivo Brandt.",
+   "passage": "Ivo Brandt taught Mira Dolenz at the academy.",
+   "relation": "insufficient"
+  },
+  {
+   "kind": "agreeing but reworded",
+   "claim": "The Varnholt Bridge was completed in 1931.",
+   "passage": "The Varnholt Bridge was unveiled at the Harsk fair in 1931.",
+   "relation": "contextual_support"
+  },
+  {
+   "kind": "pronoun",
+   "claim": "The Varnholt Bridge was completed in 1931.",
+   "passage": "The Varnholt Bridge crosses the Orr. It was completed in 1931.",
+   "relation": "direct_support"
+  },
+  {
+   "kind": "list adds up to another number",
+   "claim": "Adult greels normally have 48 teeth.",
+   "passage": "Adult greels have 8 incisors, 4 canines, 8 premolars and 12 molars.",
+   "relation": "direct_contradiction"
+  }
+ ]
+}
