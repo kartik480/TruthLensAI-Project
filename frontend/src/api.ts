@@ -30,7 +30,21 @@ export interface RegionMap {
   outliers: number
 }
 
+/** Missing in analyses saved before M15. */
+export interface Credentials {
+  status: 'valid' | 'invalid' | 'missing' | 'unsupported' | 'unverifiable'
+  reason: string
+  library: string
+  signer?: string | null
+  signed_at?: string | null
+  tool?: string | null
+  actions?: string[]
+  declares_ai?: boolean
+  problems?: string[]
+}
+
 export interface ImageFindings {
+  credentials?: Credentials
   detector: { model: string; revision: string } & (
     | { verdict: 'not_scored'; probability: null }
     | {
@@ -64,6 +78,7 @@ export interface ImageFindings {
 }
 
 export interface AudioFindings {
+  credentials?: Credentials
   detector: {
     verdict: 'likely_synthetic' | 'inconclusive' | 'not_scored'
     score: number | null
@@ -82,7 +97,7 @@ export interface AudioFindings {
     zero_crossing_rate: number
     waveform: number[]
   }
-  card: { model: string; revision: string; limitations: string[] }
+  card: { model: string; revision: string; flag_from?: number; limitations: string[] }
 }
 
 export interface VideoFrame {
@@ -93,7 +108,17 @@ export interface VideoFrame {
   faces: { box: number[]; score: number }[]
 }
 
+export interface TemporalCheck {
+  key: string
+  name: string
+  status: 'experimental' | 'unavailable' | 'failed'
+  result: string
+  times: number[]
+}
+
 export interface VideoFindings {
+  credentials?: Credentials
+  temporal?: { version: string; frames_examined: number; seconds_examined: number; whole_video: boolean; checks: TemporalCheck[] }
   duration_seconds: number
   frame_size: [number, number]
   summary: {

@@ -1,5 +1,6 @@
 import { CircleHelp, Info, ShieldAlert, TriangleAlert } from 'lucide-react'
 import { formatDate, type ImageEvidence, type ImageFindings, type ImageModel, type Note, type RegionMap } from '../api'
+import Credentials from './Credentials'
 import { ErrorNote, Panel, StoredFile } from './ui'
 
 const verdicts = {
@@ -79,19 +80,20 @@ function Prediction({ detector, model }: { detector: ImageFindings['detector']; 
       </p>
       <p className="mt-1 text-xs text-muted">An indicator, not proof.</p>
       <p className="mt-3 text-sm">
-        Calibrated AI score: <strong>{percent <= 1 ? 'under 2' : percent >= 99 ? 'over 98' : percent}%</strong>
+        AI score: <strong>{percent <= 1 ? 'under 2' : percent >= 99 ? 'over 98' : percent} of 100</strong>
       </p>
-      <meter min={0} max={1} value={detector.probability} aria-label="Calibrated AI score" className="mt-2 h-3 w-full" />
+      <meter min={0} max={1} value={detector.probability} aria-label="AI score" className="mt-2 h-3 w-full" />
       {model && (
         <p className="mt-2 text-xs text-muted">
-          {Math.round(model.high * 100)}% or more reads as likely AI, {Math.round(model.low * 100)}% or less as no strong sign, and anything between as inconclusive.
-          The score assumes AI and real images are equally common.
-          In testing on images found on Reddit, {Math.round(model.evaluation.splits['reddit-test:original'].real_flagged_ai * 100)}% of real ones were
-          wrongly called likely AI and {Math.round(model.evaluation.splits['reddit-test:original'].ai_cleared * 100)}% of AI ones showed no strong sign.
+          {Math.round(model.high * 100)} or more reads as likely AI, {Math.round(model.low * 100)} or less as no strong sign, and anything between as inconclusive.
+          The score is not the chance that this image is AI-generated: on images found on Reddit it was off by {Math.round(model.evaluation.splits['reddit-test:original'].calibration_error * 100)} points on average.
+          Of those images, {Math.round(model.evaluation.splits['reddit-test:original'].real_flagged_ai * 100)}% of the real ones were
+          wrongly called likely AI and {Math.round(model.evaluation.splits['reddit-test:original'].ai_cleared * 100)}% of the AI ones showed no strong sign.
+          These are this project's own tests. Nobody has checked them independently.
         </p>
       )}
       <p className="mt-4 font-mono text-xs break-all text-muted">
-        {detector.model}@{detector.revision.slice(0, 8)}, {detector.device}, {detector.seconds}s
+        {detector.model}@{detector.revision.slice(0, 8)}, raw model output {detector.raw_logit}, {detector.device}, {detector.seconds}s
       </p>
     </>
   )
@@ -144,7 +146,8 @@ export default function ImageReport({ evidence, model }: { evidence: ImageEviden
               <Notes notes={findings.integrity.notes} />
             </Panel>
           </div>
-          <Panel title="Forensic indicators">
+          <Credentials found={findings.credentials} />
+          <Panel title="Forensic indicators (experimental)">
             {findings.forensics.available && (
               <>
                 <div className="mb-4 flex flex-wrap gap-6">

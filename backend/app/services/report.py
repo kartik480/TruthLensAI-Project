@@ -103,7 +103,7 @@ def build(investigation: Investigation, run: ClaimRun | None, outputs: dict) -> 
     links = outputs.get("image_analysis", {}).get("data", {}).get("links", [])
     records = outputs.get("provenance", {}).get("data", {}).get("records", [])
     claims = [{**claim_input(c), "text": c.text} for c in (run.claims if run else [])]
-    media = [media_input(e) | {"sha256": e.sha256} for e in investigation.evidence]
+    media = [media_input(e) | {"sha256": e.sha256, "credentials": ((e.analysis and e.analysis.findings) or {}).get("credentials")} for e in investigation.evidence]
     sources = _sources(run)
     known = {s["url"] for s in sources}
     for finding in fused["data"]["findings"]:
@@ -155,6 +155,8 @@ STATUS = {
 # source_type is saved in every report, provider only in newer ones. Each service has its own type.
 SERVICES = {"encyclopedia": "Wikipedia", "web": "Web search (Tavily)", "fact_check": "Fact-check search (Google)"}
 NOT_GIVEN = "not available"
+CREDENTIALS = {"valid": "signed by a recognised signer", "invalid": "signature does not match the file", "missing": "none in this file",
+               "unsupported": "not readable for this file type", "unverifiable": "cannot be verified"}
 
 
 def _when(value) -> str:
@@ -194,6 +196,10 @@ def to_html(r: dict, record: dict | None = None) -> str:
         number = f"[E{x['position']}] " if x.get("position") else ""
         return f"<br>{number}<q>{e(x['excerpt'])}</q>" + (f" Rating by the fact-checker: <b>{e(x['rating'])}</b>" if x.get("rating") else "")
 
+    def credentials(m: dict) -> str:
+        c = m.get("credentials")  # not saved in reports made before M15
+        return f"<br>Content Credentials: <b>{e(CREDENTIALS[c['status']])}</b>. {e(c['reason'])}" if c else ""
+
     def count(claim_id: str, which: str) -> int:
         return sum(x["relation"] == which and x.get("claim_id") == claim_id for s in r["sources"] for x in s["relations"])
 
@@ -232,7 +238,7 @@ def to_html(r: dict, record: dict | None = None) -> str:
             f"<tr><td>{names[i]}</td><td>{outcome(c)}</td><td>{count(i, 'supports')}</td><td>{count(i, 'contradicts')}</td><td>{count(i, 'context')}</td></tr>" for i, c in claims.items()))
         + "<p><small>Outcomes follow fixed rules about recognised, independent sources, not the number of passages.</small></p>" if claims else "",
         "<h2>Claims and findings</h2>" + ("<p><small>Numbers such as [E1] cite passages. This older report did not save them.</small></p>" if cites and not numbered else "") + ("".join(map(section, [*names, None])) or "<p>None.</p>"),
-        "<h2>Files</h2><p><small>A detector result is an indicator, not proof.</small></p>" + items(f"{e(m['filename'])} ({e(m['kind'])})<br><b>{e((m['verdict'] or 'not analyzed').replace('_', ' '))}</b>. {e(_reason(m))}<br><small>SHA-256 {e(m['sha256'])}</small>" for m in r["media"]),
+        "<h2>Files</h2><p><small>A detector result is an indicator, not proof.</small></p>" + items(f"{e(m['filename'])} ({e(m['kind'])})<br><b>{e((m['verdict'] or 'not analyzed').replace('_', ' '))}</b>. {e(_reason(m))}{credentials(m)}<br><small>SHA-256 {e(m['sha256'])}</small>" for m in r["media"]),
         "<h2>Image and claim</h2>" + items(f"{names.get(x['claim_id'], NO_CLAIM)}<br><b>{e(x['relation'])}</b> (similarity {x['similarity']:.3f}, not a probability)" for x in r["links"]),
         "<h2>Conflicts between findings</h2>" + items(f"{e(x['from'])} and {e(x['to'])}: {e(x['explanation'])}"
               + (about([findings[i] for i in (x["from"], x["to"]) if i in findings]) or f"<br>{NO_CLAIM}") for x in fused["contradictions"]),

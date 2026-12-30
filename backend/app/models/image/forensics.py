@@ -52,8 +52,6 @@ def read_metadata(image: Image.Image, data: bytes) -> dict:
     # XMP keeps the IPTC source type as plain text, so a byte search avoids an XML parser on untrusted input.
     if b"trainedAlgorithmicMedia" in data:
         notes.append(_note("notable", "An IPTC tag declares that generative AI was used."))
-    if b"c2pa" in data and b"jumb" in data:
-        notes.append(_note("info", "Content Credentials (C2PA) appear to be present. Their signature has not been verified."))
     taken, modified = fields.get("DateTimeOriginal"), fields.get("DateTime")
     if taken and modified and taken != modified:
         notes.append(_note("info", f"Capture time ({taken}) differs from last-modified time ({modified}). The file was re-saved after capture."))

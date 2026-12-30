@@ -16,6 +16,8 @@ numpy==2.4.6
 # video and audio decoding, agent workflow
 opencv-python-headless==5.1.0.95
 av==18.1.1
+# Content Credentials
+c2pa-python==0.39.2
 langgraph==1.3.6
 # claim analysis (milestone 3), CPU only
 httpx==0.29.0

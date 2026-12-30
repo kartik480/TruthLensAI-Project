@@ -41,9 +41,14 @@ Papers, base models and training data: [licence audit](../research/MODEL_AND_DEP
 The repository lists its libraries but contains no copies of them, so it does not have to include their notices. Main ones:
 
 - **Python:** FastAPI, SQLAlchemy, LangGraph and spaCy (MIT); Transformers, timm, Sentence Transformers and OpenCV (Apache-2.0); PyTorch and PyAV (BSD-3-Clause).
+- **Content Credentials:** c2pa-python by the Content Authenticity Initiative (MIT or Apache-2.0).
 - **JavaScript:** React, Vite, Tailwind CSS, Recharts and axios (MIT).
 
 **If you hand out a built website, installer or container, that changes.** Include the licence texts of everything inside. First settle the `av` package, which contains the x264 and x265 video libraries. Details: [licence audit](../research/MODEL_AND_DEPENDENCY_LICENSE_AUDIT.md#python-packages).
+
+## C2PA trust lists
+
+The repository contains unchanged copies of two [C2PA trust lists](https://github.com/c2pa-org/conformance-public/tree/main/trust-list), published by the C2PA under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Details](../backend/app/services/c2pa_trust/README.md).
 
 ## Datasets and research material
 

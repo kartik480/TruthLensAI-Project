@@ -50,6 +50,10 @@ Scores are Platt-calibrated on validation with both classes weighted equally. At
 - The 80/20 cutoffs replaced a narrower band after the first test results left too few images inconclusive.
   They are round numbers, not tuned, but the verdict table is not a fully untouched test.
 - The Reddit false-alarm rate rests on 230 real images.
+- The 3.9% false-alarm rate on core averages 1% on ImageNet and 11% on DOCCI. One calibration image is also in the Reddit test set.
+  Details: [M15](../docs/M15_MEDIA_FORENSICS.md).
+
+To test images, voices or videos on new labelled files, use `experiments/media_eval.py`.
 
 ## Forensic signals
 

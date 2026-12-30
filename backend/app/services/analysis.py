@@ -11,7 +11,8 @@ from app.database.models import Evidence, ImageAnalysis, Investigation
 from app.database.session import SessionLocal
 from app.models.audio import speech
 from app.models.image import detector, forensics
-from app.models.video import frames
+from app.models.video import frames, temporal
+from app.services import credentials
 from app.services.uploads import evidence_path
 
 log = logging.getLogger("uvicorn.error")
@@ -85,10 +86,17 @@ def frames_dir(evidence: Evidence):
 def analyze(evidence: Evidence) -> dict:
     path = evidence_path(evidence)
     if evidence.kind == "image":
-        return analyze_image(evidence)
-    if evidence.kind == "audio":
-        return speech.analyze(path)
-    findings = frames.analyze(path, frames_dir(evidence))
+        findings = analyze_image(evidence)
+    elif evidence.kind == "audio":
+        findings = speech.analyze(path)
+    else:
+        findings = analyze_video(evidence)
+    return findings and findings | {"credentials": credentials.read(path)}
+
+
+def analyze_video(evidence: Evidence) -> dict:
+    path = evidence_path(evidence)
+    findings = frames.analyze(path, frames_dir(evidence)) | {"temporal": temporal.analyze(path)}
     try:
         findings["audio_track"] = speech.analyze(path)
     except Exception:  # the frame findings are still useful without the sound

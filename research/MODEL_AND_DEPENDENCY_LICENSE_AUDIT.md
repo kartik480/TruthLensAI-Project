@@ -67,6 +67,7 @@ The image-claim cut-offs and the image detector's score calibration are numbers 
 | `certifi`, `tqdm`, `meteorjson` | MPL-2.0, alone or with others | Only changed files of these packages must be shared. None was changed |
 | `torch` 2.11.0+cu128 | BSD-3-Clause | The CUDA build includes NVIDIA libraries with their own terms, which were not reviewed. UNVERIFIED |
 | `setuptools` 79.0.1 | Not stated in its metadata | UNVERIFIED here. A build tool, not part of the app |
+| `c2pa-python` 0.39.2, with `cryptography`, `cffi`, `pycparser` and `toml` | MIT or Apache-2.0 for `c2pa-python` | Added on 30 December 2026, after the count above. It contains a compiled Rust library, whose own parts were not reviewed |
 | `langgraph`, `fastapi`, `SQLAlchemy`, `spacy` | MIT | No concern found |
 | `transformers`, `timm`, `sentence-transformers` | Apache-2.0 | No concern found |
 

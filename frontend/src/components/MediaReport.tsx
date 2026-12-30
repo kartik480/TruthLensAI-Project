@@ -1,5 +1,6 @@
 import { CircleHelp, Info, ShieldAlert } from 'lucide-react'
-import type { AudioEvidence, AudioFindings, EvidenceDetail, ImageModel, VideoEvidence, VideoFrame } from '../api'
+import type { AudioEvidence, AudioFindings, EvidenceDetail, ImageModel, VideoEvidence, VideoFindings, VideoFrame } from '../api'
+import Credentials from './Credentials'
 import ImageReport, { Facts } from './ImageReport'
 import { ErrorNote, Panel, StoredFile } from './ui'
 
@@ -13,6 +14,7 @@ const verdicts = {
 const frameLabel = { likely_ai: 'Likely AI', inconclusive: 'Inconclusive', likely_not_ai: 'No strong sign', not_scored: 'Not scored' }
 const time = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`
 const percent = (n: number) => `${Math.round(n * 100)}%`
+const points = (n: number) => `${Math.round(n * 100)} of 100`
 
 function Verdict({ verdict, reason }: { verdict: keyof typeof verdicts; reason: string }) {
   const { Icon, color, label } = verdicts[verdict]
@@ -52,7 +54,10 @@ function Sound({ found }: { found: AudioFindings }) {
             ))}
           </ul>
         )}
-        <p className="mt-3 text-xs text-muted">Model score per section. It is not a probability.</p>
+        <p className="mt-3 text-xs text-muted">
+          Model score per section. It is not a probability.{found.card.flag_from !== undefined && ` A median of ${found.card.flag_from} or more is flagged.`}
+        </p>
+        <p className="mt-2 font-mono text-xs break-all text-muted">{found.card.model}@{found.card.revision.slice(0, 8)}</p>
       </Panel>
       <Panel title="Sound measurements">
         <svg viewBox="0 0 160 40" preserveAspectRatio="none" role="img" aria-label="Loudness over time" className="mb-4 h-20 w-full">
@@ -91,10 +96,31 @@ function Frame({ frame, evidenceId, size }: { frame: VideoFrame; evidenceId: str
       </div>
       <p className="p-2 text-xs">
         <span className={flagged ? 'font-semibold text-pending' : 'font-medium'}>{frameLabel[frame.verdict]}</span>
-        {frame.probability !== null && `, score ${percent(frame.probability)}`}
+        {frame.probability !== null && `, score ${points(frame.probability)}`}
         <span className="block text-muted">{time(frame.seconds)}, {frame.faces.length} {frame.faces.length === 1 ? 'face' : 'faces'}</span>
       </p>
     </li>
+  )
+}
+
+const checkStatus = { experimental: 'Experimental', unavailable: 'Not available', failed: 'Failed' }
+
+function Temporal({ found }: { found: NonNullable<VideoFindings['temporal']> }) {
+  return (
+    <Panel title="Changes over time (experimental)">
+      <ul className="grid gap-3 text-sm">
+        {found.checks.map((c) => (
+          <li key={c.key}>
+            <p className="font-medium">{c.name} <span className="font-normal text-muted">({checkStatus[c.status]})</span></p>
+            <p className="text-muted">{c.result}{c.times.length > 0 && ` At ${c.times.map(time).join(', ')}.`}</p>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-4 text-xs text-muted">
+        {found.whole_video ? 'The whole video was' : `Only the first ${time(found.seconds_examined)} was`} examined ({found.frames_examined.toLocaleString()} frames).
+        These checks were never tested on labelled videos. They are not signs of a deepfake and are not used in any result.
+      </p>
+    </Panel>
   )
 }
 
@@ -109,15 +135,19 @@ function VideoReport({ evidence }: { evidence: VideoEvidence }) {
             <Verdict verdict={found.summary.verdict} reason={found.summary.reason} />
             <p className="mt-2 text-sm text-muted">
               {time(found.duration_seconds)} long, {found.frames.length} frames examined.
-              {found.summary.median_probability !== null && ` Median frame score ${percent(found.summary.median_probability)}, highest ${percent(found.summary.highest_probability!)}.`}
+              {found.summary.median_probability !== null && ` Median frame score ${points(found.summary.median_probability)}, highest ${points(found.summary.highest_probability!)}.`}
             </p>
             <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
               {found.frames.map((f) => <Frame key={f.index} frame={f} evidenceId={evidence.id} size={found.frame_size} />)}
             </ul>
+            <p className="mt-4 text-xs text-muted">A frame is flagged from 80 of 100, and the video when at least half of its scored frames are. Scores are not probabilities.</p>
+            <p className="mt-2 font-mono text-xs break-all text-muted">Frames: {found.card.detector}. Faces: {found.card.faces}.</p>
           </>
         )}
       </Panel>
+      {found?.temporal && <Temporal found={found.temporal} />}
       {found && (found.audio_track ? <Sound found={found.audio_track} /> : <p className="text-sm text-muted">{found.audio_error ?? 'This video has no sound.'}</p>)}
+      {found && <Credentials found={found.credentials} />}
       {found && <Limits items={[...found.card.limitations, ...(found.audio_track?.card.limitations ?? [])]} />}
     </section>
   )
@@ -128,7 +158,7 @@ function AudioReport({ evidence }: { evidence: AudioEvidence }) {
   return (
     <section aria-label={`Analysis of ${evidence.filename}`} className="grid gap-4">
       <Panel title={evidence.filename}><StoredFile evidence={evidence} /></Panel>
-      {error ? <ErrorNote>{error}</ErrorNote> : !found ? <Waiting /> : <><Sound found={found} /><Limits items={found.card.limitations} /></>}
+      {error ? <ErrorNote>{error}</ErrorNote> : !found ? <Waiting /> : <><Sound found={found} /><Credentials found={found.credentials} /><Limits items={found.card.limitations} /></>}
     </section>
   )
 }
