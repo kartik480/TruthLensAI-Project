@@ -157,7 +157,7 @@ test('retries incomplete research and refreshes the report', async () => {
   expect(await screen.findByText('Research incomplete: no conclusion yet')).toBeTruthy()
   expect(screen.getByText('Partial')).toBeTruthy()
   expect(screen.queryByText('Failed')).toBeNull()
-  expect(screen.queryByText('Inconclusive: insufficient evidence')).toBeNull()
+  expect(screen.queryByText('Inconclusive')).toBeNull()
   fireEvent.click(await screen.findByRole('button', { name: 'Retry incomplete research' }))
   expect(calls).toContain('POST /claim-runs/r1/retry')
   await waitFor(() => expect(screen.queryByRole('button', { name: 'Retry incomplete research' })).toBeNull())

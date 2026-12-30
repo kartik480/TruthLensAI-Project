@@ -13,7 +13,7 @@ export const outcomes: Record<Outcome, { Icon: typeof Info; color: string; label
   supported: { Icon: ShieldCheck, color: 'text-ok', label: 'Supported by available evidence' },
   contradicted: { Icon: ShieldX, color: 'text-danger', label: 'Contradicted by available evidence' },
   mixed: { Icon: Scale, color: 'text-pending', label: 'Mixed or conflicting evidence' },
-  inconclusive: { Icon: CircleHelp, color: 'text-muted', label: 'Inconclusive: insufficient evidence' },
+  inconclusive: { Icon: CircleHelp, color: 'text-muted', label: 'Inconclusive' },
   not_verifiable: { Icon: Info, color: 'text-muted', label: 'Not suitable for factual verification' },
 }
 

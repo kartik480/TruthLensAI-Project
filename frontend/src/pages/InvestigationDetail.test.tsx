@@ -88,7 +88,7 @@ test('every finding, conflict and source is shown under the claim it is saved wi
     ['The dam is open.', 'Supported by available evidence', 'F1, source research: Supports this claim', 'F7, source research: Supports this claim', 'Two sources say open.', 'A photo shows it open.'],
     ['The dam is closed.', 'Contradicted by available evidence', 'F2, source research: Contradicts this claim', 'F8, source research: Contradicts this claim', 'One source says open.', 'A log says open.'],
     ['The dam is old.', 'Mixed or conflicting evidence', 'Sources disagree about this claim', 'Sources differ on age.'],
-    [LONG.trim(), 'Inconclusive: insufficient evidence', 'No usable finding', 'Nothing found.'],
+    [LONG.trim(), 'Inconclusive', 'No usable finding', 'Nothing found.'],
     ['The dam is blue.', 'No outcome saved', 'No findings for this claim.'],
   ]
   expect(claims.length).toBe(expected.length)
@@ -302,6 +302,7 @@ test('an inconclusive claim says why and links to the passages', async () => {
     sources: [{ ...report.sources[0], relations: [{ claim_id: 'c1', relation: 'context', excerpt: 'Text.', position: 3 }] }] }
   serve([{ id: 'r1' }], unclear, { c1: [{ title: 'Claim details could not be verified', text: '1 passage gave background only.', passages: [{ id: 's1-0', label: 'E3' }] }] })
   const [first, second] = await screen.findAllByRole('region', { name: /^Claim \d$/ })
+  expect(within(first).getByText('Inconclusive')).toBeTruthy() // the whole label: the reasons below may be a conflict
   expect(first.textContent).toContain('Why this is inconclusiveClaim details could not be verified. 1 passage gave background only.')
   expect(second.textContent).not.toContain('Why this is inconclusive')
   const scrolled: string[] = []
