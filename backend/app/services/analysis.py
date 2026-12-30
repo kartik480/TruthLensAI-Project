@@ -1,6 +1,7 @@
 import hashlib
 import io
 import logging
+import threading
 from concurrent.futures import ThreadPoolExecutor
 
 from PIL import Image, ImageOps
@@ -17,6 +18,8 @@ log = logging.getLogger("uvicorn.error")
 
 # One worker: the GPU has 4 GB, so images are analyzed strictly one after another.
 _worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="analysis")
+_stopping = threading.Event()
+MAX_CRASHES = 2
 
 
 def submit(function, *args):
@@ -39,6 +42,7 @@ def enqueue(investigation_id: str):
 
 def resume_unfinished():
     """Queue media investigations that a restart interrupted or that predate the analysis of their file type."""
+    _stopping.clear()
     with SessionLocal() as db:
         ids = db.scalars(
             select(Investigation.id)
@@ -48,6 +52,10 @@ def resume_unfinished():
         ).all()
     for investigation_id in ids:
         enqueue(investigation_id)
+
+
+def request_stop():
+    _stopping.set()
 
 
 def shutdown():
@@ -90,20 +98,60 @@ def analyze(evidence: Evidence) -> dict:
     return findings
 
 
+class Crashed(Exception):
+    """This file took the whole server down before."""
+
+
+def _analyze_once(evidence: Evidence) -> dict:
+    path = evidence_path(evidence)
+    if not path.is_file():
+        raise FileNotFoundError(path)
+    # One byte for each try. It outlives a crash of the decoder or the GPU driver, which no exception handler sees.
+    marker = path.with_suffix(".tries")
+    if marker.is_file() and marker.stat().st_size >= MAX_CRASHES:
+        raise Crashed  # the marker stays, so that no later run brings the server down again
+    with open(marker, "ab") as f:
+        f.write(b".")
+    try:
+        return analyze(evidence)
+    finally:
+        marker.unlink(missing_ok=True)
+
+
+def _reason(exc: Exception) -> str:
+    if isinstance(exc, FileNotFoundError):
+        return "The stored file is missing, so it could not be analyzed."
+    if isinstance(exc, Crashed):
+        return f"The server stopped {MAX_CRASHES} times while analyzing this file, so it is left out. Upload it again to try once more."
+    return f"Analysis failed ({type(exc).__name__}). See the server log."
+
+
 def run(investigation_id: str):
+    try:
+        _run(investigation_id)
+    except Exception:
+        log.exception("Media analysis of investigation %s failed", investigation_id)
+        with SessionLocal() as db:  # otherwise it would look busy forever
+            db.get(Investigation, investigation_id).status = "failed"
+            db.commit()
+
+
+def _run(investigation_id: str):
     with SessionLocal() as db:
         investigation = db.get(Investigation, investigation_id)
         investigation.status = "processing"
         db.commit()
         failed = False
         for evidence in investigation.evidence:
+            if _stopping.is_set():
+                return  # stays "processing" and continues at the next start
             if evidence.analysis:
                 continue
             try:
-                findings, error = analyze(evidence), None
+                findings, error = _analyze_once(evidence), None
             except Exception as exc:
                 log.exception("Analysis failed for evidence %s", evidence.id)
-                findings, error, failed = None, f"Analysis failed ({type(exc).__name__}). See the server log.", True
+                findings, error, failed = None, _reason(exc), True
             evidence.analysis = ImageAnalysis(findings=findings, error=error)
             db.commit()
         failed = failed or any(e.analysis and e.analysis.error for e in investigation.evidence)

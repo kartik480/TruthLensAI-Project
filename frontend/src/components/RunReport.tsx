@@ -155,7 +155,7 @@ function Matches({ report }: { report: InvestigationReport }) {
 
 export default function RunReport({ run }: { run: InvestigationRun }) {
   const report = run.report
-  if (!report) return run.status === 'running' ? null : <ErrorNote>This run ended without a report. The steps above show what failed.</ErrorNote>
+  if (!report) return run.status === 'running' ? null : run.status === 'cancelled' ? <p className="text-sm text-muted">This run was cancelled, so it has no report. Choose “Run again” to continue with the work that was finished.</p> : <ErrorNote>This run ended without a report. The steps above show what failed.</ErrorNote>
   const { assessment, findings, contradictions, missing_evidence } = report.fusion
   const having = (ids: string[]) => findings.filter((f) => ids.includes(f.id))
   const named = (rows: Finding[]) => rows.some((f) => report.claims.some((c) => c.id === f.claim_id))

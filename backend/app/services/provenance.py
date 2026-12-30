@@ -69,13 +69,13 @@ def check_place(places: list[str], gps: tuple[float, float] | None) -> dict:
         return {"status": "not_applicable", "reason": "The claim names no place."}
     if not gps:
         return {"status": "not_checkable", "reason": "The file has no GPS position. The picture alone cannot confirm a place."}
-    results = []
+    results, failed = [], False
     for name in places[:3]:
         try:
             found = _place(name)
         except Exception:
             log.warning("Place lookup failed", exc_info=True)
-            found = None
+            found, failed = None, True
         if found and (limit := TOLERANCE_KM.get(found[1])):
             distance = _distance_km(gps, found[0])
             if distance <= limit:
@@ -83,6 +83,8 @@ def check_place(places: list[str], gps: tuple[float, float] | None) -> dict:
             results.append(f"about {round(distance):,} km from {name}")
     if results:
         return {"status": "possible_mismatch", "reason": f"The file's GPS position is {'; '.join(results)}. GPS data can be edited, and the claim may name other places."}
+    if failed:
+        return {"status": "not_checkable", "reason": "The named place could not be looked up, because Wikipedia did not answer."}
     return {"status": "not_checkable", "reason": "The named place could not be located precisely enough to compare."}
 
 

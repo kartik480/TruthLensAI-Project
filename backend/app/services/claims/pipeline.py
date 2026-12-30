@@ -6,6 +6,8 @@ separate steps. The outcome is computed only from evidence rows that were stored
 
 import logging
 import re
+import threading
+import time
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
@@ -23,6 +25,9 @@ log = logging.getLogger("uvicorn.error")
 
 # One worker, so runs never compete for the CPU models or hit provider rate limits in parallel.
 _worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="claims")
+_stopping = threading.Event()
+_starting = threading.Lock()  # two requests at the same moment must not start the same research twice
+_cancelled: set[str] = set()
 
 STANCE_THRESHOLD = 0.7  # uncalibrated; see reason.py limitations
 RELEVANCE_THRESHOLD = 0.35
@@ -85,6 +90,12 @@ def start_research(db, run: ClaimRun, claim_ids: list[str] | None, retry: bool =
 
     Claims with complete research keep their evidence; retried claims have theirs replaced, never appended.
     """
+    with _starting:
+        db.refresh(run)
+        return _start_research(db, run, claim_ids, retry)
+
+
+def _start_research(db, run: ClaimRun, claim_ids: list[str] | None, retry: bool) -> ClaimRun:
     if run.status == "researching":
         raise HTTPException(409, "Research is already running")
     verifiable = [c for c in run.claims if c.category == "verifiable"]
@@ -120,25 +131,40 @@ def start_research(db, run: ClaimRun, claim_ids: list[str] | None, retry: bool =
     }
     _sync_status(run.investigation, run)
     db.commit()
+    _cancelled.discard(run.id)  # a cancel that came too late for earlier research is not meant for this one
     enqueue(run.id)
     return run
 
 
-def enqueue(run_id: str):
-    return _worker.submit(run_research, run_id)
+def enqueue(run_id: str, resume: bool = False):
+    return _worker.submit(run_research, run_id, resume)
+
+
+def cancel(run_id: str):
+    """Stop after the claim that is being researched. The rest stays incomplete and can be retried."""
+    _cancelled.add(run_id)
 
 
 def resume_unfinished():
-    """Restart research that a shutdown interrupted. Each claim's partial evidence is replaced."""
+    """Continue research that a shutdown interrupted. Claims already completed are kept."""
+    _stopping.clear()
     with SessionLocal() as db:
         ids = db.scalars(select(ClaimRun.id).where(ClaimRun.status == "researching").order_by(ClaimRun.created_at)).all()
     for run_id in ids:
-        enqueue(run_id)
+        enqueue(run_id, resume=True)
+
+
+def queue_end():
+    """Done when everything queued so far has finished; the worker is single-threaded."""
+    return _worker.submit(lambda: None)
 
 
 def wait(timeout: float):
-    """Block until everything queued so far has finished; the worker is single-threaded."""
-    _worker.submit(lambda: None).result(timeout)
+    queue_end().result(timeout)
+
+
+def request_stop():
+    _stopping.set()
 
 
 def shutdown():
@@ -199,9 +225,17 @@ def _groups(rows: list[dict], vectors) -> list[str]:
     return [" + ".join(sorted(members[find(i)])) for i in range(len(rows))]
 
 
+def _answered_before(claim: Claim, status: dict[str, str]) -> bool:
+    """True when a service that answered for the stored research fails now, so replacing it would lose evidence."""
+    old = claim.assessment.provider_status if claim.assessment else {}
+    return any(old.get(p) in ("ok", "no_results") for p, s in status.items() if s == "timeout" or s.startswith("error"))
+
+
 def research_claim(db, run: ClaimRun, claim: Claim, known: dict[str, ClaimSource]) -> bool:
     """Retrieve, assess, relate and reason for one claim. Returns False when a provider failed."""
     hits, status = research.search(_claim_dict(claim))
+    if _answered_before(claim, status):
+        return claim.assessment.research_complete
     # One page can review several claims, each with its own rating, so reviews merge only with the same review.
     merged: dict[tuple[str, str | None], research.Hit] = {}
     for hit in hits:
@@ -254,6 +288,8 @@ def research_claim(db, run: ClaimRun, claim: Claim, known: dict[str, ClaimSource
         for row, group in zip(rows, _groups(rows, [r["vector"] for r in rows])):
             row["group"] = group
 
+    # Only now, so that a failure above loses nothing and the database is not locked while services answer.
+    _reset(db, claim)
     for position, row in enumerate(rows, 1):
         hit, key = row["hit"], row["key"]
         if key in known:
@@ -288,20 +324,56 @@ def _reset(db, claim: Claim):
     db.flush()
 
 
-def run_research(run_id: str):
+def run_research(run_id: str, resume: bool = False):
+    try:
+        _run_research(run_id, resume)
+    except Exception:
+        log.exception("Claim research run %s failed", run_id)
+        _end_failed(run_id)
+    finally:
+        _cancelled.discard(run_id)
+
+
+def _end_failed(run_id: str):
+    """Otherwise the run would look busy forever and refuse every retry."""
+    for wait in (1, 5, None):
+        try:
+            with SessionLocal() as db:
+                run = db.get(ClaimRun, run_id)
+                run.status, run.finished_at = "failed", _now()
+                run.error = "Research stopped unexpectedly. What was found before is kept. See the server log."
+                _sync_status(run.investigation, run)
+                db.commit()
+            return
+        except Exception:
+            log.exception("The end of claim research %s could not be stored", run_id)
+            if wait:
+                time.sleep(wait)
+
+
+def _run_research(run_id: str, resume: bool):
     with SessionLocal() as db:
         run = db.get(ClaimRun, run_id)
-        complete = True
-        retry = run.config.get("retry", False)
+        if run.status != "researching":  # queued twice, and already done
+            return
+        complete, cancelled = True, False
+        retry = resume or run.config.get("retry", False)
         for claim in [c for c in run.claims if (_incomplete(c) if retry else c.selected)]:
+            if _stopping.is_set():
+                return  # stays "researching" and continues at the next start
+            if run_id in _cancelled:
+                complete, cancelled = False, True
+                break
             known = {sources.normalize_url(s.url): s for s in run.sources}
             try:
-                _reset(db, claim)
                 complete &= research_claim(db, run, claim, known)
                 db.commit()
             except Exception as exc:
                 log.exception("Claim research failed for claim %s", claim.id)
                 db.rollback()
+                complete = False
+                if claim.assessment:  # an earlier result, still marked as it was
+                    continue
                 _reset(db, claim)
                 claim.assessment = ClaimAssessment(
                     outcome="inconclusive", rule=reason.RULES["inconclusive"],
@@ -310,9 +382,8 @@ def run_research(run_id: str):
                     limitations=[], unresolved_questions=["Run the research again once the error is fixed."],
                 )
                 db.commit()
-                complete = False
         run.status = "completed" if complete else "failed"
-        run.error = None if complete else "Research is incomplete: a provider failed or timed out. See each claim."
+        run.error = None if complete else "Research was cancelled before every claim was checked." if cancelled else "Research is incomplete: a provider failed or timed out. See each claim."
         run.finished_at = _now()
         _sync_status(run.investigation, run)
         db.commit()

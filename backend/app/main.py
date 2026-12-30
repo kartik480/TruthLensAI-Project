@@ -1,3 +1,4 @@
+import os
 import tempfile
 from contextlib import asynccontextmanager
 
@@ -25,16 +26,38 @@ tempfile.tempdir = str(spool_dir)
 Base.metadata.create_all(engine)
 
 
+def claim_storage():
+    """Hold a lock for as long as this server runs. A second server would carry out the same unfinished jobs again."""
+    file = open(settings.storage_dir / "server.lock", "a")  # noqa: SIM115  the open file is the lock
+    try:
+        if os.name == "nt":
+            import msvcrt
+
+            file.seek(0)
+            msvcrt.locking(file.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError as exc:
+        file.close()
+        raise RuntimeError("Another TruthLens server is already using this storage folder. Close it first.") from exc
+    return file
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    lock = claim_storage()
     analysis.resume_unfinished()
     claim_pipeline.resume_unfinished()
     workflow.resume_unfinished()
     yield
-    workflow.request_stop()
+    for service in (workflow, claim_pipeline, analysis):
+        service.request_stop()
     claim_pipeline.shutdown()
     analysis.shutdown()
     workflow.shutdown()
+    lock.close()
 
 
 app = FastAPI(title="TruthLens AI", version="0.4.0", lifespan=lifespan)

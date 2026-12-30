@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, Clock, LoaderCircle, XCircle } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Clock, LoaderCircle, MinusCircle, XCircle } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { formatDate, type Investigation } from '../api'
@@ -45,6 +45,7 @@ export function StatusLabel({ status }: { status: Investigation['status'] }) {
     completed: [CheckCircle2, 'text-ok', 'Completed'] as const,
     partial: [AlertTriangle, 'text-pending', 'Partial'] as const,
     failed: [XCircle, 'text-danger', 'Failed'] as const,
+    cancelled: [MinusCircle, 'text-muted', 'Cancelled'] as const,
   }[status]
   return (
     <span className="inline-flex items-center gap-1.5 text-sm whitespace-nowrap">

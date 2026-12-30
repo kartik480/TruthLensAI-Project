@@ -15,6 +15,13 @@ os.environ["TRUTHLENS_RESEARCH_PROVIDERS"] = '["wikipedia", "web", "fact_check"]
 import pytest  # noqa: E402
 
 
+@pytest.fixture(autouse=True)
+def no_retry_wait(monkeypatch):
+    from app.agents import workflow
+
+    monkeypatch.setattr(workflow, "RETRY_WAIT_S", 0)
+
+
 @pytest.fixture
 def fake_detector(monkeypatch):
     """Replaces only the network; tests using it check the workflow, not the model."""

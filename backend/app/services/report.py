@@ -68,6 +68,10 @@ def _unsearched(run: ClaimRun | None) -> list[str]:
     return [f"Not every research service was searched: {', '.join(f'{n} ({why})' for n, why in gaps.items())}. The result reflects only the services that answered."]
 
 
+def _unfinished(outputs: dict) -> list[str]:
+    return [f"The {o['agent']} did not finish its work, so this report may lack evidence. {o['summary']}" for o in outputs.values() if o["status"] in ("partial", "failed")]
+
+
 def graph(claims: list[dict], media: list[dict], links: list[dict], records: list[dict], sources: list[dict]) -> dict:
     nodes, edges = [], []
     for c in claims:
@@ -106,7 +110,7 @@ def build(investigation: Investigation, run: ClaimRun | None, outputs: dict) -> 
             raise ValueError("A finding cites a source that is not stored")
     kinds = {m["kind"] for m in media}
     assessment = fused["data"]["assessment"]
-    fusion = {**fused["data"], "assessment": {**assessment, "uncertainty": _unsearched(run) + assessment["uncertainty"]}}
+    fusion = {**fused["data"], "assessment": {**assessment, "uncertainty": _unsearched(run) + _unfinished(outputs) + assessment["uncertainty"]}}
     return {
         "schema_version": "investigation-report/1", "investigation_id": investigation.id,
         "generated_at": datetime.now(timezone.utc).isoformat(), "claim_text": investigation.claim, "claim_run_id": run.id if run else None,

@@ -48,7 +48,7 @@ def test_the_page_and_local_scripts_can(headers):
     assert create(**headers).status_code == 201
 
 
-@pytest.mark.parametrize("path", ["claims", "investigations/x/runs", "investigations/x/claim-runs", "claim-runs/x/research", "claim-runs/x/retry", "image-claim"])
+@pytest.mark.parametrize("path", ["claims", "investigations/x/runs", "runs/x/cancel", "investigations/x/claim-runs", "claim-runs/x/research", "claim-runs/x/retry", "image-claim"])
 def test_every_changing_route_is_guarded(path):
     assert client.post(f"/api/{path}", json={}, headers={"origin": "https://evil.example"}).status_code == 403
     assert client.post(f"/api/{path}", json={}, headers={"origin": PAGE}).status_code in (404, 422)

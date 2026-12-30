@@ -4,7 +4,7 @@ from pydantic import BaseModel, ConfigDict
 
 from app.schemas.investigation import UtcDatetime
 
-RunStatus = Literal["running", "completed", "partial", "failed"]
+RunStatus = Literal["running", "completed", "partial", "failed", "cancelled"]
 
 
 class StepOut(BaseModel):

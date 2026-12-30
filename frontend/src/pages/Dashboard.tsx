@@ -80,7 +80,7 @@ export default function Dashboard() {
           <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Tile label="Total investigations" value={stats.data.total} />
             <Tile label="Pending" value={stats.data.pending + stats.data.processing} note={stats.data.processing ? `${stats.data.processing} processing now` : undefined} />
-            <Tile label="Completed" value={stats.data.completed} note={[stats.data.partial && `${stats.data.partial} partial`, stats.data.failed && `${stats.data.failed} failed`].filter(Boolean).join(', ')} />
+            <Tile label="Completed" value={stats.data.completed} note={[stats.data.partial && `${stats.data.partial} partial`, stats.data.failed && `${stats.data.failed} failed`, stats.data.cancelled && `${stats.data.cancelled} cancelled`].filter(Boolean).join(', ')} />
             <Tile label="Images flagged as likely AI" value={stats.data.images_flagged} note="An indicator, not proof" />
           </dl>
           <div className="grid items-start gap-4 lg:grid-cols-3">

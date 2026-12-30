@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import {
-  errorMessage, formatDate, formatSize, isActive, isRunning, startRun, useApi, type ImageModel, type InvestigationDetail as Detail,
+  cancelRun, errorMessage, formatDate, formatSize, isActive, isRunning, startRun, useApi, type ImageModel, type InvestigationDetail as Detail,
   type InvestigationRun, type RunSummary,
 } from '../api'
 import { Limitations } from '../components/ImageReport'
@@ -14,6 +14,18 @@ type OnStatus = (status: Detail['status']) => void
 function Run({ id, again, onStatus }: { id: string; again: () => void; onStatus: OnStatus }) {
   const { data, error } = useApi<InvestigationRun>(`/runs/${encodeURIComponent(id)}`, isActive)
   const status = data?.status
+  const [cancelling, setCancelling] = useState(false)
+  const [failure, setFailure] = useState<string>()
+  async function cancel() {
+    setCancelling(true)
+    setFailure(undefined)
+    try {
+      await cancelRun(id)
+    } catch (e) {
+      setCancelling(false)
+      setFailure(errorMessage(e))
+    }
+  }
   useEffect(() => {
     if (status) onStatus(status === 'running' ? 'processing' : status)
   }, [status, onStatus])
@@ -24,9 +36,11 @@ function Run({ id, again, onStatus }: { id: string; again: () => void; onStatus:
       <Panel title={isActive(data) ? 'Investigation in progress' : 'Investigation steps'}>
         <div aria-live="polite">{data.trace.length ? <Steps trace={data.trace} /> : <p className="text-sm text-muted">Waiting to start. Investigations run one at a time.</p>}</div>
         <div className="mt-4 flex flex-wrap items-center gap-4 text-sm">
+          {isActive(data) && <button className="text-accent hover:underline disabled:opacity-60" disabled={cancelling} onClick={cancel}>{cancelling ? 'Cancelling after the current piece of work…' : 'Cancel'}</button>}
           {!isActive(data) && <button className="text-accent hover:underline" onClick={again}>Run again</button>}
           {data.report?.claim_run_id && <Link to={`/claims?run=${data.report.claim_run_id}`} className="text-accent hover:underline">Open the full claim report</Link>}
         </div>
+        {failure && <ErrorNote>{failure}</ErrorNote>}
       </Panel>
       <RunReport run={data} />
     </>

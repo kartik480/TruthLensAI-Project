@@ -4,7 +4,7 @@ import EvidenceGraph from '../components/EvidenceGraph'
 import { ErrorNote, Loading, PageHeader, Panel, primaryButton } from '../components/ui'
 
 const anyActive = (runs: RunSummary[]) => runs.some(isActive)
-const state = { running: 'Running', completed: 'Completed', partial: 'Partial, some steps did not finish', failed: 'Failed' }
+const state = { running: 'Running', completed: 'Completed', partial: 'Partial, some steps did not finish', failed: 'Failed', cancelled: 'Cancelled' }
 
 export function Reports() {
   const { data, error } = useApi<RunSummary[]>('/runs', anyActive)

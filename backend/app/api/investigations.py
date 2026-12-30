@@ -94,6 +94,7 @@ def stats(db: Session = Depends(get_db)):
         completed=by_status.get("completed", 0),
         partial=by_status.get("partial", 0),
         failed=by_status.get("failed", 0),
+        cancelled=by_status.get("cancelled", 0),
         images_flagged=db.scalar(
             select(func.count()).where(
                 ImageAnalysis.findings["detector"]["verdict"].as_string() == "likely_ai"

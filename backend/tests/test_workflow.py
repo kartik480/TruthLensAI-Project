@@ -287,6 +287,7 @@ def test_interrupted_run_restarts_and_a_running_one_is_not_doubled(fake_media):
         run = InvestigationRun(investigation_id=created["id"])
         db.add(run)
         db.commit()
+    workflow._active.add(run.id)
     assert client.post(f"/api/investigations/{created['id']}/runs").status_code == 409
     workflow.request_stop()
     workflow.execute(run.id)

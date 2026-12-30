@@ -145,3 +145,22 @@ test.each([['completed', 'Completed'], ['partial', 'Partial'], ['failed', 'Faile
   await screen.findByText('Media may not belong with the claim')
   await within(header).findByText(label)
 })
+
+test('a running investigation can be cancelled and then run again', async () => {
+  serve([{ id: 'r1' }])
+  const normal = http.defaults.adapter as (config: InternalAxiosRequestConfig) => Promise<{ data: unknown }>
+  let state = 'running'
+  const posts: string[] = []
+  http.defaults.adapter = (async (config: InternalAxiosRequestConfig) => {
+    if (config.method === 'post') posts.push(config.url!)
+    if (config.url === '/runs/r1/cancel') state = 'cancelled'
+    const response = await normal(config)
+    return config.url === '/runs/r1' ? { ...response, data: { ...run, status: state, report: null } } : response
+  }) as typeof http.defaults.adapter
+  fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }))
+  await screen.findByText(/This run was cancelled/, {}, { timeout: 4000 })
+  expect(posts).toEqual(['/runs/r1/cancel'])
+  await screen.findByText('Cancelled')
+  expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull()
+  expect(screen.getByRole('button', { name: 'Run again' })).toBeTruthy()
+})

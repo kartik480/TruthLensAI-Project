@@ -41,6 +41,14 @@ def start_run(investigation_id: str, db: Session = Depends(get_db)):
     return workflow.start(db, investigation)
 
 
+@router.post("/runs/{run_id}/cancel", response_model=RunOut, status_code=202)
+def cancel_run(run_id: str, db: Session = Depends(get_db)):
+    """Stop a run at the next safe point. Finished work is kept."""
+    run = _run(db, run_id)
+    workflow.cancel(db, run)
+    return run
+
+
 @router.get("/runs", response_model=list[RunSummaryOut])
 def list_runs(investigation_id: str | None = None, db: Session = Depends(get_db)):
     # shortcut: newest 200 only, add paging when history outgrows it

@@ -37,7 +37,7 @@ class InvestigationOut(BaseModel):
 
     id: str
     claim: str | None
-    status: Literal["pending", "processing", "completed", "partial", "failed"] = Field(validation_alias="overall_status")
+    status: Literal["pending", "processing", "completed", "partial", "failed", "cancelled"] = Field(validation_alias="overall_status")
     created_at: UtcDatetime
     evidence: list[EvidenceOut]
 
@@ -53,6 +53,7 @@ class StatsOut(BaseModel):
     completed: int
     partial: int
     failed: int
+    cancelled: int
     images_flagged: int
     evidence_by_kind: dict[str, int]
 

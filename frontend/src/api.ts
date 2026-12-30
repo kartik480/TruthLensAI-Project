@@ -15,7 +15,7 @@ export interface Evidence {
 export interface Investigation {
   id: string
   claim: string | null
-  status: 'pending' | 'processing' | 'completed' | 'partial' | 'failed'
+  status: 'pending' | 'processing' | 'completed' | 'partial' | 'failed' | 'cancelled'
   created_at: string
   evidence: Evidence[]
 }
@@ -194,7 +194,7 @@ export interface Check {
 export interface RunSummary {
   id: string
   investigation_id: string
-  status: 'running' | 'completed' | 'partial' | 'failed'
+  status: 'running' | 'completed' | 'partial' | 'failed' | 'cancelled'
   title: string
   assessment: string | null
   created_at: string
@@ -248,6 +248,7 @@ export interface Stats {
   completed: number
   partial: number
   failed: number
+  cancelled: number
   images_flagged: number
   evidence_by_kind: Record<Kind, number>
 }
@@ -450,6 +451,10 @@ export async function retryResearch(runId: string) {
 
 export async function startRun(investigationId: string) {
   return (await http.post<InvestigationRun>(`/investigations/${encodeURIComponent(investigationId)}/runs`)).data
+}
+
+export async function cancelRun(runId: string) {
+  await http.post(`/runs/${encodeURIComponent(runId)}/cancel`)
 }
 
 export async function compareImage(file: File, claim: string) {
