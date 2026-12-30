@@ -2,6 +2,9 @@
 
 Multimodal misinformation and deepfake investigation platform.
 
+**Live demo: https://truthlens-ai-rosy-nu.vercel.app** (read-only: it shows saved results, and new investigations need the app on
+your own computer)
+
 **Status: complete (hackathon version, 30 December 2026).** The full workflow is built, tested and working. Upload images, video or
 audio, add a claim, and the app checks each item, researches the claim in real sources, combines the findings and builds a downloadable report.
 
@@ -36,6 +39,9 @@ These tests show that the software works, not how accurate its conclusions are. 
   [media checks](docs/M15_MEDIA_FORENSICS.md), [evidence fusion](docs/M16_CROSS_MODAL_FUSION.md), [workspace](docs/M20_INVESTIGATION_WORKSPACE.md)
 - **Demo:** [demo guide](docs/FINAL_DEMO_GUIDE.md), [submission readiness](docs/FINAL_SUBMISSION_READINESS_REPORT.md)
 - **Rights:** [credits](docs/ATTRIBUTION.md), [licence audit](research/MODEL_AND_DEPENDENCY_LICENSE_AUDIT.md)
+- **Planning notes and earlier test audit** (29 December 2026, partly out of date): [evidence review](docs/M11_EVIDENCE_DESIGN.md),
+  [label review](docs/M11_REVIEW_DESIGN.md), [roadmap](docs/NEXT_PHASE_PLAN.md), [milestones audit](docs/REMAINING_MILESTONES_AUDIT.md),
+  [test audit](docs/TEST_AUDIT_REPORT.md)
 
 Measured accuracy and limits: [research/README.md](research/README.md). API: [docs/api.md](docs/api.md).
 Early development log: [PROGRESS.md](PROGRESS.md).
