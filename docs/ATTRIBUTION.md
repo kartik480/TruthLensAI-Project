@@ -8,7 +8,7 @@ TruthLens AI's own code is under [Apache-2.0](../LICENSE). Nothing below is cove
 
 ## Demo media
 
-These files are not in the repository. Show the credit on screen or say it aloud.
+The original files are not in the repository, but the [project video](../video/TruthLensAI-demo.mp4) shows many of them. Show the credit on screen or say it aloud.
 
 | File | Credit | Licence | Status |
 |---|---|---|---|

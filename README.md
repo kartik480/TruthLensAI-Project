@@ -5,6 +5,8 @@ Multimodal misinformation and deepfake investigation platform.
 **Live demo: https://truthlens-ai-rosy-nu.vercel.app** (read-only: it shows saved results, and new investigations need the app on
 your own computer)
 
+**Video:** [5-minute demo](video/TruthLensAI-demo.mp4), narrated by a computer voice, with [subtitles](video/TruthLensAI-demo.srt)
+
 **Status: complete (hackathon version, 30 December 2026).** The full workflow is built, tested and working. Upload images, video or
 audio, add a claim, and the app checks each item, researches the claim in real sources, combines the findings and builds a downloadable report.
 

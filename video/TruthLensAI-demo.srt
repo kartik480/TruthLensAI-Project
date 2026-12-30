@@ -1,0 +1,207 @@
+1
+00:00:00,000 --> 00:00:07,480
+This is TruthLens AI. It helps people check whether a claim, a picture, a recording or a video can be trusted.
+
+2
+00:00:07,480 --> 00:00:14,640
+Everything you will see is the real application, running on one laptop. The voice you hear is a computer voice.
+
+3
+00:00:14,640 --> 00:00:21,239
+Six agents share the work. One reads the claims. One checks the media. One searches for sources.
+
+4
+00:00:21,239 --> 00:00:28,559
+One looks at where a file comes from. One combines the findings with fixed rules. The last one writes the report.
+
+5
+00:00:28,559 --> 00:00:33,920
+Let's run a real investigation. We open the page and choose new investigation.
+
+6
+00:00:33,920 --> 00:00:38,079
+First, a file. This is a real NASA photo from the Moon.
+
+7
+00:00:38,079 --> 00:00:49,439
+Then two claims. The first is true. The second is false on purpose: the Eiffel Tower was finished in 1889, not 1899.
+
+8
+00:00:49,439 --> 00:00:56,439
+One click starts it. The photo stays on this computer. Only the text of the claims goes to the search services.
+
+9
+00:00:56,439 --> 00:01:04,439
+Now the agents work one after another. This part is sped up. The real run takes under a minute.
+
+10
+00:01:04,439 --> 00:01:08,280
+Here is the result. The two claims get two separate answers.
+
+11
+00:01:08,280 --> 00:01:12,120
+Neil Armstrong was the first person on the Moon: supported.
+
+12
+00:01:12,120 --> 00:01:18,719
+The Eiffel Tower was completed in 1899: contradicted. That is correct.
+
+13
+00:01:18,719 --> 00:01:27,159
+The headline says that the evidence conflicts, because one claim is true and the other is false. So always read the answer for each claim.
+
+14
+00:01:27,159 --> 00:01:32,000
+There is no invented percentage. The page explains why it is uncertain.
+
+15
+00:01:32,000 --> 00:01:37,319
+In compare evidence, we can read the exact passages for and against each claim.
+
+16
+00:01:37,319 --> 00:01:43,599
+The evidence graph connects every source, passage, claim and file. Nothing is a black box.
+
+17
+00:01:43,599 --> 00:01:47,000
+Choose a box to see its details and its connections.
+
+18
+00:01:47,000 --> 00:01:52,439
+The sources page lists all twenty six sources, with their address, publisher and date.
+
+19
+00:01:52,439 --> 00:01:55,239
+The timeline shows when each step happened.
+
+20
+00:01:55,239 --> 00:01:58,599
+And the whole result can be downloaded as a report.
+
+21
+00:01:58,599 --> 00:02:02,719
+It opens in any browser, without the application.
+
+22
+00:02:02,719 --> 00:02:08,439
+Now pictures. We gave it four landscapes, made by four different AI generators.
+
+23
+00:02:08,439 --> 00:02:11,919
+The first is from FLUX. Likely AI-generated.
+
+24
+00:02:11,919 --> 00:02:17,199
+It flagged all four.
+
+25
+00:02:17,199 --> 00:02:26,919
+This one is a real photo of a camel, with strongly changed colours. It was not flagged. But the app does not say that it is genuine, or unedited.
+
+26
+00:02:26,919 --> 00:02:36,000
+The astronaut on the Moon is a real photo too. Here the score was sixty nine of one hundred: inconclusive. The detector was not sure.
+
+27
+00:02:36,000 --> 00:02:40,199
+Five pictures are a demonstration, not a measure of accuracy.
+
+28
+00:02:40,199 --> 00:02:44,960
+Next, sound. This is Neil Armstrong, in 1969.
+
+29
+00:02:44,960 --> 00:02:53,120
+[Recording] Neil Armstrong on the Moon, NASA, 1969
+
+30
+00:02:53,120 --> 00:02:57,759
+The result is inconclusive. The app never says that a voice is genuine.
+
+31
+00:02:57,759 --> 00:03:00,639
+Now a voice made by a modern AI model.
+
+32
+00:03:00,639 --> 00:03:09,599
+[AI-generated voice] “Good morning. This sentence was never spoken by a person.”
+
+33
+00:03:09,599 --> 00:03:15,800
+Also inconclusive. So the app missed it. This is a known weakness, and the page says so itself.
+
+34
+00:03:15,800 --> 00:03:19,240
+Now video. This is the launch of Apollo 11.
+
+35
+00:03:19,240 --> 00:03:26,680
+The app examines twelve frames, spread over the whole video, and it checks the sound. There is no strong sign of AI.
+
+36
+00:03:26,680 --> 00:03:31,960
+Each frame has its own score, and faces are marked. Nobody is identified.
+
+37
+00:03:31,960 --> 00:03:37,560
+The last file is a video that we made from an AI picture. All twelve frames were flagged.
+
+38
+00:03:37,560 --> 00:03:42,280
+The check looks at single frames. It does not detect face swaps or lip sync.
+
+39
+00:03:42,280 --> 00:03:47,599
+What about bad files? This photo is damaged. The app refuses it, and says why.
+
+40
+00:03:47,599 --> 00:03:51,719
+A file type that is not supported is refused too.
+
+41
+00:03:51,719 --> 00:03:54,039
+And so are six files at once.
+
+42
+00:03:54,039 --> 00:03:57,759
+We also want to show what goes wrong. Here are three more claims.
+
+43
+00:03:57,759 --> 00:04:04,639
+Camels store fat in their humps. That is true, but the app did not understand the sentence, and never researched it.
+
+44
+00:04:04,639 --> 00:04:12,159
+The Eiffel Tower is located in Berlin. That is false. But the app says mixed, because it misread two passages.
+
+45
+00:04:12,159 --> 00:04:18,120
+The third claim is invented. The app says inconclusive, and explains why. That is right.
+
+46
+00:04:18,120 --> 00:04:24,759
+It also called a true date, the Moon landing on the twentieth of July 1969, mixed.
+
+47
+00:04:24,759 --> 00:04:28,040
+That is why a person must always read the sources.
+
+48
+00:04:28,040 --> 00:04:33,360
+Behind the pages, more than four hundred automated tests passed today, and none failed.
+
+49
+00:04:33,360 --> 00:04:44,519
+We killed the server in the middle of a run. It continued after the restart. When all search services were cut off, the app said that the research was incomplete. It invented nothing.
+
+50
+00:04:44,519 --> 00:04:52,240
+And we are clear about the limits. There is no independent accuracy test yet, and this is not a guarantee against deepfakes.
+
+51
+00:04:52,240 --> 00:04:58,399
+TruthLens AI does not ask you to trust it. It shows you the evidence, so that you can decide.
+
+52
+00:04:58,399 --> 00:05:00,160
+Thank you for watching.
