@@ -148,6 +148,14 @@ Set in `backend/.env` or the environment:
 | `TRUTHLENS_MAX_CLAIMS_PER_RUN` | `20` statements extracted per text |
 | `TRUTHLENS_MAX_RESEARCH_CLAIMS` | `10` claims researched per run |
 | `TRUTHLENS_RESULTS_PER_QUERY` | `5` |
+| `TRUTHLENS_ALLOWED_HOSTS` | `["localhost", "127.0.0.1"]`: other host names are refused |
+| `TRUTHLENS_ALLOWED_ORIGINS` | the page on port 5173 and the API docs on port 8010, on `localhost` and `127.0.0.1`: other websites cannot send requests |
+| `TRUTHLENS_MAX_POSTS_PER_MINUTE` | `60`, shared by everyone |
+| `TRUTHLENS_MAX_QUEUED` | `20` unfinished jobs of each kind |
+| `TRUTHLENS_MAX_VIDEO_MEGAPIXELS` | `36` per frame |
+| `TRUTHLENS_MIN_FREE_DISK_MB` | `2048`: below this, files are refused |
+
+There is no login, so keep the app on your own computer: see the [security audit](docs/M18_SECURITY_AUDIT.md).
 
 See [backend/.env.example](backend/.env.example). Wikipedia needs no key. Without the two keys, claim research
 still runs on Wikipedia, but Wikipedia is a single publisher, so the rules cannot reach "supported" or

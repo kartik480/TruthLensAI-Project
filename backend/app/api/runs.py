@@ -1,4 +1,5 @@
 import tempfile
+import threading
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
@@ -9,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.agents import workflow
 from app.core.config import settings
+from app.core.security import ensure_room
 from app.database.models import Investigation, InvestigationRun
 from app.database.session import get_db
 from app.models.audio import speech
@@ -19,6 +21,7 @@ from app.services import analysis, provenance, report
 from app.services.uploads import save_upload
 
 router = APIRouter(prefix="/api", tags=["investigation runs"])
+_comparisons = threading.BoundedSemaphore(4)  # each holds a decoded picture, up to 150 MB, while it waits
 
 
 def _run(db: Session, run_id: str) -> InvestigationRun:
@@ -34,6 +37,7 @@ def start_run(investigation_id: str, db: Session = Depends(get_db)):
     investigation = db.get(Investigation, investigation_id)
     if not investigation:
         raise HTTPException(404, "Investigation not found")
+    ensure_room(db, InvestigationRun.id, InvestigationRun.status == "running")
     return workflow.start(db, investigation)
 
 
@@ -72,6 +76,15 @@ def compare_image_and_claim(claim: str = Form(min_length=1, max_length=1000), fi
     """Compare one image with one claim. Nothing is stored, and AI generation is not checked."""
     if not claim.strip():
         raise HTTPException(422, "Enter a claim")
+    if not _comparisons.acquire(blocking=False):
+        raise HTTPException(429, "Too many comparisons are running. Try again shortly", {"Retry-After": "10"})
+    try:
+        return _compare(claim, file)
+    finally:
+        _comparisons.release()
+
+
+def _compare(claim: str, file: UploadFile) -> ImageClaimOut:
     with tempfile.TemporaryDirectory() as folder:
         evidence = save_upload(file, Path(folder))
         if evidence.kind != "image":

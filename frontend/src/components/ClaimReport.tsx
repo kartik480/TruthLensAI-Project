@@ -1,5 +1,5 @@
 import { CircleHelp, ExternalLink, Info, Scale, ShieldCheck, ShieldX, TriangleAlert } from 'lucide-react'
-import { formatDate, type Assessment, type ClaimEvidence, type ClaimReport as Report, type Outcome, type RunStatus } from '../api'
+import { formatDate, webUrl, type Assessment, type ClaimEvidence, type ClaimReport as Report, type Outcome, type RunStatus } from '../api'
 import { Panel } from './ui'
 
 export const categories = {
@@ -30,7 +30,7 @@ function Evidence({ item }: { item: ClaimEvidence }) {
     <li id={`evidence-${item.id}`} className="rounded-md border border-line bg-base/40 p-3 text-sm">
       <p className="flex flex-wrap items-baseline gap-x-2">
         <span className="font-mono text-xs text-muted">E{item.position}</span>
-        <a href={source.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-w-0 items-center gap-1 font-medium break-words text-accent hover:underline">
+        <a href={webUrl(source.url)} target="_blank" rel="noopener noreferrer" className="inline-flex min-w-0 items-center gap-1 font-medium break-words text-accent hover:underline">
           {source.title} <ExternalLink className="size-3 shrink-0" aria-label="(opens in a new tab)" />
         </a>
       </p>
@@ -108,7 +108,7 @@ function Sources({ claim }: { claim: Report }) {
       <ol className="grid list-decimal gap-1 pl-5 text-sm">
         {claim.source_references.map((s) => (
           <li key={s.id} className="break-words">
-            <a href={s.url} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">{s.title}</a>
+            <a href={webUrl(s.url)} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">{s.title}</a>
             <span className="text-muted">
               {' '}{s.publisher}, {s.published_at ? `${s.date_kind ?? 'dated'} ${s.published_at.slice(0, 10)}` : 'no publication date'}, retrieved {formatDate(s.retrieved_at)}
             </span>

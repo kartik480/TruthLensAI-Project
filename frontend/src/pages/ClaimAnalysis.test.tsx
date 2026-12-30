@@ -163,3 +163,18 @@ test('retries incomplete research and refreshes the report', async () => {
   await waitFor(() => expect(screen.queryByRole('button', { name: 'Retry incomplete research' })).toBeNull())
   expect(calls.filter((c) => c === 'GET /claim-runs/r1/assessment').length).toBeGreaterThan(1)
 })
+
+test('a source with an unsafe address is shown without a link', async () => {
+  const safe = source.url
+  source.url = 'javascript:alert(1)'
+  source.title = '<img src=x onerror=alert(1)>'
+  try {
+    submitted = true
+    renderPage()
+    expect((await screen.findAllByText(source.title)).length).toBe(2)  // shown as text in the evidence card and the source list
+    expect(document.querySelector('a[href^="javascript"], img')).toBeNull()
+  } finally {
+    source.url = safe
+    source.title = 'Tower history'
+  }
+})

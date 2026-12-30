@@ -5,7 +5,8 @@ from app.core.config import settings
 
 settings.storage_dir.mkdir(parents=True, exist_ok=True)
 engine = create_engine(
-    settings.database_url or f"sqlite:///{(settings.storage_dir / 'truthlens.db').as_posix()}"
+    settings.database_url or f"sqlite:///{(settings.storage_dir / 'truthlens.db').as_posix()}",
+    hide_parameters=True,  # keeps claim text out of logged database errors
 )
 SessionLocal = sessionmaker(engine, expire_on_commit=False)
 

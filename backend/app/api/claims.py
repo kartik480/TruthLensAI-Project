@@ -4,6 +4,7 @@ from fastapi import APIRouter, Body, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.security import ensure_room
 from app.database.models import Claim, ClaimRun, Investigation
 from app.database.session import get_db
 from app.schemas.claims import (
@@ -42,12 +43,14 @@ def extract_claims(investigation_id: str, db: Session = Depends(get_db)):
 
 @router.post("/claim-runs/{run_id}/research", response_model=ClaimRunOut, status_code=202)
 def start_research(run_id: str, body: ResearchIn | None = Body(None), db: Session = Depends(get_db)):
+    ensure_room(db, ClaimRun.id, ClaimRun.status == "researching")
     return pipeline.start_research(db, _run(db, run_id), body.claim_ids if body else None)
 
 
 @router.post("/claim-runs/{run_id}/retry", response_model=ClaimRunOut, status_code=202)
 def retry_research(run_id: str, db: Session = Depends(get_db)):
     """Research again only the claims whose research failed or did not finish."""
+    ensure_room(db, ClaimRun.id, ClaimRun.status == "researching")
     return pipeline.start_research(db, _run(db, run_id), None, retry=True)
 
 

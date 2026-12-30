@@ -59,6 +59,8 @@ def check_image(path: Path, name: str):
 def check_playable(path: Path, name: str, kind: str):
     try:
         (frames if kind == "video" else speech).check(path)
+    except frames.TooLarge as exc:
+        raise HTTPException(413, f"{name}: video frames are limited to {settings.max_video_megapixels} megapixels") from exc
     except Exception as exc:  # decoders raise many types on malformed data
         raise HTTPException(422, f"{name}: the {kind} is damaged or uses an unsupported codec") from exc
 

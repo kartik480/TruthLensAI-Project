@@ -7,6 +7,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.core.security import ensure_room
 from app.database.models import Evidence, ImageAnalysis, Investigation
 from app.database.session import get_db
 from app.schemas.investigation import InvestigationDetailOut, InvestigationOut, StatsOut
@@ -27,6 +28,10 @@ def create_investigation(
         raise HTTPException(422, "Provide a claim or at least one file")
     if len(files) > settings.max_files:
         raise HTTPException(422, f"At most {settings.max_files} files per investigation")
+    if files:
+        ensure_room(db, Investigation.id, Investigation.status.in_(("pending", "processing")), Investigation.evidence.any())
+        if shutil.disk_usage(settings.storage_dir).free < settings.min_free_disk_mb * 1024 * 1024:
+            raise HTTPException(507, "The server is low on disk space, so it cannot take files now")
 
     investigation = Investigation(id=uuid4().hex, claim=claim or None)
     folder = settings.storage_dir / "uploads" / investigation.id

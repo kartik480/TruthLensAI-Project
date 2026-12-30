@@ -13,6 +13,8 @@ Relation = Literal["supports", "contradicts", "context", "unrelated"]
 def _not_blank(value: str) -> str:
     if not value.strip():
         raise ValueError("Enter the text to check")
+    if any("\ud800" <= c <= "\udfff" for c in value):  # half a character; it cannot be stored
+        raise ValueError("The text contains damaged characters")
     return value.strip()
 
 

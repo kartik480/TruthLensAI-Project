@@ -1,11 +1,13 @@
 import tempfile
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
 
 from app.agents import workflow
 from app.api import claims, health, investigations, runs
+from app.core import security
 from app.core.config import settings
 from app.database.models import Base
 from app.database.session import engine
@@ -37,18 +39,10 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="TruthLens AI", version="0.4.0", lifespan=lifespan)
 
-
-@app.middleware("http")
-async def limit_request_size(request: Request, call_next):
-    # Runs before the multipart parser, which would otherwise write the whole body to disk.
-    if request.method == "POST":
-        length = request.headers.get("content-length", "")
-        if not length.isdigit():
-            return JSONResponse({"detail": "Content-Length required"}, 411)
-        if int(length) > settings.max_request_mb * 1024 * 1024:
-            return JSONResponse({"detail": f"Request exceeds {settings.max_request_mb} MB"}, 413)
-    return await call_next(request)
-
+app.middleware("http")(security.guard)
+# Refusing other host names stops a hostile page from pointing its own domain at this computer (DNS rebinding).
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.allowed_hosts, www_redirect=False)
+app.add_exception_handler(RequestValidationError, security.invalid_input)
 
 app.include_router(health.router)
 app.include_router(investigations.router)

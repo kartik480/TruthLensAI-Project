@@ -73,10 +73,16 @@ def _sample(path: Path):
         video.release()
 
 
+class TooLarge(ValueError):
+    pass
+
+
 def check(path: Path):
-    """Raise ValueError unless at least one frame can be decoded."""
+    """Raise ValueError unless at least one frame can be decoded, or TooLarge before decoding a huge one."""
     video = cv2.VideoCapture(str(path))
     try:
+        if video.get(cv2.CAP_PROP_FRAME_WIDTH) * video.get(cv2.CAP_PROP_FRAME_HEIGHT) > settings.max_video_megapixels * 1_000_000:
+            raise TooLarge
         if not video.isOpened() or not video.read()[0]:
             raise ValueError("no readable video frames")
     finally:

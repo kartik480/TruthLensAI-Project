@@ -4,6 +4,9 @@ import tempfile
 # Must be set before app modules are imported, so tests never touch real storage.
 os.environ["TRUTHLENS_STORAGE_DIR"] = tempfile.mkdtemp(prefix="truthlens-test-")
 os.environ["TRUTHLENS_DATABASE_URL"] = ""
+# The test client calls itself "testserver" and sends far more requests than a person; test_security.py checks the real limits.
+os.environ["TRUTHLENS_ALLOWED_HOSTS"] = '["localhost", "127.0.0.1", "testserver"]'
+os.environ["TRUTHLENS_MAX_POSTS_PER_MINUTE"] = "100000"
 # Keys in backend/.env must not leak into tests; each test turns on the providers it fakes.
 os.environ["TRUTHLENS_TAVILY_API_KEY"] = ""
 os.environ["TRUTHLENS_GOOGLE_FACTCHECK_API_KEY"] = ""
