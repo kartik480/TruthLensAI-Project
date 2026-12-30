@@ -127,7 +127,12 @@ def _link(url: str) -> str:
     return f'<a href="{escape(url)}" rel="noreferrer">{escape(url)}</a>' if url.startswith(("https://", "http://")) else escape(url)
 
 
-NO_CLAIM = "No claim available"
+NO_CLAIM = "Claim association unavailable"
+# The same words as on the investigation page (RunReport.tsx).
+SIGNALS = {
+    "supports": "Supports this claim", "against": "Contradicts this claim", "conflict": "Sources disagree about this claim", "neutral": "Neutral",
+    "authenticity_concern": "Authenticity concern", "context_concern": "File may not belong with this claim", "missing": "No usable finding",
+}
 CUT_OFF = {"likely_not_ai": "at or below the detector's lower cut-off", "inconclusive": "between the detector's two cut-offs"}
 
 
@@ -161,7 +166,8 @@ def to_html(r: dict) -> str:
             return ""
         c = claims.get(claim_id)
         head = f"{outcome(c)}. {e(c['explanation'])}" if c else "The saved report links these findings to no claim. Most describe a file."
-        listed = items(f"{e(f['id'])}: {e(f['finding'])} <small>({e(f['component'])}, {e(f['signal'].replace('_', ' '))})</small>" for f in rows)
+        signal = lambda f: SIGNALS[f["signal"]] if c else SIGNALS[f["signal"]].replace("this claim", "an unknown claim")  # noqa: E731
+        listed = items(f"{e(f['id'])}, {e(f['component'])}: <b>{signal(f)}</b><br>{e(f['finding'])}" for f in rows)
         return f"<section><h3>{names.get(claim_id, NO_CLAIM)}</h3><p>{head}</p>{listed}</section>"
 
     def stance(which: str) -> str:
@@ -170,7 +176,7 @@ def to_html(r: dict) -> str:
             found = [(s, quotes) for s in r["sources"] if (quotes := [x for x in s["relations"] if x["relation"] == which and belongs(x, claim_id)])]
             if found:
                 out += f"<section><h3>{names.get(claim_id, NO_CLAIM)}</h3>" + items(
-                    f"{e(s['title'])} ({e(s['publisher'])}, {e(s['published_at'] or 'no date')})<br>{_link(s['url'])}"
+                    f"{e(s['title'] or s['url'])} ({e(s['publisher'] or 'unknown publisher')}, {e(s['published_at'] or 'no date')})<br>{_link(s['url'])}"
                     + "".join(f"<br><q>{e(x['excerpt'])}</q>" for x in quotes) for s, quotes in found) + "</section>"
         return out or "<p>None.</p>"
 
@@ -191,5 +197,5 @@ def to_html(r: dict) -> str:
         "<h2>Limitations</h2>" + items(map(e, r["limitations"])),
         "<h2>Models</h2>" + items(f"{e(k)}: {e(', '.join(v.values()) if isinstance(v, dict) else v)}" for k, v in r["models"].items()),
     ]
-    style = "body{font:16px/1.5 system-ui,sans-serif;max-width:50rem;margin:2rem auto;padding:0 1rem;color:#14213a}li{margin:.5rem 0;overflow-wrap:anywhere}h2{margin-top:2rem}h3{font-size:1rem;margin-top:0}p,h3{overflow-wrap:anywhere}section{border:1px solid #cbd5e1;border-radius:6px;padding:1rem;margin:1rem 0}small,q{color:#475569}"
+    style = "body{font:16px/1.5 system-ui,sans-serif;max-width:50rem;margin:2rem auto;padding:0 1rem;color:#14213a}li{margin:.5rem 0;overflow-wrap:anywhere}h2{margin-top:2rem}h3{font-size:1rem;margin-top:0}p,h3{overflow-wrap:anywhere}section{border:1px solid #cbd5e1;border-radius:6px;padding:1rem;margin:1rem 0}small,q{color:#475569}@media print{body{margin:0;max-width:none}h2,h3{break-after:avoid}section,li{break-inside:avoid}}"
     return f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>TruthLens AI report</title><style>{style}</style></head><body>{"".join(parts)}</body></html>'

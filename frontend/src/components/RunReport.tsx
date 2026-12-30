@@ -23,7 +23,7 @@ const signals: Record<Finding['signal'], string> = {
   missing: 'No usable finding',
 }
 type Claim = InvestigationReport['claims'][number]
-const NO_CLAIM = 'No claim available'
+const NO_CLAIM = 'Claim association unavailable'
 
 /** Rows under the claim they are saved with. Rows whose claim is missing come last and are never given to another claim. */
 function byClaim<T extends { claim_id: string | null }>(report: InvestigationReport, rows: T[]) {
