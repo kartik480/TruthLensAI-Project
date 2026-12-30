@@ -4,7 +4,7 @@ Answers go into an append-only log in which each entry holds the hash of the one
 is detected. Someone could still rewrite a whole log: publish the last hash to make that visible. No software can prove
 that a person, not an AI, made a choice.
 
-    python research/review/review.py reviewer R1 --name "Name" --seen-ai-labels no
+    python research/review/review.py reviewer R1 --name "Name" --agreed-rules 44fc121a7630 --seen-ai-labels yes
     python research/review/review.py build practice R1         # also: claims, passages
     python research/review/review.py import answers.json
     python research/review/review.py status
@@ -41,7 +41,8 @@ SOURCES = {  # the files the items come from; a changed file would silently chan
     "claims": (CLAIMS_CSV, "8f98e1e2c1b68439211e04eaaf5c3be2e67e5ea128629cd86101671df8b0aa40"),
     "passages": (PASSAGES_DB, "2d757fabb718d110cdea6828ec50ace93ffc73db604636647fd0c02a1be5cb2f"),
 }
-SOURCES["practice"] = SOURCES["passages"]
+# Invented claims and passages. Nothing in them may come from the real review.
+SOURCES["practice"] = (HERE / "practice.json", "33f18135e382cb7912f6392eef8ebb79d7e904ee59482ba6831d46b55590489d")
 SEED, NEUTRAL_SAMPLE = 11, 100
 QUALIFYING = ("official", "peer_reviewed", "fact_checker", "established_news", "reference")
 SOURCE_TYPES = QUALIFYING + ("preprint", "user_generated", "unknown")
@@ -106,13 +107,18 @@ def passage_groups(rows: list[dict]) -> dict[str, list[dict]]:
     used = [r for r in counts if r["relation"] in ("supports", "contradicts")]
     neutral = [r for r in counts if r["relation"] not in ("supports", "contradicts")]
     sampled = random.Random(SEED).sample(neutral, min(NEUTRAL_SAMPLE, len(neutral)))
-    chosen = {r["id"] for r in used + sampled}
-    rest = [r for r in rows if r["id"] not in chosen]
-    polar = [r for r in rest if r["relation"] in ("supports", "contradicts")]
-    others = [r for r in rest if r["relation"] not in ("supports", "contradicts")]
-    rng = random.Random(SEED)
-    return {"used": used, "neutral": neutral, "sampled": sampled,
-            "practice": rng.sample(polar, min(14, len(polar))) + rng.sample(others, min(6, len(others)))}
+    return {"used": used, "neutral": neutral, "sampled": sampled}
+
+
+def shared_text(practice: list[dict], claims: list[str], rows: list[dict]) -> list[str]:
+    """Practice items that repeat five or more words in a row from a real claim, passage or title."""
+    def runs(*texts):
+        for text in texts:
+            words = re.findall(r"\w+", (text or "").casefold())
+            yield from (tuple(words[n:n + 5]) for n in range(max(1, len(words) - 4)) if words)
+
+    real = set(runs(*claims, *(r[k] for r in rows for k in ("claim", "passage", "title"))))
+    return [i["id"] for i in practice if real & set(runs(i["claim"], i["passage"]))]
 
 
 def passage_items(rows: list[dict]) -> list[dict]:
@@ -139,9 +145,11 @@ class Review:
                 raise Refused(f"{path.name} is missing or has changed, so it is not what was planned for review")
             if dataset == "claims":
                 self._items[dataset] = claim_items(path)
+            elif dataset == "practice":
+                self._items[dataset] = json.loads(path.read_text(encoding="utf-8"))
             else:
                 groups = passage_groups(_passage_rows(path))
-                self._items[dataset] = passage_items(groups["used"] + groups["sampled"] if dataset == "passages" else groups["practice"])
+                self._items[dataset] = passage_items(groups["used"] + groups["sampled"])
         return {i["id"]: i for i in self._items[dataset]}
 
     # --- people ---------------------------------------------------------------------------------------------------
@@ -150,13 +158,18 @@ class Review:
         path = self.private / "reviewers.json"
         return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
 
-    def add_person(self, code: str, name: str, seen: bool):
+    def add_person(self, code: str, name: str, seen: bool, agreed_rules: str, exposure: list[str] | None = None):
+        """Call this only with what the person wrote themselves. exposure: their answers to the four questions."""
         people = self.people()
+        if len(agreed_rules) < 12 or not self.rules.startswith(agreed_rules):
+            raise Refused(f"the person must confirm the current rules, fingerprint {self.rules[:12]}")
+        if not seen and exposure != ["no"] * 4:
+            raise Refused("'no' needs all four exposure questions answered 'no'. Otherwise record 'yes'")
         if not re.fullmatch(r"R\d{1,2}", code) or not name.strip():
             raise Refused("use a code such as R1 and give a name")
         if code in people or name.strip().casefold() in (p["name"].casefold() for p in people.values()):
             raise Refused("that code or person is already registered")
-        write(self.private / "reviewers.json", json.dumps({**people, code: {"name": name.strip(), "seen_ai_labels": seen}}, indent=2, ensure_ascii=False))
+        write(self.private / "reviewers.json", json.dumps({**people, code: {"name": name.strip(), "seen_ai_labels": seen, "exposure_answers": exposure, "agreed_rules_sha256": self.rules}}, indent=2, ensure_ascii=False))
 
     # --- the log --------------------------------------------------------------------------------------------------
 
@@ -320,6 +333,12 @@ class Review:
     def build(self, dataset: str, reviewer: str, step: str = "independent", one_person: bool = False) -> Path:
         if reviewer not in self.people():
             raise Refused(f"unknown reviewer: {reviewer}. Register with the reviewer command first")
+        if self.people()[reviewer]["agreed_rules_sha256"] != self.rules:
+            raise Refused(f"the rules changed after {reviewer} agreed to them")
+        if dataset != "practice" and step == "independent":
+            trained = self.state("practice")["done"]
+            if reviewer not in trained or len(trained) < (1 if one_person else 2):
+                raise Refused(f"{reviewer if one_person else 'both reviewers'} must finish the practice first (finished: {', '.join(trained) or 'nobody'})")
         items, both = list(self.items(dataset).values()), {}
         if step == "final":
             state = self.state(dataset)
@@ -423,6 +442,9 @@ class Review:
         for dataset in DECISIONS:
             self.items(dataset)
             out.append(f"{dataset}: {len(self.log(dataset))} log entries, source file unchanged")
+        if shared := shared_text(list(self.items("practice").values()), [i["claim"] for i in self.items("claims").values()], _passage_rows(PASSAGES_DB)):
+            raise Refused(f"practice repeats text from the real review: {', '.join(shared)}")
+        out.append("practice: shares no text with the real claims or passages")
         for folder in sorted(self.releases.glob("*-v*")) if self.releases.exists() else []:
             manifest, _ = read_release(folder)
             log, n = self.log(manifest["dataset"]), manifest["log_entries"]
@@ -500,11 +522,20 @@ def self_test():
             root = Path(tmp) / name
             r = Review(root / "private", root / "public", root / "releases", {"claims": claims, "passages": passages, "practice": passages})
             for code, seen in (("R1", True), ("R2", False), ("R3", False)):
-                r.add_person(code, f"Name {code}", seen)
+                r.add_person(code, f"Name {code}", seen, r.rules[:12], None if seen else ["no"] * 4)
             return r
 
+        def practise(r, *who):
+            for code in who:
+                r.take(sheet(code, [answer(i, "unrelated") for i in passages], "practice"))
+
         r = fresh("a")
-        refused("already registered", r.add_person, "R4", "name r1", False)
+        refused("already registered", r.add_person, "R4", "name r1", True, r.rules)
+        refused("current rules", r.add_person, "R4", "New", True, "0" * 12)
+        refused("current rules", r.add_person, "R4", "New", True, "")
+        for given in (None, ["no"] * 3, ["no", "no", "no", "not sure"], ["no", "yes", "no", "no"]):
+            refused("all four", r.add_person, "R4", "New", False, r.rules, given)
+        refused("practice first", r.build, "claims", "R1")
 
         def sheet(who, answers, dataset="claims", step="independent", **changes):
             return {"dataset": dataset, "reviewer": who, "step": step, "rules_sha256": r.rules, "attested": True, "participants": ["R1", "R2"], "answers": answers, **changes}
@@ -593,6 +624,12 @@ def self_test():
         assert path.read_text(encoding="utf-8") == good
 
         q = fresh("c")
+        practise(q, "R1")
+        refused("both reviewers must finish the practice", q.build, "claims", "R1")
+        assert q.build("claims", "R1", one_person=True)
+        practise(q, "R2")
+        assert q.log("claims") == q.log("passages") == [] and len(q.log("practice")) == 6
+        refused("release claims or passages", q.release, "practice", "1.0.0")
         weak = {**source, "type": "user_generated"}
         q.take(sheet("R1", [yes(claims[0]), yes(claims[1], certainty="unsure", notes="old page"), yes(claims[2])]))
         refused("must finish", q.report, "claims")
@@ -617,14 +654,18 @@ def self_test():
         refused("both reviewers", p.release, "passages", "1.0.0")
         manifest, labels = read_release(p.release("passages", "1.0.0", one_person=True))
         assert manifest["review_level"] == "checked by one person, not validated" and "tower" not in json.dumps(labels)
+        practise(p, "R1", "R2")
         page = p.build("passages", "R1").read_text(encoding="utf-8")
         assert page.count("</script>") == TEMPLATE.read_text(encoding="utf-8").count("</script>")
 
         rows = [{"id": f"{n:03}", "claim": f"C{n % 5}", "passage": "p", "rating": None, "title": "t", "url": "u", "publisher": "p", "published": None, "date_kind": None,
                  "relation": ("supports", "context", "contradicts", "unrelated")[n % 4], "tier": "official" if n % 3 else "unknown"} for n in range(600)]
         groups = passage_groups(rows)
-        assert (len(groups["used"]), len(groups["neutral"]), len(groups["sampled"]), len(groups["practice"])) == (200, 200, 100, 20)
-        assert groups == passage_groups(rows) and not {x["id"] for x in groups["practice"]} & {x["id"] for x in groups["used"] + groups["sampled"]}
+        assert (len(groups["used"]), len(groups["neutral"]), len(groups["sampled"])) == (200, 200, 100)
+        assert groups == passage_groups(rows)
+        mine = [{"id": "x", "claim": "One two three four five six.", "passage": "Short"}]
+        assert shared_text(mine, ["Zero one, TWO three four five"], []) == ["x"] and shared_text(mine, ["one two three four", "short story"], []) == []
+        assert shared_text(mine, ["Short"], []) == ["x"]
         assert set(passage_items(rows)[0]) == {"id", "claim", "passage", "rating", "title", "url", "publisher", "published", "date_kind"}
         assert kappa([("a", "a")] * 3)["kappa"] is None and kappa([("a", "b"), ("b", "a")])["kappa"] == -1
     print("self-test passed")
@@ -638,6 +679,8 @@ def main():
     add.add_argument("code")
     add.add_argument("--name", required=True)
     add.add_argument("--seen-ai-labels", choices=("yes", "no"), required=True)
+    add.add_argument("--agreed-rules", required=True, help="the fingerprint the person confirmed in the agreement")
+    add.add_argument("--exposure", nargs=4, choices=("yes", "no", "unsure"), help="the person's four answers, in order. Needed for --seen-ai-labels no")
     page = commands.add_parser("build", help="make a review page")
     page.add_argument("dataset", choices=DECISIONS)
     page.add_argument("reviewer")
@@ -650,7 +693,7 @@ def main():
     out = commands.add_parser("release", help="freeze a version")
     out.add_argument("dataset", choices=("claims", "passages"))
     out.add_argument("version")
-    for command in (commands.choices["import"], talk, out):
+    for command in (page, commands.choices["import"], talk, out):
         command.add_argument("--one-person", action="store_true", help="only when no second reviewer can be found")
     commands.add_parser("status")
     commands.add_parser("verify")
@@ -660,10 +703,10 @@ def main():
     r = Review()
     try:
         if a.command == "reviewer":
-            r.add_person(a.code, a.name, a.seen_ai_labels == "yes")
+            r.add_person(a.code, a.name, a.seen_ai_labels == "yes", a.agreed_rules, a.exposure)
             print(f"Registered {a.code}, {'NOT blind: has seen AI labels' if a.seen_ai_labels == 'yes' else 'blind: has not seen AI labels'}. The name stays on this computer.")
         elif a.command == "build":
-            print(f"Open this page in a browser: {r.build(a.dataset, a.reviewer)}")
+            print(f"Open this page in a browser: {r.build(a.dataset, a.reviewer, one_person=a.one_person)}")
         elif a.command == "import":
             try:
                 data = json.loads(a.file.read_text(encoding="utf-8"))

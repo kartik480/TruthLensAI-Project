@@ -8,7 +8,7 @@ First, complete your part of the reviewer agreement. After that you will receive
 
 | Order | File | What it is |
 |---|---|---|
-| 1 | `practice-R2.html` | 20 passages to learn the rules. They do not count |
+| 1 | `practice-R2.html` | 20 invented passages to learn the rules. They do not count, and their links do not open |
 | 2 | `claims-R2.html` | 50 claims. You search for your own sources |
 | 3 | `passages-R2.html` | 389 passages. You judge only what the passage says |
 

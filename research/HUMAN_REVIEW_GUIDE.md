@@ -44,12 +44,12 @@ This part is for the organiser. **Do not send this guide to a reviewer**, becaus
 
 **Step 1. Agreement.** Send each person [review/RULES.md](review/RULES.md) and their own part of [review/REVIEWER_AGREEMENT.md](review/REVIEWER_AGREEMENT.md). Wait until both parts come back complete.
 
-**Step 2. Register.** Run these in PowerShell, in the project folder. Reviewer A is not blind. For Reviewer B, use `no` only if all four exposure answers are "no". Otherwise use `yes`. The flag is stored with every log entry and shown in the results.
+**Step 2. Register.** Run these in PowerShell, in the project folder. Reviewer A is not blind. For Reviewer B, use `no` only if all four exposure answers are "no", and copy the four answers in their order. Otherwise use `yes`. The tool refuses `no` without four times "no". The flag is stored with every log entry and shown in the results. `--agreed-rules` is the fingerprint that the person confirmed.
 
 ```powershell
 $py = "backend/.venv/Scripts/python"
-& $py research/review/review.py reviewer R1 --name "Name of reviewer A" --seen-ai-labels yes
-& $py research/review/review.py reviewer R2 --name "Name of reviewer B" --seen-ai-labels no
+& $py research/review/review.py reviewer R1 --name "Name of reviewer A" --agreed-rules 44fc121a7630 --seen-ai-labels yes
+& $py research/review/review.py reviewer R2 --name "Name of reviewer B" --agreed-rules 44fc121a7630 --seen-ai-labels no --exposure no no no no
 ```
 
 **Step 3. Practice.** Make one page for each person:
@@ -58,9 +58,9 @@ $py = "backend/.venv/Scripts/python"
 "R1", "R2" | ForEach-Object { & $py research/review/review.py build practice $_ }
 ```
 
-Import each `practice-independent-R1.json` and `practice-independent-R2.json` file as shown below. Practice answers go into their own log and never into the real results. Answer questions about the rules, but do not discuss the claims: some of them come back in the real review. This is the last moment to change a rule. If one changes, both people must confirm the agreement again.
+Import each `practice-independent-R1.json` and `practice-independent-R2.json` file as shown below. Practice answers go into their own log and never into the real results. The practice claims and passages are invented, so once both have finished you may discuss them freely. `review.py report practice` lists the differences. There is no answer key. Settle every question about the rules now. This is the last moment to change a rule. If one changes, both people must confirm the agreement again.
 
-**Step 4. Real review.** Only when both have finished the practice:
+**Step 4. Real review.** Only when both have finished the practice and have no open question. The tool refuses to make these pages before both practice files are imported:
 
 ```powershell
 "R1", "R2" | ForEach-Object { & $py research/review/review.py build claims $_; & $py research/review/review.py build passages $_ }

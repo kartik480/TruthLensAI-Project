@@ -1,0 +1,222 @@
+[
+  {
+    "id": "practice-01",
+    "claim": "The Quenby lighthouse has been powered by batteries since 1994.",
+    "passage": "Batteries took over from the diesel generator at Quenby lighthouse in 1994, and they have run the lamp ever since.",
+    "rating": null,
+    "title": "Quenby light station",
+    "url": "https://practice.example/01",
+    "publisher": "Vantry Coast Society",
+    "published": "2009-05-02",
+    "date_kind": "published"
+  },
+  {
+    "id": "practice-02",
+    "claim": "The Quenby lighthouse has been powered by batteries since 1994.",
+    "passage": "Quenby lighthouse still depends on the diesel generator installed in 1988. No other source of power has ever been fitted.",
+    "rating": null,
+    "title": "Station inventory",
+    "url": "https://practice.example/02",
+    "publisher": "Vantry Harbour Office",
+    "published": "2015",
+    "date_kind": "published"
+  },
+  {
+    "id": "practice-03",
+    "claim": "The Quenby lighthouse has been powered by batteries since 1994.",
+    "passage": "Quenby lighthouse: power and equipment",
+    "rating": null,
+    "title": "Quenby lighthouse: power and equipment",
+    "url": "https://practice.example/03",
+    "publisher": "Vantry Coast Society",
+    "published": null,
+    "date_kind": null
+  },
+  {
+    "id": "practice-04",
+    "claim": "The Quenby lighthouse has been powered by batteries since 1994.",
+    "passage": "The Quenby hotel, a short walk from the harbour, switched its garden lamps to batteries in 1994.",
+    "rating": null,
+    "title": "Where to stay",
+    "url": "https://practice.example/04",
+    "publisher": "Vantry Visitor Guide",
+    "published": "2018-03",
+    "date_kind": "published"
+  },
+  {
+    "id": "practice-05",
+    "claim": "The Velmora town library lends musical instruments to its members.",
+    "passage": "Members of the Velmora town library can borrow a violin, a flute or a guitar for four weeks.",
+    "rating": null,
+    "title": "Borrowing instruments",
+    "url": "https://practice.example/05",
+    "publisher": "Velmora Town Council",
+    "published": null,
+    "date_kind": null
+  },
+  {
+    "id": "practice-06",
+    "claim": "The Velmora town library lends musical instruments to its members.",
+    "passage": "Velmora town library lends printed books only. Every other kind of item must be used inside the building.",
+    "rating": null,
+    "title": "Library rules",
+    "url": "https://practice.example/06",
+    "publisher": "Velmora Town Council",
+    "published": "2020-01-15",
+    "date_kind": "published"
+  },
+  {
+    "id": "practice-07",
+    "claim": "The Velmora town library lends musical instruments to its members.",
+    "passage": "The music shelf at Velmora town library holds song books and biographies of composers. [...] Opening hours change in August.",
+    "rating": null,
+    "title": "A visit to the library",
+    "url": "https://practice.example/07",
+    "publisher": "Velmora Courier",
+    "published": "2017",
+    "date_kind": "published"
+  },
+  {
+    "id": "practice-08",
+    "claim": "The Velmora town library lends musical instruments to its members.",
+    "passage": "\"They lend out instruments, I am sure of it,\" said a visitor outside Velmora town library. The Courier could not reach the library for comment.",
+    "rating": null,
+    "title": "Letters and voices",
+    "url": "https://practice.example/08",
+    "publisher": "Velmora Courier",
+    "published": "2019-11-08",
+    "date_kind": "published"
+  },
+  {
+    "id": "practice-09",
+    "claim": "The Tarnbeck water mill was destroyed by a fire in 1871.",
+    "passage": "The fire of 1871 left nothing of the Tarnbeck water mill but its foundations.",
+    "rating": null,
+    "title": "A history of Tarnbeck",
+    "url": "https://practice.example/09",
+    "publisher": "Tarnbeck Parish Archive",
+    "published": "1998",
+    "date_kind": "published"
+  },
+  {
+    "id": "practice-10",
+    "claim": "The Tarnbeck water mill was destroyed by a fire in 1871.",
+    "passage": "Visitors in 1880 found the original Tarnbeck water mill, never damaged and never rebuilt, still grinding barley.",
+    "rating": null,
+    "title": "Travel notes",
+    "url": "https://practice.example/10",
+    "publisher": "Orrin Press",
+    "published": null,
+    "date_kind": null
+  },
+  {
+    "id": "practice-11",
+    "claim": "The Tarnbeck water mill was destroyed by a fire in 1871.",
+    "passage": "The Tarnbeck windmill, on the hill above the village, burned down in 1871.",
+    "rating": null,
+    "title": "Mills of the valley",
+    "url": "https://practice.example/11",
+    "publisher": "Orrin Press",
+    "published": "2004",
+    "date_kind": "published"
+  },
+  {
+    "id": "practice-12",
+    "claim": "The Tarnbeck water mill was destroyed by a fire in 1871.",
+    "passage": "Old bills show that the Tarnbeck water mill bought new millstones in 1869. [...] the fire [...] was seen from three villages.",
+    "rating": null,
+    "title": "Parish papers",
+    "url": "https://practice.example/12",
+    "publisher": "Tarnbeck Parish Archive",
+    "published": null,
+    "date_kind": null
+  },
+  {
+    "id": "practice-13",
+    "claim": "The Tarnbeck water mill was destroyed by a fire in 1871.",
+    "passage": "A reader asked us whether the Tarnbeck water mill burned down in 1871. Records show that a flood swept it away that year, and no fire was reported.",
+    "rating": "False",
+    "title": "Did the mill burn?",
+    "url": "https://practice.example/13",
+    "publisher": "Orrin Fact Desk",
+    "published": "2021-06-30",
+    "date_kind": "reviewed"
+  },
+  {
+    "id": "practice-14",
+    "claim": "Pellimore cheese must ripen for at least ninety days before it is sold.",
+    "passage": "No wheel of Pellimore cheese may leave the dairy for sale until it has ripened for ninety days or longer.",
+    "rating": null,
+    "title": "Rules of the makers' guild",
+    "url": "https://practice.example/14",
+    "publisher": "Pellimore Guild",
+    "published": "2012",
+    "date_kind": "published"
+  },
+  {
+    "id": "practice-15",
+    "claim": "Pellimore cheese must ripen for at least ninety days before it is sold.",
+    "passage": "At the Pellimore dairy, cheese made on the first of May is sold in the village shop on the first of June.",
+    "rating": null,
+    "title": "A month in the dairy",
+    "url": "https://practice.example/15",
+    "publisher": "Hollin Weekly",
+    "published": "2016-06-10",
+    "date_kind": "published"
+  },
+  {
+    "id": "practice-16",
+    "claim": "Pellimore cheese must ripen for at least ninety days before it is sold.",
+    "passage": "Pellimore cheese is pale, firm and slightly nutty. It is made from the milk of a single herd.",
+    "rating": null,
+    "title": "Cheeses of the north",
+    "url": "https://practice.example/16",
+    "publisher": "Hollin Weekly",
+    "published": "2014",
+    "date_kind": "published"
+  },
+  {
+    "id": "practice-17",
+    "claim": "Pellimore cheese must ripen for at least ninety days before it is sold.",
+    "passage": "The guild rejects any Pellimore cheese offered for sale that is younger than thirteen weeks.",
+    "rating": null,
+    "title": "Quality checks",
+    "url": "https://practice.example/17",
+    "publisher": "Pellimore Guild",
+    "published": null,
+    "date_kind": null
+  },
+  {
+    "id": "practice-18",
+    "claim": "The Drossel mountain path is closed to walkers every winter.",
+    "passage": "From the first snow until the thaw, gates at both ends of the Drossel mountain path are locked and nobody may walk it. This happens each year.",
+    "rating": null,
+    "title": "Path closures",
+    "url": "https://practice.example/18",
+    "publisher": "Drossel Park Service",
+    "published": "2022-10-01",
+    "date_kind": "published"
+  },
+  {
+    "id": "practice-19",
+    "claim": "The Drossel mountain path is closed to walkers every winter.",
+    "passage": "Guided walks along the whole Drossel mountain path take place in every month of the year.",
+    "rating": null,
+    "title": "Guided walks",
+    "url": "https://practice.example/19",
+    "publisher": "Drossel Park Service",
+    "published": "2023",
+    "date_kind": "published"
+  },
+  {
+    "id": "practice-20",
+    "claim": "The Drossel mountain path is closed to walkers every winter.",
+    "passage": "The Drossel mountain path climbs through pine forest and passes two huts.",
+    "rating": null,
+    "title": "Path guide",
+    "url": "https://practice.example/20",
+    "publisher": "Drossel Park Service",
+    "published": null,
+    "date_kind": null
+  }
+]

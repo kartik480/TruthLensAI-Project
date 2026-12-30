@@ -8,4 +8,6 @@ dist/
 storage/*
 !storage/.gitkeep
 research/datasets/*
+# Review answers must stay private until both reviewers have finished; then add the claims log with git add -f.
+research/review/*.log.jsonl
 !research/datasets/.gitkeep
