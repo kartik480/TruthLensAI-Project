@@ -1,8 +1,9 @@
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, computed_field
 
 from app.schemas.investigation import UtcDatetime
+from app.services.report import why_inconclusive
 
 RunStatus = Literal["running", "completed", "partial", "failed", "cancelled"]
 
@@ -27,6 +28,12 @@ class RunOut(BaseModel):
     report: dict | None
     created_at: UtcDatetime
     finished_at: UtcDatetime | None
+
+    @computed_field
+    @property
+    def inconclusive_reasons(self) -> dict[str, list[dict]]:
+        """By claim id. Worked out when the run is read, so older reports have them too and stay unchanged."""
+        return why_inconclusive(self.report) if self.report else {}
 
 
 class RunSummaryOut(BaseModel):

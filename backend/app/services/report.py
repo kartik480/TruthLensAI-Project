@@ -10,7 +10,8 @@ from app.models.audio import speech
 from app.models.image import detector, understanding
 from app.models.text import nlp
 from app.models.video import frames
-from app.services.claims.reason import PROVIDER_NAMES
+from app.services.claims.reason import PROVIDER_NAMES, QUALIFYING
+from app.services.claims.sources import PRIMARY, STRONG
 
 log = logging.getLogger("uvicorn.error")
 
@@ -61,6 +62,9 @@ def _sources(run: ClaimRun | None) -> list[dict]:
     return list(rows.values())
 
 
+UNSEARCHED = "Not every research service was searched"
+
+
 def _unsearched(run: ClaimRun | None) -> list[str]:
     """One sentence naming the research services that gave no answer for at least one claim."""
     gaps = {}
@@ -70,7 +74,7 @@ def _unsearched(run: ClaimRun | None) -> list[str]:
                 gaps[PROVIDER_NAMES[name]] = {"not_configured": "no API key", "disabled": "switched off"}.get(status, "did not answer")
     if not gaps:
         return []
-    return [f"Not every research service was searched: {', '.join(f'{n} ({why})' for n, why in gaps.items())}. The result reflects only the services that answered."]
+    return [f"{UNSEARCHED}: {', '.join(f'{n} ({why})' for n, why in gaps.items())}. The result reflects only the services that answered."]
 
 
 def _unfinished(outputs: dict) -> list[str]:
@@ -150,6 +154,51 @@ def build(investigation: Investigation, run: ClaimRun | None, outputs: dict) -> 
     }
 
 
+def why_inconclusive(r: dict) -> dict[str, list[dict]]:
+    """Reasons for each inconclusive claim, read from the saved report. They explain the outcome and never change or store anything."""
+    found = {}
+    for c in r["claims"]:
+        if c["outcome"] != "inconclusive":
+            continue
+        rows = [{**x, "id": f"{s['id']}-{i}", "tier": s.get("tier"), "title": s["title"] or s["url"]}
+                for s in r["sources"] for i, x in enumerate(s["relations"]) if x.get("claim_id") == c["id"]]
+        reasons = found[c["id"]] = []
+
+        def add(title: str, text: str, about=()):
+            about = sorted(about, key=lambda x: x.get("position") or 0)
+            reasons.append({"title": title, "text": text, "passages": [{"id": x["id"], "label": f"E{x['position']}" if x.get("position") else x["title"]} for x in about]})  # noqa: B023
+
+        complete = c.get("complete", True)
+        sided = [x for x in rows if x["relation"] in ("supports", "contradicts")]
+        counted = [x for x in sided if x["tier"] in QUALIFYING]
+        sides = [[x for x in counted if x["relation"] == side] for side in ("supports", "contradicts")]
+        passages = lambda n: "1 passage" if n == 1 else f"{n} passages"  # noqa: E731
+        # Without the publisher type or the written explanation, or with a primary source that should have decided, the saved data cannot give the reason.
+        known = c.get("explanation") and all(x["tier"] for x in sided) and not any(x["tier"] in PRIMARY for x in counted)
+        if known and all(sides):
+            add("Conflicting evidence", f"Recognised sources point both ways ({len(sides[0])} supporting, {len(sides[1])} contradicting), and neither side has enough to decide.", counted)
+        elif known and counted:
+            n, side = len(counted), "support" if sides[0] else "contradict"
+            # A strong source with a second independent one would have decided, so what is missing follows from the rules in reason.py.
+            lack = ("they all count as one independent source" if n > 1 else "it is only one source") + ", and at least two are needed." if any(x["tier"] in STRONG for x in counted) \
+                else f"{'they all come' if n > 1 else 'it comes'} from reference works. At least one stronger source, such as an official body or established news, is needed."
+            add("Insufficient relevant evidence", f"{passages(n)} from recognised sources {side}{'s' * (n == 1)} the claim, but {lack}", counted)
+        if known and (weak := [x for x in sided if x not in counted]):
+            one = len(weak) == 1
+            add("Insufficient relevant evidence", f"{passages(len(weak))} {'takes a side but was' if one else 'take a side but were'} not counted, because {'its source is' if one else 'their sources are'} not on the list of recognised publishers.", weak)
+        if known and rows and not sided:
+            add("Claim details could not be verified", f"No passage was read as confirming or contradicting the claim. {passages(len(rows)).capitalize()} gave background only.", rows)
+        if known and complete and not rows:
+            add("Insufficient relevant evidence", "No relevant passage was found. Finding nothing does not show that the claim is false.")
+        if not complete:
+            add("Limited source coverage", "Research did not finish for this claim, so sources may be missing.")
+        elif any(u.startswith(UNSEARCHED) for u in r["fusion"]["assessment"]["uncertainty"]):
+            add("Limited source coverage", f"{UNSEARCHED} in this investigation, so sources may be missing.")
+        if not reasons:
+            add("Reason not established", "The saved data does not show a precise reason for this outcome.")
+    return found
+
+
 def _link(url: str) -> str:
     # Provider results are untrusted: only web addresses become links.
     return f'<a href="{escape(url)}" rel="noreferrer">{escape(url)}</a>' if url.startswith(("https://", "http://")) else escape(url)
@@ -201,6 +250,7 @@ def to_html(r: dict, record: dict | None = None) -> str:
     claims = {c["id"]: c for c in r["claims"]}
     names = {c["id"]: f"Claim {n}: {e(c['text'])}" for n, c in enumerate(r["claims"], 1)}
     findings = {f["id"]: f for f in fused["findings"]}
+    reasons = why_inconclusive(r)
     # Anything without a known claim is listed apart and never given to another claim.
     belongs = lambda x, claim_id: x.get("claim_id") == claim_id if claim_id else x.get("claim_id") not in names  # noqa: E731
 
@@ -219,11 +269,15 @@ def to_html(r: dict, record: dict | None = None) -> str:
         head = f"{outcome(c)}. {e(c['explanation'])}" if c else "The saved report links these findings to no claim. Most describe a file."
         signal = lambda f: SIGNALS[f["signal"]] if c else SIGNALS[f["signal"]].replace("this claim", "an unknown claim")  # noqa: E731
         listed = items(f"{e(f['id'])}, {e(f['component'])}: <b>{signal(f)}</b><br>{e(f['finding'])}" for f in rows)
-        return f"<section><h3>{names.get(claim_id, NO_CLAIM)}</h3><p>{head}</p>{listed}</section>"
+        return f"<section><h3>{names.get(claim_id, NO_CLAIM)}</h3><p>{head}</p>{why(reasons[claim_id]) if claim_id in reasons else ''}{listed}</section>"
 
-    def passage(x: dict) -> str:
+    def why(rows: list[dict]) -> str:
+        cited = lambda x: ", ".join(f'<a href="#passage-{e(p["id"])}">{e(p["label"])}</a>' for p in x["passages"])  # noqa: E731
+        return "<h4>Why this is inconclusive</h4>" + items(f"<b>{e(x['title'])}.</b> {e(x['text'])}" + (f"<br><small>Passages: {cited(x)}</small>" if x["passages"] else "") for x in rows)
+
+    def passage(x: dict, id: str) -> str:
         number = f"[E{x['position']}] " if x.get("position") else ""
-        return f"<br>{number}<q>{e(x['excerpt'])}</q>" + (f" Rating by the fact-checker: <b>{e(x['rating'])}</b>" if x.get("rating") else "")
+        return f"<br><span id=\"passage-{e(id)}\">{number}<q>{e(x['excerpt'])}</q></span>" + (f" Rating by the fact-checker: <b>{e(x['rating'])}</b>" if x.get("rating") else "")
 
     def credentials(m: dict) -> str:
         c = m.get("credentials")  # not saved in reports made before M15
@@ -240,11 +294,11 @@ def to_html(r: dict, record: dict | None = None) -> str:
     def stance(which: str) -> str:
         out = ""
         for claim_id in [*names, None]:
-            found = [(s, quotes) for s in r["sources"] if (quotes := [x for x in s["relations"] if x["relation"] == which and belongs(x, claim_id)])]
+            found = [(s, quotes) for s in r["sources"] if (quotes := [(x, f"{s['id']}-{i}") for i, x in enumerate(s["relations"]) if x["relation"] == which and belongs(x, claim_id)])]
             if found:
                 out += f"<section><h3>{names.get(claim_id, NO_CLAIM)}</h3>" + items(
                     f"{e(s['title'] or s['url'])} ({e(s['publisher'] or 'unknown publisher')}, {e(s['published_at'] or 'no date')})<br>{_link(s['url'])}"
-                    + "".join(map(passage, quotes)) for s, quotes in found) + "</section>"
+                    + "".join(passage(*q) for q in quotes) for s, quotes in found) + "</section>"
         return out or "<p>None.</p>"
 
     def connections() -> str:
@@ -302,5 +356,5 @@ def to_html(r: dict, record: dict | None = None) -> str:
         "<h2>Limitations</h2>" + items(map(e, r["limitations"])),
         "<h2>Models</h2>" + items(f"{e(k)}: {e(', '.join(v.values()) if isinstance(v, dict) else v)}" for k, v in r["models"].items()),
     ]
-    style = "body{font:16px/1.5 system-ui,sans-serif;max-width:50rem;margin:2rem auto;padding:0 1rem;color:#14213a}li{margin:.5rem 0;overflow-wrap:anywhere}h2{margin-top:2rem}h3{font-size:1rem;margin-top:0}p,h3{overflow-wrap:anywhere}section{border:1px solid #cbd5e1;border-radius:6px;padding:1rem;margin:1rem 0}small,q{color:#475569}.pre{white-space:pre-wrap}table{border-collapse:collapse;width:100%;margin:1rem 0}th,td{border:1px solid #cbd5e1;padding:.4rem .6rem;text-align:left;vertical-align:top;overflow-wrap:anywhere}th{background:#f1f5f9;overflow-wrap:normal}@media print{body{margin:0;max-width:none}h2,h3{break-after:avoid}section,li{break-inside:avoid}tr{break-inside:avoid}}"
+    style = "body{font:16px/1.5 system-ui,sans-serif;max-width:50rem;margin:2rem auto;padding:0 1rem;color:#14213a}li{margin:.5rem 0;overflow-wrap:anywhere}h2{margin-top:2rem}h3{font-size:1rem;margin-top:0}h4{font-size:1rem;margin:0}p,h3{overflow-wrap:anywhere}section{border:1px solid #cbd5e1;border-radius:6px;padding:1rem;margin:1rem 0}small,q{color:#475569}.pre{white-space:pre-wrap}table{border-collapse:collapse;width:100%;margin:1rem 0}th,td{border:1px solid #cbd5e1;padding:.4rem .6rem;text-align:left;vertical-align:top;overflow-wrap:anywhere}th{background:#f1f5f9;overflow-wrap:normal}@media print{body{margin:0;max-width:none}h2,h3{break-after:avoid}section,li{break-inside:avoid}tr{break-inside:avoid}}"
     return f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>TruthLens AI report</title><style>{style}</style></head><body>{"".join(parts)}</body></html>'

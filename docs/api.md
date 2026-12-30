@@ -55,7 +55,7 @@ Invoke-RestMethod "http://127.0.0.1:8010/api/claim-runs/$($run.id)/assessment"
 | Method and path | Result |
 |---|---|
 | `POST /investigations/{id}/runs` | 202, starts the agent workflow. Send an empty body with `Content-Length: 0`, otherwise 411 |
-| `GET /runs`, `GET /runs/{id}` | List (newest 200, optional `?investigation_id=`), and one run with its steps and report |
+| `GET /runs`, `GET /runs/{id}` | List (newest 200, optional `?investigation_id=`), and one run with its steps and report. `inconclusive_reasons` says, by claim id, why a claim is inconclusive; it is worked out from the saved report and not stored |
 | `GET /runs/{id}/report.html` | Downloadable report |
 | `POST /image-claim` | Compares one image with one claim. Multipart upload |
 | `GET /evidence/{id}/frames/{index}` | One sampled video frame |

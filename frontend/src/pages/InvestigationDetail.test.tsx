@@ -30,13 +30,13 @@ const none = { status: 'completed', claims: [] }
 let research: unknown = none
 const open = async (view: string) => fireEvent.click(await screen.findByRole('link', { name: view }))
 let started = 0
-function serve(runs: unknown[], shown: unknown = report) {
+function serve(runs: unknown[], shown: unknown = report, inconclusive_reasons?: unknown) {
   started = 0
   http.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
     const url = config.url!
     if (config.method === 'post') started++
     if (url.startsWith('/claim-runs')) return { data: url.includes('assessment') ? research : [], status: 200, statusText: '', headers: {}, config }
-    const data = config.method === 'post' ? run : url.startsWith('/runs/') ? { ...run, report: shown } : url.startsWith('/runs?') ? runs : url === '/models/image' ? undefined : investigation
+    const data = config.method === 'post' ? run : url.startsWith('/runs/') ? { ...run, report: shown, inconclusive_reasons } : url.startsWith('/runs?') ? runs : url === '/models/image' ? undefined : investigation
     return { data, status: 200, statusText: '', headers: {}, config }
   }
   render(<MemoryRouter initialEntries={['/investigations/i1']}><Routes><Route path="investigations/:id" element={<InvestigationDetail />} /></Routes></MemoryRouter>)
@@ -295,4 +295,19 @@ test('a run of another investigation is not shown under this one', async () => {
   }) as typeof http.defaults.adapter
   await screen.findByText(/belongs to another investigation/)
   expect(screen.queryByText('Media may not belong with the claim')).toBeNull()
+})
+
+test('an inconclusive claim says why and links to the passages', async () => {
+  const unclear = { ...report, claims: [{ id: 'c1', text: 'A tower.', outcome: 'inconclusive', complete: true, explanation: 'x' }, { id: 'c2', text: 'A dam.', outcome: 'supported', complete: true, explanation: 'x' }],
+    sources: [{ ...report.sources[0], relations: [{ claim_id: 'c1', relation: 'context', excerpt: 'Text.', position: 3 }] }] }
+  serve([{ id: 'r1' }], unclear, { c1: [{ title: 'Claim details could not be verified', text: '1 passage gave background only.', passages: [{ id: 's1-0', label: 'E3' }] }] })
+  const [first, second] = await screen.findAllByRole('region', { name: /^Claim \d$/ })
+  expect(first.textContent).toContain('Why this is inconclusiveClaim details could not be verified. 1 passage gave background only.')
+  expect(second.textContent).not.toContain('Why this is inconclusive')
+  const scrolled: string[] = []
+  Element.prototype.scrollIntoView = function () { scrolled.push(this.id) }
+  fireEvent.click(within(first).getByRole('link', { name: 'E3' }))
+  expect((await screen.findAllByRole('heading', { name: /Supports \(0\)/ })).length).toBe(2)
+  expect(scrolled).toEqual(['passage-s1-0'])
+  expect(document.getElementById('passage-s1-0')!.closest('details')!.open).toBe(true)
 })

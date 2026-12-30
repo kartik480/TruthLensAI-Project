@@ -289,9 +289,18 @@ export interface RunSummary {
   sources: number | null
 }
 
+export interface InconclusiveReason {
+  title: string
+  text: string
+  /** The id is that of the passage in evidence.ts. */
+  passages: { id: string; label: string }[]
+}
+
 export interface InvestigationRun extends Pick<RunSummary, 'id' | 'investigation_id' | 'status' | 'created_at' | 'finished_at'> {
   trace: Step[]
   report: InvestigationReport | null
+  /** By claim id, only for inconclusive claims. */
+  inconclusive_reasons?: Record<string, InconclusiveReason[]>
 }
 
 export interface ImageClaimResult {

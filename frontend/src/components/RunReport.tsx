@@ -1,5 +1,6 @@
 import { AlertTriangle, CheckCircle2, CircleHelp, LoaderCircle, MinusCircle, XCircle } from 'lucide-react'
-import { formatDate, type Finding, type InvestigationReport, type InvestigationRun, type Step } from '../api'
+import { Link } from 'react-router'
+import { formatDate, type Finding, type InconclusiveReason, type InvestigationReport, type InvestigationRun, type Step } from '../api'
 import { ClaimOutcome } from './ClaimReport'
 import { NO_CLAIM, byClaim } from './evidence'
 import { ClaimRelations, ConflictEvidence, Connections } from './Relations'
@@ -31,7 +32,27 @@ function ClaimNames({ report, findings, outcome = false }: { report: Investigati
   ))
 }
 
-function Findings({ report }: { report: InvestigationReport }) {
+function WhyInconclusive({ reasons, runId }: { reasons: InconclusiveReason[]; runId: string }) {
+  return (
+    <div className="mt-3 text-sm">
+      <h4 className="font-medium">Why this is inconclusive</h4>
+      <ul className="mt-1 grid list-disc gap-1.5 pl-5">
+        {reasons.map((r) => (
+          <li key={r.title + r.text} className="wrap-anywhere">
+            <span className="font-medium">{r.title}.</span> {r.text}
+            {r.passages.length > 0 && (
+              <span className="mt-0.5 flex flex-wrap gap-x-2 text-muted">Passages:
+                {r.passages.map((p) => <Link key={p.id} to={{ search: `?${new URLSearchParams({ run: runId, view: 'compare' })}`, hash: `passage-${p.id}` }} className="text-accent hover:underline">{p.label}</Link>)}
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+function Findings({ report, run }: { report: InvestigationReport; run: InvestigationRun }) {
   return (
     <Panel title="Claims and findings">
       <div className="grid gap-4">
@@ -41,6 +62,7 @@ function Findings({ report }: { report: InvestigationReport }) {
             <p className="mt-2 text-sm">
               {claim ? <ClaimOutcome claim={claim} /> : <span className="text-muted">The saved report links these findings to no claim. Most describe a file.</span>}
             </p>
+            {claim && run.inconclusive_reasons?.[claim.id] && <WhyInconclusive reasons={run.inconclusive_reasons[claim.id]} runId={run.id} />}
             <ul className="mt-3 grid gap-3 border-t border-line pt-3">
               {rows.map((f) => (
                 <li key={f.id} className="text-sm">
@@ -109,7 +131,7 @@ export default function RunReport({ run }: { run: InvestigationRun }) {
         )}
         <p className="mt-4 text-xs text-muted">Generated {formatDate(run.finished_at ?? run.created_at)} by fixed rules ({report.fusion.version}). A person should review it.</p>
       </Panel>
-      <Findings report={report} />
+      <Findings report={report} run={run} />
       <Connections report={report} />
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <Panel title="Conflicts between findings">

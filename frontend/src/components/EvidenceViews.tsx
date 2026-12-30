@@ -1,5 +1,6 @@
 import { ExternalLink } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useLocation } from 'react-router'
 import { formatDate, webUrl, type InvestigationReport } from '../api'
 import { ClaimOutcome, tiers } from './ClaimReport'
 import { byClaim, usePassages, type Passage } from './evidence'
@@ -35,7 +36,7 @@ export function Quote({ passage }: { passage: Passage }) {
 
 function Card({ passage }: { passage: Passage }) {
   return (
-    <li className={`min-w-0 rounded-md border border-l-4 border-line bg-base/40 p-3 text-sm ${relations[passage.relation].border}`}>
+    <li id={`passage-${passage.id}`} className={`min-w-0 rounded-md border border-l-4 border-line bg-base/40 p-3 text-sm ${relations[passage.relation].border}`}>
       <p>{passage.position !== undefined && <span className="mr-2 font-mono text-xs text-muted">E{passage.position}</span>}<SourceLink source={passage.source} /></p>
       <p className="text-xs text-muted">{passage.source.publisher || 'Unknown publisher'}, {dated(passage.source)}</p>
       <Quote passage={passage} />
@@ -56,6 +57,13 @@ function Column({ relation, rows, empty }: { relation: Passage['relation']; rows
 export function Compare({ report }: { report: InvestigationReport }) {
   const { rows, note } = usePassages(report)
   const [both, setBoth] = useState(false)
+  const { hash } = useLocation()
+  // The router does not scroll to a passage, and background passages are folded away.
+  useEffect(() => {
+    const card = hash ? document.getElementById(hash.slice(1)) : null
+    card?.closest('details')?.setAttribute('open', '')
+    card?.scrollIntoView({ block: 'center' })
+  }, [hash])
   const groups = byClaim(report, rows).filter((g) => g.claim || g.rows.length).map((g) => ({ ...g, of: (r: Passage['relation']) => g.rows.filter((p) => p.relation === r) }))
   const conflicting = groups.filter((g) => g.of('supports').length && g.of('contradicts').length)
   const shown = both ? conflicting : groups
