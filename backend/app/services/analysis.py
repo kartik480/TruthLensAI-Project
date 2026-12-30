@@ -24,6 +24,15 @@ def submit(function, *args):
     return _worker.submit(function, *args)
 
 
+def call(function, *args, timeout: float):
+    """Run GPU work and wait for it. After a timeout, work still in the queue is dropped, because nobody will read it."""
+    future = submit(function, *args)
+    try:
+        return future.result(timeout)
+    finally:
+        future.cancel()  # does nothing once the work has started
+
+
 def enqueue(investigation_id: str):
     return submit(run, investigation_id)
 

@@ -1,9 +1,13 @@
+import os
 from pathlib import Path
 
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT = Path(__file__).resolve().parents[3]
+
+# Weights that transformers loads on helper threads keep their RAM after moving to the GPU (Windows, transformers 5).
+os.environ.setdefault("HF_DEACTIVATE_ASYNC_LOAD", "1")
 
 
 class Settings(BaseSettings):

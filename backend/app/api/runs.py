@@ -79,7 +79,7 @@ def compare_image_and_claim(claim: str = Form(min_length=1, max_length=1000), fi
         with Image.open(Path(folder) / f"{evidence.id}.{evidence.format}") as image:
             picture = ImageOps.exif_transpose(image).convert("RGB")
             taken = image.getexif().get_ifd(0x8769).get(36867)
-    [result] = analysis.submit(understanding.match, picture, [claim.strip()]).result(workflow.STEP_TIMEOUT_S)
+    [result] = analysis.call(understanding.match, picture, [claim.strip()], timeout=workflow.STEP_TIMEOUT_S)
     return ImageClaimOut(
         **result, date=provenance.check_date(claim, str(taken) if taken else None),
         subject_mismatch={"related": "no", "unrelated": "possible", "unclear": "unclear"}[result["relation"]],

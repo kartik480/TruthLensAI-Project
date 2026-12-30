@@ -155,18 +155,23 @@ def analyze_forensics(rgb: Image.Image, fmt: str) -> dict:
     if min(rgb.size) < 64:
         return {"available": False, "notes": [_note("info", "The image is too small for forensic checks (64 pixels minimum).")]}
     gray_image = rgb.convert("L")
+    # Each full-size array takes 4 bytes a pixel (200 MB at 50 megapixels), so every one is dropped once it is used.
+    gy, gx = np.gradient(np.asarray(gray_image.filter(ImageFilter.GaussianBlur(2)), np.float32))
+    detail = np.abs(gx, out=gx)
+    detail += np.abs(gy, out=gy)
+    del gx, gy
     gray = np.asarray(gray_image, np.float32)
     residual = gray - np.asarray(gray_image.filter(ImageFilter.MedianFilter(3)), np.float32)
-    gy, gx = np.gradient(np.asarray(gray_image.filter(ImageFilter.GaussianBlur(2)), np.float32))
-    detail = np.abs(gx) + np.abs(gy)
+    peak = spectral_peak(residual)
+    noise = _region_map(np.abs(residual, out=residual), detail)
+    del residual
 
     buffer = io.BytesIO()
     gray_image.save(buffer, "JPEG", quality=90)
-    recompression = np.abs(gray - np.asarray(Image.open(buffer), np.float32))
-
-    noise, compression = _region_map(np.abs(residual), detail), _region_map(recompression, detail)
+    recompression = gray - np.asarray(Image.open(buffer), np.float32)
+    compression = _region_map(np.abs(recompression, out=recompression), detail)
+    del recompression, detail
     strength, offset = grid_strength(gray)
-    peak = spectral_peak(residual)
 
     notes = []
     # Rates are the share of real OpenFakeTiny test images with at least one outlier (research/README.md).

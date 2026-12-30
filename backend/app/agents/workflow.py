@@ -106,7 +106,7 @@ def image_analysis(db, investigation: Investigation, state: State) -> dict:
             with Image.open(evidence_path(e)) as image:
                 picture = ImageOps.exif_transpose(image).convert("RGB")
             # The media worker owns the GPU, so matching queues behind any other analysis.
-            results = analysis.submit(understanding.match, picture, [c["text"] for c in claims]).result(STEP_TIMEOUT_S)
+            results = analysis.call(understanding.match, picture, [c["text"] for c in claims], timeout=STEP_TIMEOUT_S)
             links += [{"evidence_id": e.id, "claim_id": c["id"], **r} for c, r in zip(claims, results)]
         except Exception as exc:
             log.exception("Image-claim matching failed for evidence %s", e.id)
