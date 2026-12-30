@@ -2,18 +2,43 @@
 
 Multimodal misinformation and deepfake investigation platform.
 
-**Status: working prototype of the full investigation workflow.** Upload images, video or audio, add a claim, and the app checks
-each item, researches the claim in real sources, combines the findings and builds a downloadable report.
-The video check looks at single frames, and the audio check missed all 40 modern AI voices tested. What is tested and what is not:
-[evaluation summary](research/FINAL_EVALUATION_SUMMARY.md), [research report](research/FINAL_RESEARCH_REPORT.md),
-[final architecture](docs/FINAL_SYSTEM_ARCHITECTURE.md), [demo guide](docs/FINAL_DEMO_GUIDE.md),
-[submission readiness](docs/FINAL_SUBMISSION_READINESS_REPORT.md), [licence audit](research/MODEL_AND_DEPENDENCY_LICENSE_AUDIT.md), [credits](docs/ATTRIBUTION.md),
-[reproducibility](research/REPRODUCIBILITY_AND_EVIDENCE_REPORT.md), [completion report](docs/FINAL_COMPLETION_REPORT.md),
-[human review guide](research/HUMAN_REVIEW_GUIDE.md).
+**Status: complete (hackathon version, 30 December 2026).** The full workflow is built, tested and working. Upload images, video or
+audio, add a claim, and the app checks each item, researches the claim in real sources, combines the findings and builds a downloadable report.
 
-Measured accuracy and limits: [research/README.md](research/README.md). Roadmap: [docs/plan.md](docs/plan.md).
-Architecture: [docs/architecture.md](docs/architecture.md). API: [docs/api.md](docs/api.md).
-Milestone 3 notes: [docs/milestone-3-notes.md](docs/milestone-3-notes.md). Progress log up to 2026-12-23: [PROGRESS.md](PROGRESS.md).
+**It supports a human investigator and does not replace one.** Its conclusions can be wrong, so read the sources behind them.
+
+## What it does
+
+- **Images:** AI-image check, metadata, Content Credentials, and whether the picture fits the claim.
+- **Video:** 12 sampled frames and the sound are checked. Motion, face swaps and lip sync are not.
+- **Audio:** sound measurements and a synthetic-voice check, which missed all 40 modern AI voices tested.
+- **Claims:** finds checkable statements, researches them in Wikipedia, web search and fact-check services, and shows the passages for and against.
+- **Six agents:** claims, media analysis, source research, provenance, evidence reasoning and report. If one fails, the others' results stay.
+- **Workspace:** overview, evidence comparison, evidence graph, sources, files, timeline and a downloadable report.
+
+## Test results (30 December 2026)
+
+| Check | Result |
+|---|---|
+| Backend tests | 386 of 386 passed |
+| Frontend tests | 37 of 37 passed |
+| Type check and production build | Passed, with a warning about script size |
+| Full run with three files and three claims | The workflow completed in 46 seconds. Two of the three claim results were wrong |
+
+These tests show that the software works, not how accurate its conclusions are. Known problems and suggested fixes:
+[full application test report](docs/FULL_APPLICATION_TEST_REPORT.md).
+
+## Documents
+
+- **Results:** [evaluation summary](research/FINAL_EVALUATION_SUMMARY.md), [research report](research/FINAL_RESEARCH_REPORT.md),
+  [reproducibility](research/REPRODUCIBILITY_AND_EVIDENCE_REPORT.md), [completion report](docs/FINAL_COMPLETION_REPORT.md)
+- **Design:** [final architecture](docs/FINAL_SYSTEM_ARCHITECTURE.md), [agents](docs/M17_AGENT_RELIABILITY.md),
+  [media checks](docs/M15_MEDIA_FORENSICS.md), [evidence fusion](docs/M16_CROSS_MODAL_FUSION.md), [workspace](docs/M20_INVESTIGATION_WORKSPACE.md)
+- **Demo:** [demo guide](docs/FINAL_DEMO_GUIDE.md), [submission readiness](docs/FINAL_SUBMISSION_READINESS_REPORT.md)
+- **Rights:** [credits](docs/ATTRIBUTION.md), [licence audit](research/MODEL_AND_DEPENDENCY_LICENSE_AUDIT.md)
+
+Measured accuracy and limits: [research/README.md](research/README.md). API: [docs/api.md](docs/api.md).
+Early development log: [PROGRESS.md](PROGRESS.md).
 
 ## Provisional claim evaluation (2026-12-28)
 
@@ -27,29 +52,14 @@ Milestone 3 notes: [docs/milestone-3-notes.md](docs/milestone-3-notes.md). Progr
 The other 8 claims are opinions, predictions and a question, which are not researched. The set is small and mostly famous facts,
 so expect lower accuracy on real posts. Errors and limits: [evaluation report](research/results/provisional_evaluation_report.md).
 
-## Latest changes (2026-12-24, milestone 3.5)
+## Future work
 
-- **Fact-check ratings** count only when the review is about the same claim, and each rating stays with its own claim
-  when one page reviews several. Before this, a verdict could be reversed.
-- **Ratings written as sentences** (Full Fact does this) can now refute a claim, but never support one.
-- **Web search** looks at recognised publishers first, then at the whole web, for the same two searches per claim.
-- **Quoted claims:** a page that quotes a claim in order to debunk it no longer counts as supporting it.
-- **Mixed ratings** such as "Partly false" are background, not a verdict.
-- **Sources:** AAP and Science Feedback's new address are recognised. Two addresses of one publisher, or stories from
-  the same news agency, count once.
-- **Failures:** a dropped connection affects only that provider, a rate limit is retried once, and unfinished research
-  is shown as incomplete instead of inconclusive.
-- **Security:** API clients no longer follow redirects, which could have sent a key to another host.
-- **Live checks:** Tavily and Google Fact Check both return real results with working keys.
-- **GPU:** the image detector was checked on an RTX 3050 Laptop (about 45 ms per image), with a working CPU fallback.
+These are not part of the hackathon version:
 
-## What is left
-
-1. **Human approval (pending):** have a person check the 50 labels by opening `research/claim_review.html` in a browser. An automated
-   review with suggestions is in `research/claim_eval_review.csv`; none are human-checked yet.
-2. Run the claim evaluation again on the approved labels (about 84 Tavily searches). **Human-validated accuracy has not been measured yet.**
-
-Milestone status and next steps: [execution tracker](docs/48-hour-execution-tracker.md).
+- **Human review:** two people label the 50 claims and their passages, following the [human review guide](research/HUMAN_REVIEW_GUIDE.md).
+- **Independent accuracy test:** the [protocol](docs/M19_INDEPENDENT_BENCHMARK_PROTOCOL.md) and tool are ready. No benchmark has been run.
+- **Known problems:** the fixes suggested in the [test report](docs/FULL_APPLICATION_TEST_REPORT.md).
+- **Hosting for several users:** needs a login first.
 
 ## Setup
 
