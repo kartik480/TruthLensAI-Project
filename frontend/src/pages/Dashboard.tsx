@@ -1,10 +1,11 @@
 import { FilePlus } from 'lucide-react'
 import { Link } from 'react-router'
 import { Bar, BarChart, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { isRunning, useApi, type ImageModel, type Investigation, type Stats } from '../api'
+import { isActive, isRunning, useApi, type ImageModel, type Investigation, type RunSummary, type Stats } from '../api'
 import { ErrorNote, InvestigationList, Loading, PageHeader, Panel, primaryButton } from '../components/ui'
 
 const anyRunning = (items: Investigation[]) => items.some(isRunning)
+const anyActive = (runs: RunSummary[]) => runs.some(isActive)
 const busy = (s: Stats) => s.processing > 0
 const percent = (x: number) => `${(x * 100).toFixed(1)}%`
 
@@ -67,6 +68,7 @@ export default function Dashboard() {
   const stats = useApi<Stats>('/stats', busy)
   const recent = useApi<Investigation[]>('/investigations', anyRunning)
   const model = useApi<ImageModel>('/models/image')
+  const runs = useApi<RunSummary[]>('/runs', anyActive)
   const error = stats.error ?? recent.error
 
   return (
@@ -84,10 +86,11 @@ export default function Dashboard() {
             <Tile label="Images flagged as likely AI" value={stats.data.images_flagged} note="An indicator, not proof" />
           </dl>
           <div className="grid items-start gap-4 lg:grid-cols-3">
-            <Panel title="Recent activity" className="lg:col-span-2">
-              {recent.data.length ? <InvestigationList items={recent.data.slice(0, 6)} /> : (
+            <Panel title="Recent investigations" className="lg:col-span-2">
+              {recent.data.length ? <InvestigationList items={recent.data.slice(0, 6)} runs={runs.data} /> : (
                 <p className="text-sm text-muted">No investigations yet. Create one to see it here.</p>
               )}
+              {recent.data.length > 0 && <Link to="/history" className="mt-3 inline-block px-2 text-sm text-accent hover:underline">Search all investigations</Link>}
             </Panel>
             <div className="grid gap-4">
               <Panel title="Files by media type"><MediaChart counts={stats.data.evidence_by_kind} /></Panel>

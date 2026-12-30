@@ -37,6 +37,11 @@ class RunSummaryOut(BaseModel):
     assessment: str | None
     created_at: UtcDatetime
     finished_at: UtcDatetime | None
+    unfinished: list[str]  # agents whose step ended partial or failed
+    # From the saved report; None when the run has none.
+    claims: int | None
+    passages: int | None
+    sources: int | None
 
 
 class CheckOut(BaseModel):

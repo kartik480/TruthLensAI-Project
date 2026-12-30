@@ -14,6 +14,8 @@
   --color-pending: #fbbf24;
   --color-ok: #34d399;
   --color-danger: #fca5a5;
+  --color-source: #c4b5fd;
+  --color-media: #f0abfc;
 }
 
 @layer base {

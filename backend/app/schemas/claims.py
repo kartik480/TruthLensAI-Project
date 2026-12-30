@@ -120,6 +120,7 @@ class ClaimRunSummaryOut(BaseModel):
     investigation_id: str
     status: str
     created_at: UtcDatetime
+    finished_at: UtcDatetime | None
     original_text: str
     claims: int
     verifiable: int

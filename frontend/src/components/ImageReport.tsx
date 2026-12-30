@@ -1,11 +1,11 @@
-import { CircleHelp, Info, ShieldAlert, ShieldCheck, TriangleAlert } from 'lucide-react'
+import { CircleHelp, Info, ShieldAlert, TriangleAlert } from 'lucide-react'
 import { formatDate, type ImageEvidence, type ImageFindings, type ImageModel, type Note, type RegionMap } from '../api'
-import { ErrorNote, Panel } from './ui'
+import { ErrorNote, Panel, StoredFile } from './ui'
 
 const verdicts = {
   likely_ai: { Icon: ShieldAlert, color: 'text-pending', label: 'Likely AI-generated' },
   inconclusive: { Icon: CircleHelp, color: 'text-muted', label: 'Inconclusive' },
-  likely_not_ai: { Icon: ShieldCheck, color: 'text-ok', label: 'No strong sign of AI generation' },
+  likely_not_ai: { Icon: Info, color: 'text-muted', label: 'No strong sign of AI generation' },
 }
 
 function Notes({ notes }: { notes: Note[] }) {
@@ -77,6 +77,7 @@ function Prediction({ detector, model }: { detector: ImageFindings['detector']; 
       <p className="flex items-center gap-2 text-xl font-semibold">
         <Icon className={`size-6 ${color}`} aria-hidden /> {label}
       </p>
+      <p className="mt-1 text-xs text-muted">An indicator, not proof.</p>
       <p className="mt-3 text-sm">
         Calibrated AI score: <strong>{percent <= 1 ? 'under 2' : percent >= 99 ? 'over 98' : percent}%</strong>
       </p>
@@ -113,7 +114,7 @@ export default function ImageReport({ evidence, model }: { evidence: ImageEviden
     <section aria-label={`Analysis of ${evidence.filename}`} className="grid gap-4">
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <Panel title={evidence.filename}>
-          <img src={src} alt={`Uploaded file ${evidence.filename}`} className="mx-auto max-h-96 max-w-full rounded-md" />
+          <StoredFile evidence={evidence} />
           {evidence.analysis && <p className="mt-3 text-xs text-muted">Analyzed {formatDate(evidence.analysis.created_at)}</p>}
         </Panel>
         <Panel title="AI generation check">

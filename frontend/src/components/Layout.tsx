@@ -1,5 +1,5 @@
 import {
-  AudioLines, FilePlus, FileText, History, Image, LayoutDashboard, Menu, MessageSquare,
+  AudioLines, FilePlus, FileText, FolderSearch, Image, LayoutDashboard, Menu, MessageSquare,
   ScanSearch, Share2, Video,
 } from 'lucide-react'
 import { useState } from 'react'
@@ -14,7 +14,7 @@ const nav = [
   ['/audio', 'Audio analysis', AudioLines],
   ['/claims', 'Claim verification', MessageSquare],
   ['/graph', 'Evidence graph', Share2],
-  ['/history', 'History', History],
+  ['/history', 'Investigations', FolderSearch],
   ['/reports', 'Reports', FileText],
 ] as const
 
@@ -58,7 +58,7 @@ export default function Layout() {
           {data ? 'API connected' : error ? 'API offline' : 'Connecting to API'}
         </p>
       </aside>
-      <main className="mx-auto w-full max-w-6xl p-4 md:p-8">
+      <main className="mx-auto w-full max-w-7xl p-4 md:p-8">
         <Outlet />
       </main>
     </div>

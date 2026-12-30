@@ -1,14 +1,14 @@
-import { AudioLines, CircleHelp, ShieldAlert, ShieldCheck } from 'lucide-react'
+import { CircleHelp, Info, ShieldAlert } from 'lucide-react'
 import type { AudioEvidence, AudioFindings, EvidenceDetail, ImageModel, VideoEvidence, VideoFrame } from '../api'
 import ImageReport, { Facts } from './ImageReport'
-import { ErrorNote, Panel } from './ui'
+import { ErrorNote, Panel, StoredFile } from './ui'
 
 const verdicts = {
   likely_ai: { Icon: ShieldAlert, color: 'text-pending', label: 'Frames look AI-generated' },
   likely_synthetic: { Icon: ShieldAlert, color: 'text-pending', label: 'Voice may be synthetic' },
   inconclusive: { Icon: CircleHelp, color: 'text-muted', label: 'Inconclusive' },
   not_scored: { Icon: CircleHelp, color: 'text-muted', label: 'Not scored' },
-  likely_not_ai: { Icon: ShieldCheck, color: 'text-ok', label: 'No strong sign of AI generation' },
+  likely_not_ai: { Icon: Info, color: 'text-muted', label: 'No strong sign of AI generation' },
 }
 const frameLabel = { likely_ai: 'Likely AI', inconclusive: 'Inconclusive', likely_not_ai: 'No strong sign', not_scored: 'Not scored' }
 const time = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`
@@ -19,6 +19,7 @@ function Verdict({ verdict, reason }: { verdict: keyof typeof verdicts; reason: 
   return (
     <>
       <p className="flex items-center gap-2 text-xl font-semibold"><Icon className={`size-6 ${color}`} aria-hidden /> {label}</p>
+      <p className="mt-1 text-xs text-muted">An indicator, not proof.</p>
       <p className="mt-3 text-sm">{reason}</p>
     </>
   )
@@ -101,7 +102,8 @@ function VideoReport({ evidence }: { evidence: VideoEvidence }) {
   const { findings: found, error } = evidence.analysis ?? {}
   return (
     <section aria-label={`Analysis of ${evidence.filename}`} className="grid gap-4">
-      <Panel title={`${evidence.filename}: frame check (prototype)`}>
+      <Panel title={evidence.filename}><StoredFile evidence={evidence} /></Panel>
+      <Panel title="Frame check (prototype)">
         {error ? <ErrorNote>{error}</ErrorNote> : !found ? <Waiting /> : (
           <>
             <Verdict verdict={found.summary.verdict} reason={found.summary.reason} />
@@ -125,7 +127,7 @@ function AudioReport({ evidence }: { evidence: AudioEvidence }) {
   const { findings: found, error } = evidence.analysis ?? {}
   return (
     <section aria-label={`Analysis of ${evidence.filename}`} className="grid gap-4">
-      <h2 className="flex items-center gap-2 text-sm font-semibold break-all"><AudioLines className="size-4 text-accent" aria-hidden /> {evidence.filename}</h2>
+      <Panel title={evidence.filename}><StoredFile evidence={evidence} /></Panel>
       {error ? <ErrorNote>{error}</ErrorNote> : !found ? <Waiting /> : <><Sound found={found} /><Limits items={found.card.limitations} /></>}
     </section>
   )

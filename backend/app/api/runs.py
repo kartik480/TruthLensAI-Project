@@ -59,7 +59,10 @@ def list_runs(investigation_id: str | None = None, db: Session = Depends(get_db)
     return [
         RunSummaryOut(id=r.id, investigation_id=r.investigation_id, status=r.status, created_at=r.created_at, finished_at=r.finished_at,
                       title=titles(db.get(Investigation, r.investigation_id))[:200],
-                      assessment=r.report["fusion"]["assessment"]["title"] if r.report else None)
+                      assessment=r.report["fusion"]["assessment"]["title"] if r.report else None,
+                      unfinished=[s["agent"] for s in r.trace if s["status"] in ("partial", "failed")],
+                      claims=len(r.report["claims"]) if r.report else None, sources=len(r.report["sources"]) if r.report else None,
+                      passages=sum(len(s["relations"]) for s in r.report["sources"]) if r.report else None)
         for r in db.scalars(query)
     ]
 
@@ -74,7 +77,9 @@ def download_report(run_id: str, db: Session = Depends(get_db)):
     run = _run(db, run_id)
     if not run.report:
         raise HTTPException(409, "This run has no report yet")
-    return HTMLResponse(report.to_html(run.report), headers={
+    opened = db.get(Investigation, run.investigation_id).created_at
+    record = {"status": run.status, "opened": opened, "started": run.created_at, "finished": run.finished_at}
+    return HTMLResponse(report.to_html(run.report, record), headers={
         "Content-Disposition": f'attachment; filename="truthlens-report-{run.id[:8]}.html"', "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'",
     })
 

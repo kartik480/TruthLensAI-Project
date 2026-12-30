@@ -156,7 +156,22 @@ export interface GraphEdge {
   score?: number
 }
 
+export interface ReportSource {
+  id: string
+  url: string
+  title: string
+  publisher: string
+  published_at: string | null
+  source_type: string
+  tier: string | null
+  retrieved_at: string | null
+  /** Not saved in reports made before M20. */
+  date_kind?: string | null
+  relations: { claim_id: string; relation: 'supports' | 'contradicts' | 'context'; excerpt: string; rating: string | null; position?: number }[]
+}
+
 export interface InvestigationReport {
+  generated_at: string
   claim_run_id: string | null
   fusion: {
     version: string
@@ -165,23 +180,18 @@ export interface InvestigationReport {
     contradictions: { from: string; to: string; explanation: string }[]
     missing_evidence: string[]
   }
-  claims: { id: string; text: string; outcome: Outcome | null; complete: boolean }[]
+  claims: { id: string; text: string; outcome: Outcome | null; complete: boolean; explanation: string }[]
   media: { evidence_id: string; filename: string }[]
   links: { evidence_id: string; claim_id: string; similarity: number; relation: 'related' | 'unrelated' | 'unclear' }[]
   provenance: {
     evidence_id: string
     filename: string
+    metadata: Record<string, string>
+    notes: string[]
     seen_in: { investigation_id: string; created_at: string }[]
     claim_checks: { claim_id: string; date: Check; place: Check }[]
   }[]
-  sources: {
-    id: string
-    url: string
-    title: string
-    publisher: string
-    published_at: string | null
-    relations: { claim_id: string; relation: 'supports' | 'contradicts' | 'context'; excerpt: string }[]
-  }[]
+  sources: ReportSource[]
   graph: { nodes: GraphNode[]; edges: GraphEdge[] }
   limitations: string[]
 }
@@ -198,10 +208,16 @@ export interface RunSummary {
   title: string
   assessment: string | null
   created_at: string
+  finished_at: string | null
+  /** Agents whose step ended partial or failed. */
+  unfinished: string[]
+  /** From the saved report; null when the run has none. */
+  claims: number | null
+  passages: number | null
+  sources: number | null
 }
 
-export interface InvestigationRun extends Omit<RunSummary, 'title' | 'assessment'> {
-  finished_at: string | null
+export interface InvestigationRun extends Pick<RunSummary, 'id' | 'investigation_id' | 'status' | 'created_at' | 'finished_at'> {
   trace: Step[]
   report: InvestigationReport | null
 }
@@ -353,6 +369,7 @@ export interface ClaimRunSummary {
   investigation_id: string
   status: RunStatus
   created_at: string
+  finished_at: string | null
   original_text: string
   claims: number
   verifiable: number
@@ -371,9 +388,11 @@ export function errorMessage(error: unknown): string {
   return 'Cannot reach the TruthLens API. Check that the backend is running on port 8010.'
 }
 
-export function useApi<T>(path: string, keepPolling?: (data: T) => boolean) {
+/** Without a path nothing is requested. */
+export function useApi<T>(path: string | undefined, keepPolling?: (data: T) => boolean) {
   const [state, setState] = useState<{ data?: T; error?: string }>({})
   useEffect(() => {
+    if (!path) return setState({})
     const controller = new AbortController()
     let timer: number | undefined
     let polling = false
@@ -420,8 +439,12 @@ export const isRunning = (i: Investigation) =>
 export const formatSize = (bytes: number) =>
   bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`
 
-export const formatDate = (iso: string) =>
-  new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+export const formatDate = (iso: string | null | undefined, timeStyle: 'short' | 'medium' = 'short') =>
+  iso && !Number.isNaN(Date.parse(iso)) ? new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle }) : 'time not recorded'
+
+/** The newest saved time. ISO texts from the API are all UTC, but differ in precision, so they are compared as dates. */
+export const latest = (times: (string | null | undefined)[]) =>
+  times.filter((t): t is string => !!t).reduce<string | undefined>((a, b) => (a && Date.parse(a) >= Date.parse(b) ? a : b), undefined)
 
 export async function submitClaim(text: string) {
   return (await http.post<ClaimRun>('/claims', { text })).data

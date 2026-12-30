@@ -26,25 +26,35 @@ const audio = { detector: { verdict: 'inconclusive', score: 0.2, reason: 'This d
 const investigation = { id: 'i1', claim: 'A tower.', status: 'completed', created_at: '2026-12-28T10:00:00Z',
   evidence: [{ id: 'e1', kind: 'audio', format: 'wav', filename: 'a.wav', size: 10, sha256: 'ab', analysis: { findings: audio, error: null, created_at: '2026-12-28T10:00:00Z' } }] }
 
+const none = { status: 'completed', claims: [] }
+let research: unknown = none
+const open = async (view: string) => fireEvent.click(await screen.findByRole('link', { name: view }))
 let started = 0
 function serve(runs: unknown[], shown: unknown = report) {
   started = 0
   http.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
     const url = config.url!
     if (config.method === 'post') started++
+    if (url.startsWith('/claim-runs')) return { data: url.includes('assessment') ? research : [], status: 200, statusText: '', headers: {}, config }
     const data = config.method === 'post' ? run : url.startsWith('/runs/') ? { ...run, report: shown } : url.startsWith('/runs?') ? runs : url === '/models/image' ? undefined : investigation
     return { data, status: 200, statusText: '', headers: {}, config }
   }
   render(<MemoryRouter initialEntries={['/investigations/i1']}><Routes><Route path="investigations/:id" element={<InvestigationDetail />} /></Routes></MemoryRouter>)
 }
-afterEach(cleanup)
+afterEach(() => { cleanup(); research = none })
 
 test('shows the assessment, its uncertainty, retries and gaps, and never links unsafe addresses', async () => {
   serve([{ id: 'r1' }])
   await screen.findByText('Media may not belong with the claim')
   for (const text of ['Only weak findings.', '(attempt 2)', 'No capture date.', 'F1 and F2: They disagree.']) expect(screen.getByText(text)).toBeTruthy()
-  expect(screen.getByText('This does not show that the voice is genuine.')).toBeTruthy()
   expect(document.querySelector('a[href^="javascript"]')).toBeNull()
+  await open('Files')
+  await screen.findByText('This does not show that the voice is genuine.')
+  for (const view of ['Compare evidence', 'Sources', 'Evidence graph']) {
+    await open(view)
+    expect((await screen.findAllByText('Bad link')).length).toBeGreaterThan(0)
+    expect(document.querySelector('a[href^="javascript"]')).toBeNull()
+  }
   expect(screen.getByText('Download report').getAttribute('href')).toBe('/api/runs/r1/report.html')
 })
 
@@ -100,16 +110,26 @@ test('every finding, conflict and source is shown under the claim it is saved wi
   const missing = within(box('Missing evidence')).getAllByRole('listitem')
   expect(missing[0].textContent).toContain('Claim 4:')
   expect(missing[1].textContent).toBe('No media was given.')
-  expect(screen.getByRole('link', { name: 'https://x.org/bare' }).closest('details')!.textContent).toMatch(/^Claim 1: .*Bare source\./)
-  const against = [...box(/^Contradicting sources/).querySelectorAll('details')].map((d) => d.textContent)
-  expect(against[0]).toMatch(/^Claim 2: “The dam is closed.” \(1\).*It is not closed\./)
-  expect(against[1]).toMatch(/^Claim association unavailable \(1\).*Lost\./)
+  await open('Compare evidence')
+  const groups = await screen.findAllByRole('region', { name: /^Claim/ })
+  expect(groups.length).toBe(6)
+  expect(within(groups[0]).getByRole('link', { name: /^https:\/\/x.org\/bare/ })).toBeTruthy()
+  for (const text of ['Supports (2)', 'Contradicts (0)', 'It is open.', 'Bare source.', 'That is not evidence for the claim.']) expect(groups[0].textContent).toContain(text)
+  for (const text of ['Supports (0)', 'Contradicts (1)', 'It is not closed.', 'Contradicted by available evidence']) expect(groups[1].textContent).toContain(text)
+  expect(groups[1].textContent).not.toMatch(/It is open|Lost/)
+  expect(groups[3].textContent).toContain('No supporting passage was found.')
+  expect(groups[4].textContent).toContain('This claim was not researched')
+  expect(groups[4].textContent).not.toContain('was found')
+  expect(groups[5].textContent).toMatch(/Claim association unavailable.*Lost\./)
 })
 
 test('selecting a graph node lists its connections', async () => {
   serve([{ id: 'r1' }])
+  await open('Evidence graph')
   fireEvent.click(await screen.findByRole('button', { name: 'claim: A tower.' }))
-  expect(screen.getByText('Supports: Bad link')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Supports: Text.' }))
+  expect(screen.getByRole('button', { name: 'passage: Text.' }).getAttribute('aria-pressed')).toBe('true')
+  expect(screen.getByRole('button', { name: 'Quoted from: Bad link' })).toBeTruthy()
 })
 
 test('an investigation without a run can be started', async () => {
@@ -163,4 +183,116 @@ test('a running investigation can be cancelled and then run again', async () => 
   await screen.findByText('Cancelled')
   expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull()
   expect(screen.getByRole('button', { name: 'Run again' })).toBeTruthy()
+})
+
+const source = { id: 's1', url: 'https://x.org/a', title: 'Dam news', publisher: '', published_at: '2026-01-02', date_kind: 'published', source_type: 'web', provider: 'web', quality: { tier: 'unknown' }, retrieved_at: '2026-12-28T10:01:00Z' }
+const live = (assessed: string) => ({ status: 'completed', claims: [{
+  claim_id: 'a', supporting: [{ id: 'l1', position: 4, excerpt: 'It is open. And more.', relation: 'supports', rating: null, source }], contradicting: [], contextual: [],
+  unrelated: [{ id: 'l2', position: 9, excerpt: 'Cats sleep.', relation: 'unrelated', rating: null, source: { ...source, id: 's9', title: 'Cats', published_at: null, date_kind: null, retrieved_at: null } }],
+  assessment: { created_at: assessed },
+}] })
+const mixed = {
+  ...several, generated_at: '2026-12-28T10:02:00Z', claim_run_id: 'cr1',
+  sources: [{ ...several.sources[0], retrieved_at: '2026-12-28T10:01:00Z', source_type: 'web', tier: null, relations: [...several.sources[0].relations, { claim_id: 'a', relation: 'contradicts', excerpt: 'It is shut.', rating: 'False' }] }, several.sources[1]],
+}
+
+test('claims with passages on both sides can be picked out, with their saved numbers and outcome', async () => {
+  research = live('2026-12-28T10:01:30Z')
+  serve([{ id: 'r1' }], mixed)
+  await open('Compare evidence')
+  await screen.findByText('E4')
+  fireEvent.click(screen.getByRole('checkbox', { name: /both sides \(1\)/ }))
+  const [only, ...rest] = screen.getAllByRole('region', { name: /^Claim/ })
+  expect(rest).toEqual([])
+  for (const text of ['It is open.', 'It is shut.', 'Rating given by the fact-checker: False', 'point in both directions', 'Supported by available evidence', 'Unrelated (1)', 'Cats sleep.']) expect(only.textContent).toContain(text)
+})
+
+test('research repeated after the report is not mixed into it', async () => {
+  research = live('2026-12-28T12:00:00Z')
+  serve([{ id: 'r1' }], mixed)
+  await open('Compare evidence')
+  await screen.findByText(/repeated after this report/)
+  expect(document.body.textContent).not.toMatch(/Cats sleep|E4/)
+})
+
+test('sources show their saved details and say what is unavailable', async () => {
+  research = live('2026-12-28T10:01:30Z')
+  serve([{ id: 'r1' }], mixed)
+  await open('Sources')
+  await screen.findByRole('heading', { name: /Cats/ })
+  const card = (name: RegExp) => screen.getByRole('heading', { name }).parentElement!.textContent
+  for (const text of ['Web search (Tavily)', 'Published2026-01-02', 'Addresshttps://x.org/a']) expect(card(/Dam news/)).toContain(text)
+  for (const text of ['PublisherNot available', 'Found byNot available', 'Publication dateNot available', 'RetrievedNot available', 'Publisher typeNot available']) expect(card(/x.org\/bare/)).toContain(text)
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'cats' } })
+  expect(screen.getAllByRole('heading', { level: 3 }).length).toBe(1)
+})
+
+test('the graph filters by relation and claim and invents no connection', async () => {
+  research = live('2026-12-28T10:01:30Z')
+  serve([{ id: 'r1' }], { ...mixed, graph: { nodes: mixed.claims.map((c) => ({ id: c.id, type: 'claim', label: c.text, status: c.outcome })), edges: [{ from: 's1', to: 'a', relation: 'contradicts' }] } })
+  await open('Evidence graph')
+  await screen.findByRole('checkbox', { name: 'Unrelated (1)' })
+  expect(screen.queryByRole('button', { name: 'passage: Cats sleep.' })).toBeNull()
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Unrelated (1)' }))
+  expect(screen.getByRole('button', { name: 'passage: Cats sleep.' })).toBeTruthy()
+  expect(screen.getByText(/1 passage cannot be connected/)).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'passage: Lost.' }))
+  expect(screen.getByText('Claim association unavailable')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'claim: The dam is blue.' }))
+  expect(screen.getByText(/No saved connection/)).toBeTruthy()
+  fireEvent.change(screen.getByRole('combobox', { name: 'Claim' }), { target: { value: 'b' } })
+  expect(screen.queryByRole('button', { name: 'passage: It is open.' })).toBeNull()
+  expect(screen.getByRole('button', { name: 'passage: It is not closed.' })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'claim: The dam is blue.' })).toBeNull()
+})
+
+test('the timeline keeps events without a saved time apart', async () => {
+  serve([{ id: 'r1', status: 'partial', created_at: run.created_at, finished_at: null }], mixed)
+  await open('Timeline')
+  await screen.findByText('Report written')
+  const [recorded, steps] = ['Recorded events', 'Steps of this run'].map((n) => screen.getByRole('heading', { name: n }).parentElement!)
+  const events = within(recorded).getAllByRole('listitem').map((l) => l.textContent)
+  expect(events.findIndex((e) => e!.includes('First source saved') || e!.includes('Run requested'))).toBeLessThan(events.findIndex((e) => e!.includes('Report written')))
+  expect(recorded.textContent).toMatch(/No time recorded.*Run ended, some steps did not finish/)
+  expect(recorded.textContent).not.toContain('Invalid')
+  expect(steps.textContent).toMatch(/time of day is not.*attempt 2.*partial, 1.0 s/)
+})
+
+test.each(['failed', 'cancelled'])('a %s run without a report shows its files and says what is missing', async (status) => {
+  serve([{ id: 'r1' }])
+  const normal = http.defaults.adapter as (config: InternalAxiosRequestConfig) => Promise<{ data: unknown }>
+  http.defaults.adapter = (async (config: InternalAxiosRequestConfig) => {
+    const response = await normal(config)
+    return config.url === '/runs/r1' ? { ...response, data: { ...run, status, report: null } } : response
+  }) as typeof http.defaults.adapter
+  await screen.findByRole('heading', { name: 'Investigation steps: 1 did not finish' })
+  expect(screen.getAllByText('No report').length).toBe(3)
+  expect(screen.queryByText('Download report')).toBeNull()
+  for (const view of ['Compare evidence', 'Evidence graph', 'Sources']) {
+    await open(view)
+    await screen.findByText(/ended without a report, so there is nothing/)
+  }
+  await open('Files')
+  await screen.findByText(/no report covers this file/)
+})
+
+test('a recording can be played, and a file that cannot is named', async () => {
+  serve([{ id: 'r1' }])
+  await open('Files')
+  const player = await screen.findByLabelText('Uploaded file a.wav')
+  expect(player.getAttribute('src')).toBe('/api/evidence/e1/media')
+  fireEvent.error(player)
+  expect(screen.getByText(/could not be played/)).toBeTruthy()
+  expect(screen.getByText('An indicator, not proof.')).toBeTruthy()
+})
+
+test('a run of another investigation is not shown under this one', async () => {
+  serve([{ id: 'r1' }])
+  const normal = http.defaults.adapter as (config: InternalAxiosRequestConfig) => Promise<{ data: unknown }>
+  http.defaults.adapter = (async (config: InternalAxiosRequestConfig) => {
+    const response = await normal(config)
+    return config.url === '/runs/r1' ? { ...response, data: { ...run, investigation_id: 'other' } } : response
+  }) as typeof http.defaults.adapter
+  await screen.findByText(/belongs to another investigation/)
+  expect(screen.queryByText('Media may not belong with the claim')).toBeNull()
 })

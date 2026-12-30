@@ -50,9 +50,10 @@ def _sources(run: ClaimRun | None) -> list[dict]:
             s = e.source
             row = rows.setdefault(s.id, {
                 "id": s.id, "url": s.url, "title": s.title, "publisher": s.publisher, "published_at": s.published_at,
+                "date_kind": s.date_kind, "provider": s.provider,
                 "source_type": s.source_type, "tier": s.quality.get("tier"), "retrieved_at": s.retrieved_at.replace(tzinfo=timezone.utc).isoformat(), "relations": [],
             })
-            row["relations"].append({"claim_id": claim.id, "relation": e.relation, "excerpt": e.excerpt[:600], "rating": e.rating})
+            row["relations"].append({"claim_id": claim.id, "position": e.position, "relation": e.relation, "excerpt": e.excerpt[:600], "rating": e.rating})
     return list(rows.values())
 
 
@@ -147,7 +148,22 @@ def _reason(m: dict) -> str:
     return m["reason"].replace("above the detector's cut-off", CUT_OFF[m["verdict"]])
 
 
-def to_html(r: dict) -> str:
+STATUS = {
+    "completed": "Completed", "partial": "Partial: at least one step did not finish, so evidence may be missing",
+    "failed": "Failed", "running": "Running", "cancelled": "Cancelled",
+}
+# source_type is saved in every report, provider only in newer ones. Each service has its own type.
+SERVICES = {"encyclopedia": "Wikipedia", "web": "Web search (Tavily)", "fact_check": "Fact-check search (Google)"}
+NOT_GIVEN = "not available"
+
+
+def _when(value) -> str:
+    """A saved time in UTC, or a plain statement that there is none."""
+    return f"{str(value)[:19].replace('T', ' ')} UTC" if value else "not recorded"
+
+
+def to_html(r: dict, record: dict | None = None) -> str:
+    """record: status and times of the run, which are stored beside the report."""
     e = lambda v: escape(str(v))  # noqa: E731
     items = lambda rows: "<ul>" + "".join(f"<li>{x}</li>" for x in rows) + "</ul>" if (rows := list(rows)) else "<p>None.</p>"  # noqa: E731
     fused, a = r["fusion"], r["fusion"]["assessment"]
@@ -174,6 +190,18 @@ def to_html(r: dict) -> str:
         listed = items(f"{e(f['id'])}, {e(f['component'])}: <b>{signal(f)}</b><br>{e(f['finding'])}" for f in rows)
         return f"<section><h3>{names.get(claim_id, NO_CLAIM)}</h3><p>{head}</p>{listed}</section>"
 
+    def passage(x: dict) -> str:
+        number = f"[E{x['position']}] " if x.get("position") else ""
+        return f"<br>{number}<q>{e(x['excerpt'])}</q>" + (f" Rating by the fact-checker: <b>{e(x['rating'])}</b>" if x.get("rating") else "")
+
+    def count(claim_id: str, which: str) -> int:
+        return sum(x["relation"] == which and x.get("claim_id") == claim_id for s in r["sources"] for x in s["relations"])
+
+    def reference(s: dict) -> str:
+        dated = f"{s.get('date_kind') or 'dated'} {s['published_at'][:10]}" if s["published_at"] else f"publication date {NOT_GIVEN}"
+        return (f"{e(s['title'] or 'Title ' + NOT_GIVEN)}<br>{_link(s['url'])}<br><small>Publisher: {e(s['publisher'] or NOT_GIVEN)}. "
+                f"Found by: {e(SERVICES.get(s.get('source_type'), NOT_GIVEN))}. {e(dated[0].upper() + dated[1:])}. Retrieved: {e(_when(s.get('retrieved_at')))}.</small>")
+
     def stance(which: str) -> str:
         out = ""
         for claim_id in [*names, None]:
@@ -181,25 +209,41 @@ def to_html(r: dict) -> str:
             if found:
                 out += f"<section><h3>{names.get(claim_id, NO_CLAIM)}</h3>" + items(
                     f"{e(s['title'] or s['url'])} ({e(s['publisher'] or 'unknown publisher')}, {e(s['published_at'] or 'no date')})<br>{_link(s['url'])}"
-                    + "".join(f"<br><q>{e(x['excerpt'])}</q>" for x in quotes) for s, quotes in found) + "</section>"
+                    + "".join(map(passage, quotes)) for s, quotes in found) + "</section>"
         return out or "<p>None.</p>"
 
     basis = about([findings[i] for i in a["basis"] if i in findings], show_outcome=True)
+    facts = [("Investigation", r["investigation_id"])]
+    if record:
+        facts += [("Status", STATUS[record["status"]]), ("Opened", _when(record["opened"])), ("Run started", _when(record["started"])), ("Run finished", _when(record["finished"]))]
+    facts += [("Report written", _when(r["generated_at"])), ("Files", len(r["media"])), ("Claims", len(claims)),
+              ("Passages", sum(len(s["relations"]) for s in r["sources"])), ("Sources", len(r["sources"]))]
+    unfinished = [s for s in r["steps"] if s["status"] in ("partial", "failed")]
+    numbered = any(x.get("position") for s in r["sources"] for x in s["relations"])
+    cites = any("[E" in (c["explanation"] or "") for c in claims.values())
+    table = lambda head, rows: f"<table><thead><tr>{''.join(f'<th scope=col>{h}</th>' for h in head)}</tr></thead><tbody>{''.join(rows)}</tbody></table>"  # noqa: E731
     parts = [
-        f"<h1>TruthLens AI investigation report</h1><p>{e(r['investigation_id'])}<br>Generated {e(r['generated_at'][:19].replace('T', ' '))} UTC</p>",
+        "<h1>TruthLens AI investigation report</h1><table>" + "".join(f"<tr><th scope=row>{k}</th><td>{e(v)}</td></tr>" for k, v in facts) + "</table>",
+        f"<h2>Submitted text</h2><p class=pre>{e(r['claim_text'])}</p>" if r.get("claim_text") else "",
+        "<h2>Steps that did not finish</h2>" + items(f"{e(s['agent'])}: {e(s['status'])}. {e(s['summary'])}" for s in unfinished) if unfinished else "",
         f"<h2>{e(a['title'])}</h2><p>{e(a['explanation'])}</p>{f'<p><b>Claims behind this assessment</b>{basis}</p>' if basis else ''}<p>Support for this assessment: <b>{e(a['support_level'])}</b>. This is a rule-based level, not a probability.</p>",
         "<h3>Uncertainty</h3>" + items(map(e, a["uncertainty"])),
-        "<h2>Claims and findings</h2>" + ("".join(map(section, [*names, None])) or "<p>None.</p>"),
-        "<h2>Files</h2>" + items(f"{e(m['filename'])} ({e(m['kind'])})<br><b>{e((m['verdict'] or 'not analyzed').replace('_', ' '))}</b>. {e(_reason(m))}<br><small>SHA-256 {e(m['sha256'])}</small>" for m in r["media"]),
+        "<h2>Claim summary</h2>" + table(("Claim", "Outcome", "Supporting passages", "Contradicting passages", "Background passages"), (
+            f"<tr><td>{names[i]}</td><td>{outcome(c)}</td><td>{count(i, 'supports')}</td><td>{count(i, 'contradicts')}</td><td>{count(i, 'context')}</td></tr>" for i, c in claims.items()))
+        + "<p><small>Outcomes follow fixed rules about recognised, independent sources, not the number of passages.</small></p>" if claims else "",
+        "<h2>Claims and findings</h2>" + ("<p><small>Numbers such as [E1] cite passages. This older report did not save them.</small></p>" if cites and not numbered else "") + ("".join(map(section, [*names, None])) or "<p>None.</p>"),
+        "<h2>Files</h2><p><small>A detector result is an indicator, not proof.</small></p>" + items(f"{e(m['filename'])} ({e(m['kind'])})<br><b>{e((m['verdict'] or 'not analyzed').replace('_', ' '))}</b>. {e(_reason(m))}<br><small>SHA-256 {e(m['sha256'])}</small>" for m in r["media"]),
         "<h2>Image and claim</h2>" + items(f"{names.get(x['claim_id'], NO_CLAIM)}<br><b>{e(x['relation'])}</b> (similarity {x['similarity']:.3f}, not a probability)" for x in r["links"]),
         "<h2>Conflicts between findings</h2>" + items(f"{e(x['from'])} and {e(x['to'])}: {e(x['explanation'])}"
               + (about([findings[i] for i in (x["from"], x["to"]) if i in findings]) or f"<br>{NO_CLAIM}") for x in fused["contradictions"]),
         "<h2>Missing evidence</h2>" + items(
             e(m) + about([f for f in fused["findings"] if f["signal"] == "missing" and f["finding"] == m]) for m in fused["missing_evidence"]),
+        "<h2>Quoted passages</h2><p><small>Text in quotation marks was copied from the source. A model sorted it as supporting, contradicting or background, and sorts some passages wrongly.</small></p>",
         "<h2>Supporting sources</h2>" + stance("supports"), "<h2>Contradicting sources</h2>" + stance("contradicts"), "<h2>Background sources</h2>" + stance("context"),
+        "<h2>Source references</h2>" + (f"<ol>{''.join(f'<li>{reference(s)}</li>' for s in r['sources'])}</ol>" if r["sources"] else "<p>None.</p>"),
         "<h2>Steps taken</h2>" + items(f"{e(s['agent'])}: {e(s['status'])}. {e(s['summary'])}" for s in r["steps"]),
         "<h2>Limitations</h2>" + items(map(e, r["limitations"])),
         "<h2>Models</h2>" + items(f"{e(k)}: {e(', '.join(v.values()) if isinstance(v, dict) else v)}" for k, v in r["models"].items()),
     ]
-    style = "body{font:16px/1.5 system-ui,sans-serif;max-width:50rem;margin:2rem auto;padding:0 1rem;color:#14213a}li{margin:.5rem 0;overflow-wrap:anywhere}h2{margin-top:2rem}h3{font-size:1rem;margin-top:0}p,h3{overflow-wrap:anywhere}section{border:1px solid #cbd5e1;border-radius:6px;padding:1rem;margin:1rem 0}small,q{color:#475569}@media print{body{margin:0;max-width:none}h2,h3{break-after:avoid}section,li{break-inside:avoid}}"
+    style = "body{font:16px/1.5 system-ui,sans-serif;max-width:50rem;margin:2rem auto;padding:0 1rem;color:#14213a}li{margin:.5rem 0;overflow-wrap:anywhere}h2{margin-top:2rem}h3{font-size:1rem;margin-top:0}p,h3{overflow-wrap:anywhere}section{border:1px solid #cbd5e1;border-radius:6px;padding:1rem;margin:1rem 0}small,q{color:#475569}.pre{white-space:pre-wrap}table{border-collapse:collapse;width:100%;margin:1rem 0}th,td{border:1px solid #cbd5e1;padding:.4rem .6rem;text-align:left;vertical-align:top;overflow-wrap:anywhere}th{background:#f1f5f9;overflow-wrap:normal}@media print{body{margin:0;max-width:none}h2,h3{break-after:avoid}section,li{break-inside:avoid}tr{break-inside:avoid}}"
     return f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>TruthLens AI report</title><style>{style}</style></head><body>{"".join(parts)}</body></html>'

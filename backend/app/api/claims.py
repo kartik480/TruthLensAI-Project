@@ -62,7 +62,7 @@ def list_runs(investigation_id: str | None = None, db: Session = Depends(get_db)
         query = query.where(ClaimRun.investigation_id == investigation_id)
     return [
         ClaimRunSummaryOut(
-            id=r.id, investigation_id=r.investigation_id, status=r.status, created_at=r.created_at,
+            id=r.id, investigation_id=r.investigation_id, status=r.status, created_at=r.created_at, finished_at=r.finished_at,
             original_text=r.original_text[:300], claims=len(r.claims),
             verifiable=sum(c.category == "verifiable" for c in r.claims),
             outcomes=Counter(c.assessment.outcome for c in r.claims if c.assessment and c.assessment.research_complete),

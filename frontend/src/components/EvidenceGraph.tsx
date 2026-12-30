@@ -1,127 +1,193 @@
 import { useState } from 'react'
-import { webUrl, type GraphEdge, type GraphNode, type InvestigationReport } from '../api'
+import { type GraphEdge, type GraphNode, type InvestigationReport } from '../api'
+import { usePassages, type Passage } from './evidence'
+import { Quote, SourceLink, dated } from './EvidenceViews'
+import { count, relations } from './ui'
 
-const columns: { title: string; types: GraphNode['type'][] }[] = [
+type Node = Omit<GraphNode, 'type'> & { type: GraphNode['type'] | 'passage'; passage?: Passage }
+
+const columns: { title: string; types: Node['type'][] }[] = [
   { title: 'Sources', types: ['source'] },
+  { title: 'Passages', types: ['passage'] },
   { title: 'Claims', types: ['claim'] },
   { title: 'Media', types: ['image', 'video', 'audio'] },
   { title: 'File origin', types: ['provenance'] },
 ]
 // Dash patterns repeat the color, so relations stay distinct without color vision.
-const styles: Record<string, { color: string; dash?: string; label: string }> = {
-  supports: { color: 'var(--color-ok)', label: 'Supports' },
-  contradicts: { color: 'var(--color-danger)', dash: '8 4', label: 'Contradicts' },
-  context: { color: 'var(--color-muted)', dash: '2 4', label: 'Background' },
-  related: { color: 'var(--color-accent)', label: 'Picture relates to claim' },
-  unrelated: { color: 'var(--color-pending)', dash: '8 4', label: 'Picture looks unrelated' },
-  unclear: { color: 'var(--color-muted)', dash: '2 4', label: 'Picture match unclear' },
-  'origin of': { color: 'var(--color-muted)', label: 'Origin of file' },
+const styles: Record<string, { line: string; dash?: string; label: string }> = {
+  ...relations,
+  quoted: { line: 'var(--color-source)', label: 'Quoted from' },
+  related: { line: 'var(--color-accent)', label: 'Picture relates to claim' },
+  'picture unrelated': { line: 'var(--color-pending)', dash: '8 4', label: 'Picture looks unrelated' },
+  unclear: { line: 'var(--color-muted)', dash: '2 4', label: 'Picture match unclear' },
+  'origin of': { line: 'var(--color-muted)', label: 'Origin of file' },
 }
-const [W, H, GAP_X, GAP_Y] = [210, 58, 70, 16]
+const bar = (n: Node) => n.passage ? relations[n.passage.relation].line
+  : n.type === 'source' ? 'var(--color-source)' : n.type === 'claim' ? 'var(--color-accent)' : n.type === 'provenance' ? 'var(--color-muted)' : 'var(--color-media)'
+const typeName = (t: Node['type']) => (t === 'provenance' ? 'origin' : t)
+const [W, H, GAP_X, GAP_Y] = [190, 58, 44, 14]
 const cut = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s)
 const words = (s: string | null) => (s ?? '').replaceAll('_', ' ')
 
-export default function EvidenceGraph({ graph: full }: { graph: InvestigationReport['graph'] }) {
-  const [background, setBackground] = useState(false)
-  const stance = new Set(full.edges.filter((e) => e.relation !== 'context').map((e) => e.from))
-  const hidden = full.nodes.filter((n) => n.type === 'source' && !stance.has(n.id)).length
-  const graph = background ? full : {
-    nodes: full.nodes.filter((n) => n.type !== 'source' || stance.has(n.id)),
-    edges: full.edges.filter((e) => e.relation !== 'context'),
+/** Every edge is a saved relation. Passages whose claim is unknown get no edge to a claim. */
+export function build(report: InvestigationReport, rows: Passage[]) {
+  const { nodes, edges } = report.graph
+  const claims = new Set(report.claims.map((c) => c.id))
+  const sources = new Map(rows.map((p) => [p.source.id, p.source]))
+  return {
+    nodes: [
+      ...[...sources.values()].map((s): Node => ({ id: s.id, type: 'source', label: s.title || s.url, status: s.publisher || 'unknown publisher', url: s.url })),
+      ...rows.map((p): Node => ({ id: `passage-${p.id}`, type: 'passage', label: p.excerpt, status: `${relations[p.relation].label}${p.position === undefined ? '' : `, E${p.position}`}`, passage: p })),
+      ...nodes.filter((n) => n.type !== 'source'),
+    ],
+    edges: [
+      // The saved graph joins sources directly to claims; the passages in between replace those edges.
+      ...edges.filter((e) => !sources.has(e.from) && nodes.some((n) => n.id === e.from) && nodes.some((n) => n.id === e.to)).map((e) => (e.relation === 'unrelated' ? { ...e, relation: 'picture unrelated' } : e)),
+      ...rows.map((p): GraphEdge => ({ from: p.source.id, to: `passage-${p.id}`, relation: 'quoted' })),
+      ...rows.filter((p) => claims.has(p.claim_id)).map((p): GraphEdge => ({ from: `passage-${p.id}`, to: p.claim_id, relation: p.relation })),
+    ],
   }
+}
+
+function Details({ node, edges, name, select }: { node: Node; edges: GraphEdge[]; name: (id: string) => string; select: (id: string) => void }) {
+  return (
+    <>
+      <p className="text-xs text-muted">{typeName(node.type)}{node.status && `, ${words(node.status)}`}</p>
+      {node.passage ? (
+        <>
+          <Quote passage={node.passage} />
+          <p className="mt-2"><SourceLink source={node.passage.source} /></p>
+          <p className="text-xs text-muted">{node.passage.source.publisher || 'Unknown publisher'}, {dated(node.passage.source)}</p>
+        </>
+      ) : <p className="mt-1 font-medium wrap-anywhere">{node.label}</p>}
+      {node.url && <p className="mt-1 text-xs"><SourceLink source={{ title: '', url: node.url } as Passage['source']} /></p>}
+      <h3 className="mt-3 font-medium">Connections</h3>
+      <ul className="mt-1 grid gap-1 text-muted">
+        {edges.map((e, i) => {
+          const other = e.from === node.id ? e.to : e.from
+          return (
+            <li key={i}>
+              <button className="text-left wrap-anywhere hover:text-ink hover:underline" onClick={() => select(other)}>
+                {styles[e.relation]?.label ?? e.relation}: {name(other)}{e.score !== undefined && ` (similarity ${e.score.toFixed(3)}, not a probability)`}
+              </button>
+            </li>
+          )
+        })}
+        {node.passage && !edges.some((e) => e.relation !== 'quoted') && <li>Claim association unavailable</li>}
+        {edges.length === 0 && <li>No saved connection{node.type === 'claim' && ' among the passages shown'}</li>}
+      </ul>
+    </>
+  )
+}
+
+export default function EvidenceGraph({ report }: { report: InvestigationReport }) {
+  const { rows, note } = usePassages(report)
+  const [kinds, setKinds] = useState<Passage['relation'][]>(['supports', 'contradicts'])
+  const [claim, setClaim] = useState('')
   const [selected, setSelected] = useState<string>()
-  const shown = columns.map((c) => ({ ...c, nodes: graph.nodes.filter((n) => c.types.includes(n.type)) })).filter((c) => c.nodes.length)
+  const visible = rows.filter((p) => kinds.includes(p.relation) && (!claim || p.claim_id === claim))
+  const full = build(report, visible)
+  const linked = new Set([claim, ...full.edges.filter((e) => e.to === claim).map((e) => e.from)])
+  const nodes = full.nodes.filter((n) => !claim || n.type === 'source' || n.type === 'passage' || linked.has(n.id) || full.edges.some((e) => e.from === n.id && linked.has(e.to) && e.relation === 'origin of'))
+  const present = new Set(nodes.map((n) => n.id))
+  const edges = full.edges.filter((e) => present.has(e.from) && present.has(e.to))
+  // Passages in claim order keep most lines from crossing.
+  const order = (n: Node) => (n.passage ? report.claims.findIndex((c) => c.id === n.passage!.claim_id) >>> 0 : 0)
+  const shown = columns.map((c) => ({ ...c, nodes: nodes.filter((n) => c.types.includes(n.type)).sort((a, b) => order(a) - order(b)) })).filter((c) => c.nodes.length)
   const tallest = Math.max(1, ...shown.map((c) => c.nodes.length))
-  const height = 40 + tallest * (H + GAP_Y)
   const at = new Map<string, [number, number]>()
-  shown.forEach((c, x) => c.nodes.forEach((n, y) =>
-    at.set(n.id, [x * (W + GAP_X), 32 + ((tallest - c.nodes.length) / 2 + y) * (H + GAP_Y)])))
-  const touching = (e: GraphEdge) => e.from === selected || e.to === selected
-  const near = new Set([selected, ...graph.edges.filter(touching).flatMap((e) => [e.from, e.to])])
-  const node = graph.nodes.find((n) => n.id === selected)
-  const name = (id: string) => cut(graph.nodes.find((n) => n.id === id)?.label ?? id, 90)
-  if (!graph.nodes.length) return <p className="text-sm text-muted">There is nothing to draw yet.</p>
+  shown.forEach((c, x) => c.nodes.forEach((n, y) => at.set(n.id, [x * (W + GAP_X), 32 + ((tallest - c.nodes.length) / 2 + y) * (H + GAP_Y)])))
+  const node = nodes.find((n) => n.id === selected)
+  const touching = (e: GraphEdge) => !!node && (e.from === node.id || e.to === node.id)
+  const near = new Set([selected, ...edges.filter(touching).flatMap((e) => [e.from, e.to])])
+  const name = (id: string) => cut(nodes.find((n) => n.id === id)?.label ?? id, 90)
+  const unknown = rows.filter((p) => !report.claims.some((c) => c.id === p.claim_id)).length
+  if (!report.graph.nodes.length && !rows.length) return <p className="text-sm text-muted">There is nothing to draw: this report has no claims and no files.</p>
   return (
     <div className="grid gap-4">
-      {hidden > 0 && (
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={background} onChange={(e) => setBackground(e.target.checked)} className="accent-accent" />
-          Show {hidden} background {hidden === 1 ? 'source' : 'sources'}
-        </label>
-      )}
-      <ul className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted">
-        {[...new Set(graph.edges.map((e) => e.relation))].map((r) => (
+      <div className="flex flex-wrap items-end gap-x-6 gap-y-3 text-sm">
+        {report.claims.length > 1 && (
+          <label className="grid gap-1 font-medium">
+            Claim
+            <select value={claim} onChange={(e) => setClaim(e.target.value)} className="max-w-72 rounded-md border border-line bg-surface p-2 font-normal">
+              <option value="">All claims</option>
+              {report.claims.map((c, i) => <option key={c.id} value={c.id}>Claim {i + 1}: {cut(c.text, 60)}</option>)}
+            </select>
+          </label>
+        )}
+        <fieldset className="flex flex-wrap gap-x-4 gap-y-1">
+          <legend className="mb-1 font-medium">Passages shown</legend>
+          {(Object.keys(relations) as Passage['relation'][]).map((r) => (
+            <label key={r} className="flex items-center gap-2">
+              <input type="checkbox" checked={kinds.includes(r)} onChange={(e) => setKinds(e.target.checked ? [...kinds, r] : kinds.filter((k) => k !== r))} className="accent-accent" />
+              {relations[r].label} ({rows.filter((p) => p.relation === r && (!claim || p.claim_id === claim)).length})
+            </label>
+          ))}
+        </fieldset>
+      </div>
+      {note && <p role="note" className="text-sm text-pending">{note}</p>}
+      {unknown > 0 && <p role="note" className="text-sm text-pending">{count(unknown, 'passage')} cannot be connected, because the claim is not in the saved report.</p>}
+      <ul aria-label="Line types" className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted">
+        {[...new Set(edges.map((e) => e.relation))].map((r) => (
           <li key={r} className="flex items-center gap-2">
-            <svg width="28" height="6" aria-hidden><line x1="0" y1="3" x2="28" y2="3" stroke={styles[r]?.color} strokeWidth="2.5" strokeDasharray={styles[r]?.dash} /></svg>
+            <svg width="28" height="6" aria-hidden><line x1="0" y1="3" x2="28" y2="3" stroke={styles[r]?.line} strokeWidth="2.5" strokeDasharray={styles[r]?.dash} /></svg>
             {styles[r]?.label ?? r}
           </li>
         ))}
       </ul>
-      <div className="overflow-x-auto">
-        <svg width={shown.length * (W + GAP_X) - GAP_X + 4} height={height} role="group" aria-label="Evidence graph" className="max-w-none">
-          {shown.map((c, x) => <text key={c.title} x={x * (W + GAP_X) + 2} y={16} fontSize="12" fill="var(--color-muted)">{c.title}</text>)}
-          {graph.edges.map((e, i) => {
-            const [a, b] = [at.get(e.from), at.get(e.to)]
-            if (!a || !b) return null
-            const [left, right] = a[0] < b[0] ? [a, b] : [b, a]
-            const [x1, y1, x2, y2] = [left[0] + W, left[1] + H / 2, right[0], right[1] + H / 2]
-            const middle = (x1 + x2) / 2
-            return (
-              <path
-                key={i}
-                d={`M${x1} ${y1} C${middle} ${y1} ${middle} ${y2} ${x2} ${y2}`}
-                fill="none"
-                stroke={styles[e.relation]?.color}
-                strokeDasharray={styles[e.relation]?.dash}
-                strokeWidth={selected && touching(e) ? 3.5 : 2}
-                opacity={!selected || touching(e) ? 1 : 0.15}
-              />
-            )
-          })}
-          {shown.flatMap((c) => c.nodes).map((n) => {
-            const [x, y] = at.get(n.id)!
-            const toggle = () => setSelected(n.id === selected ? undefined : n.id)
-            return (
-              <g
-                key={n.id}
-                transform={`translate(${x + 1} ${y})`}
-                role="button"
-                tabIndex={0}
-                aria-pressed={n.id === selected}
-                aria-label={`${n.type}: ${n.label}`}
-                onClick={toggle}
-                onKeyDown={(e) => {
-                  if (e.key !== 'Enter' && e.key !== ' ') return
-                  e.preventDefault()
-                  toggle()
-                }}
-                opacity={!selected || near.has(n.id) ? 1 : 0.35}
-                className="cursor-pointer"
-              >
-                <rect width={W} height={H} rx="6" fill="var(--color-raised)" stroke={n.id === selected ? 'var(--color-accent)' : 'var(--color-line)'} strokeWidth={n.id === selected ? 2 : 1} />
-                <text x="10" y="23" fontSize="12.5" fill="var(--color-ink)">{cut(n.label, 31)}</text>
-                <text x="10" y="43" fontSize="11" fill="var(--color-muted)">{cut(`${n.type === 'provenance' ? 'origin' : n.type}${n.status ? `, ${words(n.status)}` : ''}`, 36)}</text>
-              </g>
-            )
-          })}
-        </svg>
-      </div>
-      <div aria-live="polite" className="rounded-md bg-raised p-4 text-sm">
-        {!node ? <p className="text-muted">Select a box to see what it connects to.</p> : (
-          <>
-            <p className="font-medium break-words">{node.label}</p>
-            {node.status && <p className="mt-1 text-xs text-muted">{words(node.status)}</p>}
-            {node.url && webUrl(node.url) && <a href={webUrl(node.url)} target="_blank" rel="noreferrer" className="mt-1 block break-all text-accent hover:underline">{node.url}</a>}
-            <ul className="mt-3 grid gap-1 text-muted">
-              {graph.edges.filter(touching).map((e, i) => (
-                <li key={i}>
-                  {styles[e.relation]?.label ?? e.relation}: {name(e.from === node.id ? e.to : e.from)}
-                  {e.score !== undefined && ` (similarity ${e.score.toFixed(3)})`}
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="max-h-[75vh] overflow-auto rounded-md border border-line bg-base/40 p-3">
+          <svg width={Math.max(1, shown.length) * (W + GAP_X) - GAP_X + 4} height={40 + tallest * (H + GAP_Y)} role="group" aria-label="Evidence graph" className="max-w-none">
+            {shown.map((c, x) => <text key={c.title} x={x * (W + GAP_X) + 2} y={16} fontSize="12" fill="var(--color-muted)">{c.title} ({c.nodes.length})</text>)}
+            {edges.map((e, i) => {
+              const [a, b] = [at.get(e.from)!, at.get(e.to)!]
+              const [left, right] = a[0] < b[0] ? [a, b] : [b, a]
+              const [x1, y1, x2, y2] = [left[0] + W, left[1] + H / 2, right[0], right[1] + H / 2]
+              const middle = (x1 + x2) / 2
+              return (
+                <path
+                  key={i}
+                  d={`M${x1} ${y1} C${middle} ${y1} ${middle} ${y2} ${x2} ${y2}`}
+                  fill="none"
+                  stroke={styles[e.relation]?.line ?? 'var(--color-muted)'}
+                  strokeDasharray={styles[e.relation]?.dash}
+                  strokeWidth={touching(e) ? 3.5 : 2}
+                  opacity={!node || touching(e) ? 1 : 0.15}
+                />
+              )
+            })}
+            {shown.flatMap((c) => c.nodes).map((n) => {
+              const [x, y] = at.get(n.id)!
+              const toggle = () => setSelected(n.id === selected ? undefined : n.id)
+              return (
+                <g
+                  key={n.id}
+                  transform={`translate(${x + 1} ${y})`}
+                  role="button"
+                  tabIndex={0}
+                  aria-pressed={n.id === selected}
+                  aria-label={`${typeName(n.type)}: ${n.label}`}
+                  onClick={toggle}
+                  onKeyDown={(e) => {
+                    if (e.key !== 'Enter' && e.key !== ' ') return
+                    e.preventDefault()
+                    toggle()
+                  }}
+                  opacity={!node || near.has(n.id) ? 1 : 0.35}
+                  className="cursor-pointer"
+                >
+                  <rect width={W} height={H} rx="6" fill="var(--color-raised)" stroke={n.id === selected ? 'var(--color-accent)' : 'var(--color-line)'} strokeWidth={n.id === selected ? 2 : 1} />
+                  <rect width="5" height={H} rx="2" fill={bar(n)} />
+                  <text x="14" y="23" fontSize="12.5" fill="var(--color-ink)">{cut(n.label, 26)}</text>
+                  <text x="14" y="43" fontSize="11" fill="var(--color-muted)">{cut(`${typeName(n.type)}${n.status ? `, ${words(n.status)}` : ''}`, 30)}</text>
+                </g>
+              )
+            })}
+          </svg>
+        </div>
+        <div aria-live="polite" className="max-h-[75vh] overflow-auto rounded-md bg-raised p-4 text-sm xl:sticky xl:top-4">
+          {node ? <Details node={node} edges={edges.filter(touching)} name={name} select={setSelected} /> : <p className="text-muted">Select a box to see its details and connections.</p>}
+        </div>
       </div>
     </div>
   )

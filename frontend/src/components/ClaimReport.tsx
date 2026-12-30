@@ -1,5 +1,5 @@
 import { CircleHelp, ExternalLink, Info, Scale, ShieldCheck, ShieldX, TriangleAlert } from 'lucide-react'
-import { formatDate, webUrl, type Assessment, type ClaimEvidence, type ClaimReport as Report, type Outcome, type RunStatus } from '../api'
+import { formatDate, webUrl, type Assessment, type ClaimEvidence, type ClaimReport as Report, type InvestigationReport, type Outcome, type RunStatus } from '../api'
 import { Panel } from './ui'
 
 export const categories = {
@@ -17,7 +17,20 @@ export const outcomes: Record<Outcome, { Icon: typeof Info; color: string; label
   not_verifiable: { Icon: Info, color: 'text-muted', label: 'Not suitable for factual verification' },
 }
 
-const tiers: Record<string, string> = {
+/** The outcome saved with a report. */
+export function ClaimOutcome({ claim }: { claim: InvestigationReport['claims'][number] }) {
+  const shown = claim.outcome && outcomes[claim.outcome]
+  if (!shown) return <span className="text-muted">No outcome saved</span>
+  const { Icon, color, label } = shown
+  return (
+    <span className="inline-flex items-start gap-1.5 font-semibold">
+      <Icon className={`mt-0.5 size-4 shrink-0 ${color}`} aria-hidden />
+      {claim.outcome === 'inconclusive' && !claim.complete ? 'Research incomplete: no conclusion yet' : label}
+    </span>
+  )
+}
+
+export const tiers: Record<string, string> = {
   official: 'Official', peer_reviewed: 'Peer-reviewed', preprint: 'Preprint', fact_checker: 'Fact-checker',
   established_news: 'Established news', reference: 'Reference', user_generated: 'User-generated', unknown: 'Unknown publisher',
 }

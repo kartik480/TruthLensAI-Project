@@ -66,10 +66,25 @@ def get_investigation(investigation_id: str, db: Session = Depends(get_db)):
 @router.get("/evidence/{evidence_id}/image")
 def get_evidence_image(evidence_id: str, db: Session = Depends(get_db)):
     evidence = db.get(Evidence, evidence_id)
-    if not evidence or evidence.kind != "image":
+    if not evidence or evidence.kind != "image" or not evidence_path(evidence).is_file():
         raise HTTPException(404, "Image not found")
     media_type = {"jpg": "image/jpeg", "png": "image/png", "webp": "image/webp"}[evidence.format]
     return FileResponse(evidence_path(evidence), media_type=media_type, headers={"X-Content-Type-Options": "nosniff"})
+
+
+PLAYABLE = {
+    "mp4": "video/mp4", "mov": "video/quicktime", "webm": "video/webm", "avi": "video/x-msvideo",
+    "wav": "audio/wav", "mp3": "audio/mpeg", "m4a": "audio/mp4", "flac": "audio/flac", "ogg": "audio/ogg",
+}
+
+
+@router.get("/evidence/{evidence_id}/media")
+def get_evidence_media(evidence_id: str, db: Session = Depends(get_db)):
+    """The uploaded video or recording, for the player on the page."""
+    evidence = db.get(Evidence, evidence_id)
+    if not evidence or evidence.kind == "image" or not evidence_path(evidence).is_file():
+        raise HTTPException(404, "File not found")
+    return FileResponse(evidence_path(evidence), media_type=PLAYABLE[evidence.format], headers={"X-Content-Type-Options": "nosniff"})
 
 
 @router.get("/evidence/{evidence_id}/frames/{index}")
