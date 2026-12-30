@@ -1,0 +1,7 @@
+[
+ {"name": "50 development claims", "used_for": "provisional evaluation, error study, M12", "path": "research/claim_eval.csv", "read": "table", "compare": ["claims", "fusion"]},
+ {"name": "949 saved passages and their claims", "used_for": "error study, M12, planned for M11 review", "path": "storage/eval-provisional/truthlens.db", "read": "database", "compare": ["claims", "passages", "fusion"]},
+ {"name": "invented reasoning cases of M12", "used_for": "repairing the M12 experiment", "path": "research/experiments/claim_reasoning_cases.json", "read": "json", "compare": ["claims", "passages", "fusion"]},
+ {"name": "practice items of M11", "used_for": "training reviewers", "path": "research/review/practice.json", "read": "json", "compare": ["claims", "passages", "fusion"]},
+ {"name": "texts in the backend tests", "used_for": "tests", "path": "backend/tests", "read": "tests", "compare": ["claims", "passages", "fusion"]}
+]
